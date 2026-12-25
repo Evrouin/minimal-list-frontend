@@ -49,7 +49,7 @@ const emit = defineEmits<{
 const { tap } = useHaptics()
 const noteColors = useNoteColors()
 const draft = useTodoEditing({ folderUuid: () => props.folderUuid ?? null })
-const { title, body, color, pinned, reminderAt, recurrence, saving, error, isCreate, image, audio, canSave, needsTitle, isDirty } = draft
+const { title, body, color, pinned, reminderAt, recurrence, saving, error, isCreate, image, audio, canSave, isDirty } = draft
 
 const uid = useId()
 const titleId = `${uid}-title`
@@ -271,7 +271,7 @@ defineExpose({ save })
           :disabled="!canSave || recording"
           :loading="saving"
           loading-text="saving…"
-          :aria-describedby="error || needsTitle ? errorId : undefined"
+          :aria-describedby="error ? errorId : undefined"
           @click="saveAndClose"
         >
           save
@@ -325,7 +325,6 @@ defineExpose({ save })
       <AudioPlayer v-if="audio" :src="audio" removable class="shrink-0" @remove="draft.removeAudio()" />
 
       <p v-if="error" :id="errorId" role="alert" class="shrink-0 text-meta text-danger-ink lowercase">{{ error }}</p>
-      <p v-else-if="needsTitle" :id="errorId" class="shrink-0 text-meta text-ink-subtle lowercase">add a title to save</p>
 
       <!-- Toolbar -->
       <div class="-mx-2 flex shrink-0 flex-wrap items-center gap-y-1" role="toolbar" aria-label="note actions">
@@ -413,8 +412,8 @@ defineExpose({ save })
             :disabled="!canSave || recording"
             :loading="saving"
             loading-text="saving…"
-            :title="canSave ? 'save' : 'add a title to save'"
-            :aria-describedby="error || needsTitle ? errorId : undefined"
+            :title="canSave ? 'save' : 'add a title or some text to save'"
+            :aria-describedby="error ? errorId : undefined"
             @click="saveAndClose"
           >
             save

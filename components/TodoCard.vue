@@ -235,8 +235,9 @@ const imageBleed = '-mx-4 -mt-4 mb-1 block h-32 w-[calc(100%+2rem)] max-w-none r
       <img alt="" :src="todo.image" class="max-h-[90vh] max-w-[90vw] rounded-lg object-contain" @click.stop @error="onImageError" >
     </ModalOverlay>
 
-    <div class="flex w-full items-start gap-2">
+    <div v-if="todo.title || (isTaskFolder && !isInactive)" class="flex w-full items-start gap-2">
       <span
+        v-if="todo.title"
         class="min-w-0 flex-1 text-title font-bold break-words text-ink"
         :class="todo.completed && 'line-through decoration-ink/40'"
       >
@@ -246,7 +247,7 @@ const imageBleed = '-mx-4 -mt-4 mb-1 block h-32 w-[calc(100%+2rem)] max-w-none r
       <button
         v-if="isTaskFolder && !isInactive"
         type="button"
-        class="-m-1.5 grid size-8 shrink-0 cursor-pointer place-items-center rounded-md text-base transition-colors hover:bg-ink/10 focus-ring"
+        class="-m-1.5 ml-auto grid size-8 shrink-0 cursor-pointer place-items-center rounded-md text-base transition-colors hover:bg-ink/10 focus-ring"
         :class="todo.completed ? 'text-success' : 'text-ink-subtle hover:text-ink'"
         :title="todo.completed ? 'mark as incomplete' : 'mark as complete'"
         :aria-label="todo.completed ? 'mark as incomplete' : 'mark as complete'"

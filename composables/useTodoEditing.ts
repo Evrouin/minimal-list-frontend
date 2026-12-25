@@ -12,9 +12,7 @@ import { useTodoStore } from '~/stores/todos'
  *   await draft.save()      // true on success; sets draft.error otherwise
  *
  * Rules
- *   - A note needs a title. Body, image and recording are optional (title-only notes are fine).
- *     The backend (Note.title is a non-blank CharField) rejects an empty title, so body-only notes
- *     wait for a backend change; `needsTitle` tells the editor to explain why save is disabled.
+ *   - A note needs at least one of: title, body text (incl. a checklist), image or recording.
  *   - User text is saved exactly as typed (no lowercasing).
  *   - `isDirty` compares the draft with the state it started from (used for the discard prompt).
  */
@@ -64,15 +62,13 @@ export function useTodoEditing(options: UseTodoEditingOptions = {}) {
     JSON.stringify([title.value, body.value, color.value, pinned.value, reminderAt.value, recurrence.value, !!imageFile.value, !!audioFile.value, audioRemoved.value])
 
   const isCreate = computed(() => !note.value)
-  const hasBody = computed(() => stripHtml(body.value).length > 0)
+  const hasBody = computed(() => stripHtml(body.value).length > 0 || body.value.includes('data-type="taskItem"'))
   /** Image currently shown in the editor: a new pick, else the note's own. */
   const image = computed(() => imagePreview.value || note.value?.thumbnail || note.value?.image || '')
   /** Recording currently attached: a new one, else the note's own unless removed. */
   const audio = computed(() => audioPreview.value || (audioRemoved.value ? '' : (note.value?.audio ?? '')))
   const hasContent = computed(() => hasBody.value || !!image.value || !!audio.value)
-  const canSave = computed(() => !!title.value.trim())
-  /** There is something to save but no title yet. */
-  const needsTitle = computed(() => !title.value.trim() && hasContent.value)
+  const canSave = computed(() => !!title.value.trim() || hasContent.value)
   const isDirty = computed(() => snapshot() !== initial.value)
 
   const revoke = (url: string) => {
@@ -173,7 +169,7 @@ export function useTodoEditing(options: UseTodoEditingOptions = {}) {
   const save = async (): Promise<boolean> => {
     if (saving.value) return false
     if (!canSave.value) {
-      error.value = 'add a title to save'
+      error.value = 'add a title or some text to save'
       return false
     }
     if (note.value && !isDirty.value) return true
@@ -232,7 +228,6 @@ export function useTodoEditing(options: UseTodoEditingOptions = {}) {
     image,
     audio,
     canSave,
-    needsTitle,
     isDirty,
     start,
     reset,

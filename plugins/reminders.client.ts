@@ -27,7 +27,7 @@ export default defineNuxtPlugin(() => {
 
   const promptFor = (todo: { uuid: string; title: string; reminder_at?: string | null; snoozed_until?: string | null }): SnoozePrompt => ({
     uuid: todo.uuid,
-    title: todo.title,
+    title: todo.title || 'reminder',
     reminderAt: todo.reminder_at ?? null,
     snoozedUntil: todo.snoozed_until ?? null,
   })
@@ -78,7 +78,7 @@ export default defineNuxtPlugin(() => {
       if (firedAt.get(todo.uuid) !== fireAt) {
         firedAt.set(todo.uuid, fireAt)
         if ('Notification' in globalThis && Notification.permission === 'granted') {
-          new Notification(todo.title, {
+          new Notification(todo.title || 'reminder', {
             body: todo.body.replaceAll(/<[^>]*>/g, '').slice(0, 100) || 'Reminder',
           })
         }

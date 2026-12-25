@@ -32,16 +32,19 @@ describe('useTodoEditing', () => {
     expect(stripHtml('<p>Hi</p>')).toBe('Hi')
   })
 
-  it('needs a title; title-only notes can be saved', () => {
+  it('saves with a title, body text or a checklist; not when empty', () => {
     const d = useTodoEditing()
     d.start(null)
     expect(d.canSave.value).toBe(false)
     d.body.value = '<p>body</p>'
+    expect(d.canSave.value).toBe(true)
+    d.body.value = '<p> </p>'
     expect(d.canSave.value).toBe(false)
-    expect(d.needsTitle.value).toBe(true)
+    d.body.value = '<ul data-type="taskList"><li data-type="taskItem" data-checked="false"><p></p></li></ul>'
+    expect(d.canSave.value).toBe(true)
+    d.body.value = ''
     d.title.value = 'Call Mika'
     expect(d.canSave.value).toBe(true)
-    expect(d.needsTitle.value).toBe(false)
   })
 
   it('creates with the text exactly as typed and the given folder', async () => {
