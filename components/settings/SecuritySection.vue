@@ -5,6 +5,7 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia'
 import type { Session } from '~/types/auth'
+import { validatePassword } from '~/utils/password'
 
 const authStore = useAuthStore()
 const { user, loading } = storeToRefs(authStore)
@@ -16,7 +17,7 @@ const passwordOpen = ref(false)
 const passwordForm = reactive({ current_password: '', new_password: '', confirm_password: '' })
 const passwordMsg = ref('')
 const passwordError = ref('')
-const PASSWORD_HINT = 'at least 8 characters, with a letter, a number and a symbol'
+const passwordRulesId = useId()
 
 const resetPasswordForm = () => {
   passwordForm.current_password = ''
@@ -34,12 +35,9 @@ const togglePassword = () => {
 const handleChangePassword = async () => {
   passwordError.value = ''
   passwordMsg.value = ''
-  if (passwordForm.new_password.length < 8) {
-    passwordError.value = 'password must be at least 8 characters'
-    return
-  }
-  if (!/(?=.*[a-zA-Z])(?=.*\d)(?=.*[^a-zA-Z0-9])/.test(passwordForm.new_password)) {
-    passwordError.value = 'password must include letters, numbers, and a special character'
+  const invalid = validatePassword(passwordForm.new_password)
+  if (invalid) {
+    passwordError.value = invalid
     return
   }
   if (passwordForm.new_password !== passwordForm.confirm_password) {
@@ -184,8 +182,9 @@ const handleLogout = () => {
             password-toggle
             name="new-password"
             autocomplete="new-password"
-            :hint="PASSWORD_HINT"
+            :aria-describedby="passwordRulesId"
           />
+          <PasswordRules :id="passwordRulesId" :password="passwordForm.new_password" />
           <AppInput
             v-model="passwordForm.confirm_password"
             label="confirm new password"

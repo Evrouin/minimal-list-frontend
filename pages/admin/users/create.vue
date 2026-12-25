@@ -1,5 +1,9 @@
 <script setup lang="ts">
+import { validatePassword } from '~/utils/password'
+
 definePageMeta({ middleware: ['admin'], layout: 'admin' })
+
+const passwordRulesId = useId()
 
 const api = useAdminApi()
 const form = reactive({
@@ -25,12 +29,9 @@ const handleCreate = async () => {
     errorMsg.value = 'username is required'
     return
   }
-  if (form.password.length < 8) {
-    errorMsg.value = 'password must be at least 8 characters'
-    return
-  }
-  if (!/(?=.*[a-zA-Z])(?=.*\d)(?=.*[^a-zA-Z0-9])/.test(form.password)) {
-    errorMsg.value = 'password must include letters, numbers, and a special character'
+  const invalid = validatePassword(form.password)
+  if (invalid) {
+    errorMsg.value = invalid
     return
   }
 
@@ -72,9 +73,10 @@ const handleCreate = async () => {
             password-toggle
             name="new-password"
             autocomplete="new-password"
-            hint="at least 8 characters, with a letter, a number and a symbol"
+            :aria-describedby="passwordRulesId"
             required
           />
+          <PasswordRules :id="passwordRulesId" :password="form.password" />
         </div>
       </SettingsSection>
 
