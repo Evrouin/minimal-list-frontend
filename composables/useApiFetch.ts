@@ -6,6 +6,13 @@ export interface ApiError {
   field?: string
 }
 
+export interface RefreshOptions {
+  /** Navigate to the login page when the refresh fails. Defaults to true. */
+  redirect?: boolean
+}
+
+const REFRESH_URL = '/api/auth/token/refresh/'
+
 const isRetryable = (status: number) => (status >= 500 && status !== 503) || status === 0
 
 const withRetry = async <T>(fn: () => Promise<T>, retries = 2): Promise<T> => {
@@ -21,26 +28,78 @@ const withRetry = async <T>(fn: () => Promise<T>, retries = 2): Promise<T> => {
   throw new Error('unreachable')
 }
 
+const readTokens = (): { access?: string; refresh?: string } | null => {
+  try {
+    return JSON.parse(localStorage.getItem('auth_tokens') || 'null')
+  } catch {
+    return null
+  }
+}
+
 let refreshPromise: Promise<string> | null = null
 
 export const useApiFetch = () => {
   const config = useRuntimeConfig()
   const baseUrl = config.public.authApiBase.replace('/api/auth', '')
+  const encryptionKey = config.public.encryptionKey as string
+  const hmacKey = config.public.hmacKey as string
 
-  const refreshAccessToken = async (): Promise<string> => {
-    const tokens = JSON.parse(localStorage.getItem('auth_tokens') || 'null')
-    if (!tokens?.refresh) throw new Error('no refresh token')
+  /**
+   * Low-level call: encrypts sensitive fields (auth endpoints), signs with HMAC,
+   * sends, and decrypts the response. No 401 handling, so it never triggers a refresh.
+   */
+  const send = async <T>(url: string, opts: RequestOptions, accessToken?: string, retry = true): Promise<T> => {
+    const headers: Record<string, string> = {}
+    if (accessToken) headers.Authorization = `Bearer ${accessToken}`
 
+    const isAuthEndpoint = url.startsWith('/api/auth/')
+    if (encryptionKey && isAuthEndpoint && opts.body && !(opts.body instanceof FormData)) {
+      opts = { ...opts, body: await encryptSensitiveFields(opts.body as Record<string, unknown>, encryptionKey) }
+    }
+
+    if (hmacKey) {
+      const body = opts.body instanceof FormData ? '' : opts.body ? JSON.stringify(opts.body) : ''
+      const { signature, timestamp } = await signRequest((opts.method as string) || 'GET', url, body, hmacKey)
+      headers['X-Signature'] = signature
+      headers['X-Timestamp'] = timestamp
+    }
+
+    const doFetch = () =>
+      $fetch(`${baseUrl}${url}`, {
+        ...opts,
+        headers: { ...headers, ...opts.headers },
+        timeout: 15000,
+      })
+    let result = (await (retry ? withRetry(doFetch) : doFetch())) as T
+
+    if (encryptionKey && isAuthEndpoint && result && typeof result === 'object') {
+      result = (await decryptSensitiveFields(result as Record<string, unknown>, encryptionKey)) as T
+    }
+    return result
+  }
+
+  /**
+   * Exchanges the stored refresh token for a new access token. Single-flight:
+   * concurrent callers share one request. Stores the rotated refresh token.
+   */
+  const refreshAccessToken = async (options: RefreshOptions = {}): Promise<string> => {
     if (refreshPromise) return refreshPromise
+
+    const tokens = readTokens()
+    if (!tokens?.refresh) throw new Error('no refresh token')
 
     refreshPromise = (async () => {
       try {
-        const res = (await $fetch(`${baseUrl}/api/auth/token/refresh/`, { method: 'POST', body: { refresh: tokens.refresh } })) as {
-          access: string
-          refresh?: string
-        }
-        const newTokens = { ...tokens, access: res.access, ...(res.refresh && { refresh: res.refresh }) }
-        localStorage.setItem('auth_tokens', JSON.stringify(newTokens))
+        // No Authorization header: an expired access token would make the refresh view return 401.
+        const res = await send<{ access: string; refresh?: string }>(
+          REFRESH_URL,
+          { method: 'POST', body: { refresh: tokens.refresh } },
+          undefined,
+          false,
+        )
+        if (!res?.access) throw new Error('invalid refresh response')
+        const newTokens = { ...tokens, access: res.access, refresh: res.refresh || tokens.refresh! }
+        useAuthStore().saveTokens(newTokens)
         return res.access
       } catch (e: unknown) {
         const refreshStatus = (e as FetchError).response?.status
@@ -49,10 +108,10 @@ export const useApiFetch = () => {
         }
         const { clearAuth } = useAuthStore()
         clearAuth()
-        if (globalThis.location.pathname !== '/auth/login') {
+        if (options.redirect !== false && globalThis.location.pathname !== '/auth/login') {
           navigateTo('/auth/login')
         }
-        throw new Error('refresh failed')
+        throw Object.assign(new Error('refresh failed'), { statusCode: 401 })
       } finally {
         refreshPromise = null
       }
@@ -78,15 +137,15 @@ export const useApiFetch = () => {
     url: string,
     opts: RequestOptions,
   ): Promise<T> => {
-    if (status === 401 && tokens?.refresh && !opts._retried) {
+    if (status === 401 && tokens?.refresh && !opts._retried && url !== REFRESH_URL) {
       try {
         await refreshAccessToken()
-        return await request<T>(url, { ...opts, _retried: true })
       } catch (refreshErr: unknown) {
         if ((refreshErr as ApiError)?.statusCode === 429)
           throw Object.assign(new Error('too many requests. try again later.'), { statusCode: 429 })
         throw Object.assign(new Error('session expired'), { statusCode: 401 })
       }
+      return request<T>(url, { ...opts, _retried: true })
     }
     if (status === 429) throw Object.assign(new Error('too many requests. try again later.'), { statusCode: 429 })
     if (status === 503) {
@@ -103,40 +162,9 @@ export const useApiFetch = () => {
   }
 
   const request = async <T>(url: string, opts: RequestOptions = {}): Promise<T> => {
-    const tokens = JSON.parse(localStorage.getItem('auth_tokens') || 'null')
-    const headers: Record<string, string> = {}
-    if (tokens?.access) {
-      headers.Authorization = `Bearer ${tokens.access}`
-    }
-
-    const encryptionKey = config.public.encryptionKey as string
-    const isAuthEndpoint = url.startsWith('/api/auth/')
-    if (encryptionKey && isAuthEndpoint && opts.body && !(opts.body instanceof FormData)) {
-      opts = { ...opts, body: await encryptSensitiveFields(opts.body as Record<string, unknown>, encryptionKey) }
-    }
-
-    const hmacKey = config.public.hmacKey as string
-    if (hmacKey) {
-      const body = opts.body instanceof FormData ? '' : opts.body ? JSON.stringify(opts.body) : ''
-      const { signature, timestamp } = await signRequest(opts.method || 'GET', url, body, hmacKey)
-      headers['X-Signature'] = signature
-      headers['X-Timestamp'] = timestamp
-    }
-
+    const tokens = readTokens()
     try {
-      let result = (await withRetry(() =>
-        $fetch(`${baseUrl}${url}`, {
-          ...opts,
-          headers: { ...headers, ...(opts.headers as Record<string, string>) },
-          timeout: 15000,
-        }),
-      )) as T
-
-      if (encryptionKey && isAuthEndpoint && result && typeof result === 'object') {
-        result = (await decryptSensitiveFields(result as Record<string, unknown>, encryptionKey)) as T
-      }
-
-      return result
+      return await send<T>(url, opts, tokens?.access)
     } catch (err: unknown) {
       const error = err as FetchError
       const status = error.response?.status || 500
@@ -145,5 +173,5 @@ export const useApiFetch = () => {
     }
   }
 
-  return { request }
+  return { request, refreshAccessToken }
 }

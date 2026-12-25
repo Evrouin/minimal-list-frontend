@@ -152,6 +152,7 @@ export const useAuthStore = defineStore('auth', () => {
     isAuthenticated,
     isAdmin,
     clearAuth,
+    saveTokens,
     register,
     login,
     googleLogin,
