@@ -82,13 +82,13 @@ export const useAuthStore = defineStore('auth', () => {
       return res
     })
 
+  /** Uses the single refresh path in useApiFetch, which stores the rotated refresh token. */
   const refreshToken = async () => {
     if (!tokens.value?.refresh) return clearAuth()
     try {
-      const res = await api.refreshToken(tokens.value.refresh)
-      saveTokens({ ...tokens.value, access: res.access })
+      await useApiFetch().refreshAccessToken({ redirect: false })
     } catch {
-      clearAuth()
+      // useApiFetch clears auth on refresh failure (except 429)
     }
   }
 

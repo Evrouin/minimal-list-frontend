@@ -33,12 +33,6 @@ export const useAuthApi = () => {
         body: { token },
       }),
 
-    refreshToken: (refresh: string) =>
-      request<{ access: string }>(`${base}/token/refresh/`, {
-        method: 'POST',
-        body: { refresh },
-      }),
-
     fetchProfile: () => request<User>(`${base}/profile/`),
 
     updateProfile: (data: Partial<User> | FormData) => request<User>(`${base}/profile/`, { method: 'PATCH', body: data }),
