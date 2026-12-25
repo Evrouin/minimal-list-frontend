@@ -1,32 +1,30 @@
 <script setup lang="ts">
-definePageMeta({ layout: false })
-
 const route = useRoute()
 const api = useAuthApi()
-const success = ref(false)
-const error = ref('')
+const state = ref<'loading' | 'success' | 'error'>('loading')
 
 onMounted(async () => {
   try {
     await api.reactivateAccount(route.params.token as string)
-    success.value = true
-  } catch (e: unknown) {
-    error.value = (e as { message?: string })?.message || 'invalid or expired reactivation link.'
+    state.value = 'success'
+  } catch {
+    state.value = 'error'
   }
 })
 </script>
 
 <template>
-  <AuthFormCard title="reactivate account" link-to="/auth/login" link-label="log in">
-    <div v-if="success" class="space-y-4 text-center">
-      <p class="text-sm text-ink-subtle lowercase">your account has been reactivated.</p>
-      <NuxtLink to="/auth/login" class="block text-xs text-blue-400 lowercase hover:text-blue-300">log in</NuxtLink>
-    </div>
-    <div v-else-if="error" class="text-center">
-      <p class="text-sm text-red-400 lowercase">{{ error }}</p>
-    </div>
-    <div v-else class="text-center">
-      <p class="text-sm text-ink-subtle lowercase">reactivating your account...</p>
-    </div>
+  <AuthFormCard title="reactivate account">
+    <AuthStatus
+      :state="state"
+      loading-text="reactivating your account…"
+      :message="
+        state === 'success'
+          ? 'your account is active again.'
+          : 'this reactivation link is invalid or has expired. log in to get a new one.'
+      "
+      :action="{ label: 'continue to log in', to: '/auth/login' }"
+      redirect-to="/auth/login"
+    />
   </AuthFormCard>
 </template>

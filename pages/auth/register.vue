@@ -1,44 +1,52 @@
 <script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
+import { passwordServerError, validatePassword } from '~/utils/password'
 
 const authStore = useAuthStore()
 const { signIn: googleSignIn } = useGoogleAuth()
+const api = useAuthApi()
 
 const form = reactive({
   email: '',
   password: '',
-  password2: '',
 })
-const successMsg = ref('')
 const errorMsg = ref('')
+const emailTaken = ref(false)
+const sentTo = ref('')
+const rulesId = useId()
 
 const handleRegister = async () => {
   errorMsg.value = ''
-  successMsg.value = ''
+  emailTaken.value = false
 
-  if (form.password.length < 8) {
-    errorMsg.value = 'password must be at least 8 characters'
-    return
-  }
-  if (!/(?=.*[a-zA-Z])(?=.*\d)(?=.*[^a-zA-Z0-9])/.test(form.password)) {
-    errorMsg.value = 'password must include letters, numbers, and a special character'
-    return
-  }
-  if (form.password !== form.password2) {
-    errorMsg.value = "passwords don't match"
+  const invalid = validatePassword(form.password)
+  if (invalid) {
+    errorMsg.value = invalid
     return
   }
 
   try {
-    const res = (await authStore.register(form)) as { message?: string }
-    successMsg.value = (res.message?.toLowerCase() || 'registered successfully') + '. check your email to verify your account.'
-  } catch {
-    errorMsg.value = 'registration failed. try again.'
+    // One password field with a show toggle replaces "confirm password" (F-03).
+    await authStore.register({ email: form.email, password: form.password, password2: form.password })
+    sentTo.value = form.email
+  } catch (e: unknown) {
+    const msg = (e as { message?: string })?.message?.toLowerCase() || ''
+    if (msg.includes('already') || msg.includes('exists')) {
+      errorMsg.value = 'an account with this email already exists.'
+      emailTaken.value = true
+    } else if (msg.includes('too many')) errorMsg.value = 'too many attempts. wait a few minutes and try again.'
+    else errorMsg.value = passwordServerError(msg) ?? "couldn't create the account. try again."
   }
+}
+
+const goBack = () => {
+  sentTo.value = ''
+  form.password = ''
 }
 
 const handleGoogleSignUp = async () => {
   errorMsg.value = ''
+  emailTaken.value = false
   try {
     const accessToken = await googleSignIn()
     await authStore.googleLogin(accessToken)
@@ -46,77 +54,77 @@ const handleGoogleSignUp = async () => {
   } catch (e: unknown) {
     const msg = (e as { message?: string })?.message?.toLowerCase() || ''
     if (msg.includes('popup') || msg.includes('closed') || msg.includes('cancel')) return
-    if (msg.includes('deactivated')) errorMsg.value = 'account deactivated. please contact support.'
-    else errorMsg.value = 'google sign up failed'
+    if (msg.includes('deactivated')) errorMsg.value = 'this account is deactivated. contact support to restore it.'
+    else errorMsg.value = "couldn't continue with google. try again."
   }
 }
 </script>
 
 <template>
-  <AuthFormCard title="register" link-to="/auth/login" link-label="already have an account?">
-    <form @submit.prevent="handleRegister">
-      <div class="space-y-5">
-        <div>
-          <label for="reg-email" class="mb-1 block text-xs text-ink-subtle">email</label>
-          <input
-            id="reg-email"
-            v-model="form.email"
-            type="email"
-            placeholder="user@example.com"
-            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus-ring-inset md:py-2.5"
-          >
-        </div>
+  <AuthFormCard :title="sentTo ? 'check your inbox' : 'create account'" :subtitle="sentTo ? undefined : 'free. no ads. your notes stay yours.'">
+    <AuthInboxNotice
+      v-if="sentTo"
+      :email="sentTo"
+      message="open it to verify your account, then log in."
+      :resend="() => api.resendVerification(sentTo)"
+      @back="goBack"
+    />
+
+    <form v-else @submit.prevent="handleRegister">
+      <AppInput
+        v-model="form.email"
+        size="lg"
+        label="email"
+        type="email"
+        name="email"
+        autocomplete="email"
+        inputmode="email"
+        autocapitalize="none"
+        spellcheck="false"
+        required
+      />
+      <AppInput
+        v-model="form.password"
+        class="mt-4"
+        size="lg"
+        label="password"
+        type="password"
+        name="new-password"
+        autocomplete="new-password"
+        password-toggle
+        required
+        :aria-describedby="rulesId"
+      />
+      <PasswordRules :id="rulesId" :password="form.password" />
+
+      <div v-if="errorMsg" class="mt-4">
+        <AuthBanner>
+          {{ errorMsg }}
+          <template v-if="emailTaken" #action>
+            <NuxtLink to="/auth/login" class="rounded-sm font-bold underline underline-offset-2 focus-ring">log in</NuxtLink>
+          </template>
+        </AuthBanner>
       </div>
 
-      <div class="mt-4 space-y-4">
-        <div>
-          <label for="reg-password" class="mb-1 block text-xs text-ink-subtle">password</label>
-          <input
-            id="reg-password"
-            v-model="form.password"
-            type="password"
-            placeholder="min 8 characters"
-            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus-ring-inset md:py-2.5"
-          >
-        </div>
-        <div>
-          <label for="reg-password2" class="mb-1 block text-xs text-ink-subtle">confirm password</label>
-          <input
-            id="reg-password2"
-            v-model="form.password2"
-            type="password"
-            placeholder="confirm password"
-            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus-ring-inset md:py-2.5"
-          >
-        </div>
+      <AppButton type="submit" class="mt-5" variant="primary" size="lg" block :loading="authStore.loading" loading-text="creating account…">
+        create account
+      </AppButton>
+
+      <div class="my-5 flex items-center gap-3" aria-hidden="true">
+        <div class="h-px flex-1 bg-line" />
+        <span class="text-meta text-ink-subtle">or</span>
+        <div class="h-px flex-1 bg-line" />
       </div>
 
-      <div v-if="errorMsg" class="mt-4 rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-300">{{ errorMsg }}</div>
-      <div v-if="successMsg" class="mt-4 rounded-lg bg-green-500/10 px-3 py-2 text-xs text-green-300">{{ successMsg }}</div>
-
-      <button
-        type="submit"
-        :disabled="authStore.loading"
-        class="mt-5 w-full cursor-pointer rounded-lg bg-gray-600 px-4 py-4 text-xs text-white lowercase transition-colors hover:bg-gray-500 disabled:opacity-50 md:py-2.5"
-      >
-        <AppSpinner v-if="authStore.loading" decorative />
-        <span v-else>register</span>
-      </button>
-
-      <div class="my-4 flex items-center gap-3">
-        <div class="h-px flex-1 bg-white/10" />
-        <span class="text-xs text-ink-subtle lowercase">or</span>
-        <div class="h-px flex-1 bg-white/10" />
-      </div>
-
-      <button
-        type="button"
-        class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-gray-600 px-4 py-4 text-xs text-white lowercase transition-colors hover:bg-gray-500 md:py-2.5"
-        @click="handleGoogleSignUp"
-      >
-        <Icon name="logos:google-icon" />
-        sign up with google
-      </button>
+      <AppButton variant="outline" size="lg" block @click="handleGoogleSignUp">
+        <Icon name="logos:google-icon" aria-hidden="true" />
+        continue with google
+      </AppButton>
     </form>
+
+    <template v-if="!sentTo" #below>
+      already have an account?
+      <NuxtLink to="/auth/login" class="rounded-sm text-ink underline-offset-2 hover:underline focus-ring">log in</NuxtLink>
+    </template>
   </AuthFormCard>
 </template>

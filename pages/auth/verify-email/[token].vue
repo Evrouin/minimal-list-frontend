@@ -4,26 +4,29 @@ import { useAuthStore } from '~/stores/auth'
 const authStore = useAuthStore()
 const route = useRoute()
 
-const token = route.params.token as string
-const message = ref('')
-const isError = ref(false)
+const state = ref<'loading' | 'success' | 'error'>('loading')
 
 onMounted(async () => {
   try {
-    const res = await authStore.verifyEmail(token)
-    message.value = res.message || 'email verified successfully.'
+    await authStore.verifyEmail(route.params.token as string)
+    state.value = 'success'
   } catch {
-    isError.value = true
-    message.value = 'invalid or expired verification link.'
+    state.value = 'error'
   }
 })
+
+const action = computed(() =>
+  authStore.isAuthenticated ? { label: 'open minimal list', to: '/' } : { label: 'continue to log in', to: '/auth/login' },
+)
 </script>
 
 <template>
-  <AuthFormCard title="email verification" link-to="/auth/login" link-label="login">
-    <div v-if="!message" class="text-sm text-ink-subtle">verifying...</div>
-    <div v-else class="rounded-lg px-3 py-2 text-sm" :class="isError ? 'bg-red-500/10 text-red-300' : 'bg-green-500/10 text-green-300'">
-      {{ message }}
-    </div>
+  <AuthFormCard title="verify email">
+    <AuthStatus
+      :state="state"
+      loading-text="verifying your email…"
+      :message="state === 'success' ? 'your email is verified.' : 'this verification link is invalid or has expired. log in to get a new one.'"
+      :action="action"
+    />
   </AuthFormCard>
 </template>

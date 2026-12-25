@@ -1,86 +1,89 @@
 <script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
+import { passwordServerError, validatePassword } from '~/utils/password'
 
 const authStore = useAuthStore()
 const route = useRoute()
 
-const form = reactive({
-  token: (route.params.token as string) || '',
-  new_password: '',
-  new_password2: '',
-})
-const successMsg = ref('')
+const token = (route.params.token as string) || ''
+const password = ref('')
 const errorMsg = ref('')
-
+const tokenInvalid = ref(false)
+const done = ref(false)
 const loading = ref(false)
+const rulesId = useId()
 
 const handleSubmit = async () => {
   errorMsg.value = ''
-  successMsg.value = ''
+  tokenInvalid.value = false
 
-  if (form.new_password.length < 8) {
-    errorMsg.value = 'password must be at least 8 characters'
-    return
-  }
-  if (!/(?=.*[a-zA-Z])(?=.*\d)(?=.*[^a-zA-Z0-9])/.test(form.new_password)) {
-    errorMsg.value = 'password must include letters, numbers, and a special character'
-    return
-  }
-  if (form.new_password !== form.new_password2) {
-    errorMsg.value = "passwords don't match"
+  const invalid = validatePassword(password.value)
+  if (invalid) {
+    errorMsg.value = invalid
     return
   }
 
   loading.value = true
   try {
-    const res = await authStore.confirmPasswordReset(form)
-    successMsg.value = res.message || 'password reset successfully.'
-    setTimeout(() => navigateTo('/auth/login'), 1500)
-  } catch {
-    errorMsg.value = 'invalid or expired token.'
+    await authStore.confirmPasswordReset({ token, new_password: password.value, new_password2: password.value })
+    done.value = true
+  } catch (e: unknown) {
+    const msg = (e as { message?: string })?.message?.toLowerCase() || ''
+    const pw = passwordServerError(msg)
+    if (pw) errorMsg.value = pw
+    else {
+      errorMsg.value = 'this reset link is invalid or has expired.'
+      tokenInvalid.value = true
+    }
   } finally {
     loading.value = false
   }
 }
+
+const SUBTITLE = "pick one you don't use anywhere else."
 </script>
 
 <template>
-  <AuthFormCard title="reset password" link-to="/auth/login" link-label="login">
-    <form @submit.prevent="handleSubmit">
-      <div class="space-y-4">
-        <div>
-          <label for="reset-password" class="mb-1 block text-xs text-ink-subtle">new password</label>
-          <input
-            id="reset-password"
-            v-model="form.new_password"
-            type="password"
-            placeholder="min 8 characters"
-            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus-ring-inset md:py-2"
-          >
-        </div>
-        <div>
-          <label for="reset-password2" class="mb-1 block text-xs text-ink-subtle">confirm password</label>
-          <input
-            id="reset-password2"
-            v-model="form.new_password2"
-            type="password"
-            placeholder="confirm password"
-            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus-ring-inset md:py-2"
-          >
-        </div>
+  <AuthFormCard :title="done ? 'password updated' : 'set a new password'" :subtitle="done ? undefined : SUBTITLE">
+    <AuthStatus
+      v-if="done"
+      state="success"
+      loading-text=""
+      message="your new password is saved."
+      :action="{ label: 'log in', to: '/auth/login' }"
+      redirect-to="/auth/login"
+    />
+
+    <form v-else @submit.prevent="handleSubmit">
+      <!-- lets password managers file the new password under the right account -->
+      <input type="text" name="username" autocomplete="username" class="sr-only" tabindex="-1" aria-hidden="true" >
+      <AppInput
+        v-model="password"
+        size="lg"
+        label="new password"
+        type="password"
+        name="new-password"
+        autocomplete="new-password"
+        password-toggle
+        required
+        :aria-describedby="rulesId"
+      />
+      <PasswordRules :id="rulesId" :password="password" />
+
+      <div v-if="errorMsg" class="mt-4">
+        <AuthBanner>
+          {{ errorMsg }}
+          <template v-if="tokenInvalid" #action>
+            <NuxtLink to="/auth/forgot-password" class="rounded-sm font-bold underline underline-offset-2 focus-ring">
+              request a new link
+            </NuxtLink>
+          </template>
+        </AuthBanner>
       </div>
 
-      <div v-if="errorMsg" class="mt-4 rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-300">{{ errorMsg }}</div>
-      <div v-if="successMsg" class="mt-4 rounded-lg bg-green-500/10 px-3 py-2 text-xs text-green-300">{{ successMsg }}</div>
-
-      <button
-        type="submit"
-        :disabled="loading"
-        class="mt-5 w-full cursor-pointer rounded-lg bg-gray-600 px-4 py-4 text-xs text-white lowercase transition-colors hover:bg-gray-500 disabled:opacity-50 md:py-2.5"
-      >
-        <AppSpinner v-if="loading" decorative />
-        <span v-else>reset password</span>
-      </button>
+      <AppButton type="submit" class="mt-5" variant="primary" size="lg" block :loading="loading" loading-text="saving…">
+        save password
+      </AppButton>
     </form>
   </AuthFormCard>
 </template>

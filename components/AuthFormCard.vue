@@ -1,38 +1,39 @@
+<!--
+  AuthFormCard: the logged-out shell (auth forms, token pages, error, maintenance).
+  One centered column (max 384px): wordmark linking to "/", <h1>, one muted line, a surface card,
+  an optional line below the card and a footer with "faq".
+
+  Props
+    title: string         page heading (h1)
+    subtitle?: string     one line under the heading
+  Slots
+    default               card content
+    below                 under the card, e.g. "new here? create an account"
+-->
+<template>
+  <div class="flex min-h-dvh w-full flex-col bg-bg">
+    <main class="mx-auto flex w-full max-w-sm flex-1 flex-col px-5 pt-12 pb-10 sm:pt-[14vh]">
+      <NuxtLink to="/" class="mb-8 self-start rounded-sm text-ink focus-ring">
+        <AppLogo variant="wordmark" :size="22" />
+      </NuxtLink>
+      <h1 class="text-h1 font-bold text-ink lowercase">{{ title }}</h1>
+      <p v-if="subtitle" class="mt-1 text-body text-ink-subtle">{{ subtitle }}</p>
+      <div class="mt-6 rounded-lg bg-surface p-5 sm:p-6">
+        <slot />
+      </div>
+      <div v-if="$slots.below" class="mt-6 text-center text-body text-ink-subtle">
+        <slot name="below" />
+      </div>
+    </main>
+    <footer class="pb-6 text-center text-meta">
+      <NuxtLink to="/faq" class="rounded-sm text-ink-subtle hover:text-ink focus-ring">faq</NuxtLink>
+    </footer>
+  </div>
+</template>
+
 <script setup lang="ts">
 defineProps<{
   title: string
-  linkTo: string
-  linkLabel: string
+  subtitle?: string
 }>()
 </script>
-
-<template>
-  <div class="flex min-h-screen w-screen flex-col bg-gray-800">
-    <div class="flex flex-1 items-center justify-center px-4 pt-10 pb-16">
-      <div class="flex w-full max-w-md items-center justify-center sm:max-w-3xl sm:gap-12">
-        <!-- Logo (hidden on mobile) -->
-        <div class="hidden flex-col items-center justify-center sm:flex sm:flex-1">
-          <AppLogo :size="160" class="text-brand" />
-          <p class="mt-4 text-center text-white">
-            <span class="text-base font-bold">notes, simplified.</span>
-            <br >
-            <span class="text-xs text-ink-subtle">write, record, remember.</span>
-          </p>
-        </div>
-        <!-- Form -->
-        <div class="w-full max-w-md">
-          <div class="mb-4 grid grid-cols-2 items-center px-1">
-            <NuxtLink to="/" class="flex items-center gap-2">
-              <AppLogo :size="22" class="sm:hidden" />
-              <span class="text-lg font-bold text-white lowercase hover:text-ink-muted">minimal list</span>
-            </NuxtLink>
-            <NuxtLink :to="linkTo" class="text-right text-xs text-ink-subtle lowercase hover:text-ink-muted">{{ linkLabel }}</NuxtLink>
-          </div>
-          <div class="rounded-lg bg-gray-700 p-7">
-            <slot />
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>

@@ -3,43 +3,55 @@ import { useAuthStore } from '~/stores/auth'
 
 const authStore = useAuthStore()
 const { signIn: googleSignIn } = useGoogleAuth()
+const api = useAuthApi()
 
 const form = reactive({
   email: '',
   password: '',
 })
 const errorMsg = ref('')
-const showPassword = ref(false)
-const showResend = ref(false)
-const resendCooldown = ref(false)
 const resendMsg = ref('')
-const showResendReactivation = ref(false)
-const reactivationCooldown = ref(false)
-
-const api = useAuthApi()
+/** The single action offered with an account-state error. */
+const errorAction = ref<'verify' | 'reactivate' | null>(null)
+const resendCooldown = ref(false)
+const emailInput = ref<{ focus: () => void } | null>(null)
 
 // BR-15: offered when biometrics are on, the refresh token is still valid, and the device can prompt
 const biometricReady = ref(false)
 const biometricBusy = ref(false)
+const showPasswordForm = ref(true)
 onMounted(async () => {
+  if (globalThis.matchMedia?.('(pointer: fine)').matches) emailInput.value?.focus()
   if (!authStore.canUseBiometrics) return
   biometricReady.value = await isBiometryAvailable()
+  if (biometricReady.value) showPasswordForm.value = false
 })
+
+const usePassword = async () => {
+  showPasswordForm.value = true
+  await nextTick()
+  emailInput.value?.focus()
+}
+
+const resetMessages = () => {
+  errorMsg.value = ''
+  resendMsg.value = ''
+  errorAction.value = null
+}
 
 const handleBiometricLogin = async () => {
   if (biometricBusy.value) return
-  errorMsg.value = ''
+  resetMessages()
   biometricBusy.value = true
   try {
     const result = await authStore.loginWithBiometrics()
     if (result === 'success') return navigateTo('/')
-    if (result === 'session-expired') {
+    if (result === 'session-expired' || result === 'unavailable') {
       biometricReady.value = false
-      errorMsg.value = 'session expired. sign in with your password.'
-    } else if (result === 'unavailable') {
-      biometricReady.value = false
-      errorMsg.value = 'biometrics unavailable. sign in with your password.'
-    } else if (result === 'failed') errorMsg.value = 'biometric sign-in failed. use your password.'
+      showPasswordForm.value = true
+      errorMsg.value =
+        result === 'session-expired' ? 'your session expired. log in with your password.' : 'biometrics are unavailable. log in with your password.'
+    } else if (result === 'failed') errorMsg.value = "biometrics didn't match. try again or use your password."
   } finally {
     biometricBusy.value = false
   }
@@ -47,21 +59,18 @@ const handleBiometricLogin = async () => {
 
 /** Shared by email and Google login. Returns true when the message was an account-state error. */
 const showAccountStateError = (msg: string) => {
-  if (msg.includes('locked')) errorMsg.value = 'account locked. check your email to unlock.'
-  else if (msg.includes('scheduled for deletion')) errorMsg.value = 'account scheduled for deletion. check your email to cancel.'
+  if (msg.includes('locked')) errorMsg.value = 'this account is locked. check your email for the unlock link.'
+  else if (msg.includes('scheduled for deletion')) errorMsg.value = 'this account is scheduled for deletion. check your email to cancel it.'
   else if (msg.includes('deactivated') && msg.includes('reactivation')) {
-    errorMsg.value = 'account deactivated. check your email for a reactivation link.'
-    showResendReactivation.value = true
-  } else if (msg.includes('deactivated')) errorMsg.value = 'account deactivated. please contact support.'
+    errorMsg.value = 'this account is deactivated. check your email for the reactivation link.'
+    errorAction.value = 'reactivate'
+  } else if (msg.includes('deactivated')) errorMsg.value = 'this account is deactivated. contact support to restore it.'
   else return false
   return true
 }
 
 const handleLogin = async () => {
-  errorMsg.value = ''
-  showResend.value = false
-  showResendReactivation.value = false
-  resendMsg.value = ''
+  resetMessages()
   try {
     await authStore.login(form)
     navigateTo('/')
@@ -69,49 +78,34 @@ const handleLogin = async () => {
     const msg = (e as { message?: string })?.message?.toLowerCase() || ''
     if (showAccountStateError(msg)) return
     if (msg.includes('verify')) {
-      errorMsg.value = 'please verify your email first.'
-      showResend.value = true
-    } else errorMsg.value = 'invalid email or password'
+      errorMsg.value = 'verify your email first. we sent you a link when you signed up.'
+      errorAction.value = 'verify'
+    } else if (msg.includes('too many')) errorMsg.value = 'too many attempts. wait a few minutes and try again.'
+    else errorMsg.value = 'wrong email or password.'
   }
 }
 
-const resendVerification = async () => {
-  if (resendCooldown.value || !form.email) return
+const resend = async () => {
+  if (resendCooldown.value) return
+  if (!form.email) {
+    resendMsg.value = 'enter your email above, then resend.'
+    return
+  }
   try {
-    await api.resendVerification(form.email)
-    resendMsg.value = 'verification email sent — check your inbox.'
+    if (errorAction.value === 'verify') await api.resendVerification(form.email)
+    else await api.resendReactivation(form.email)
+    resendMsg.value = 'link sent. check your inbox.'
     resendCooldown.value = true
     setTimeout(() => {
       resendCooldown.value = false
     }, 60000)
   } catch {
-    resendMsg.value = 'failed to send. try again later.'
-  }
-}
-
-const resendReactivation = async () => {
-  if (reactivationCooldown.value) return
-  if (!form.email) {
-    resendMsg.value = 'enter your email above, then tap resend.'
-    return
-  }
-  try {
-    const res = await api.resendReactivation(form.email)
-    resendMsg.value = res?.message?.toLowerCase() || 'if the account can be reactivated, a new link has been sent.'
-    reactivationCooldown.value = true
-    setTimeout(() => {
-      reactivationCooldown.value = false
-    }, 60000)
-  } catch {
-    resendMsg.value = 'failed to send. try again later.'
+    resendMsg.value = "couldn't send the link. try again later."
   }
 }
 
 const handleGoogleLogin = async () => {
-  errorMsg.value = ''
-  showResend.value = false
-  showResendReactivation.value = false
-  resendMsg.value = ''
+  resetMessages()
   try {
     const accessToken = await googleSignIn()
     await authStore.googleLogin(accessToken)
@@ -121,111 +115,106 @@ const handleGoogleLogin = async () => {
     // Check account state first: the pending-deletion message contains "cancel".
     if (showAccountStateError(msg)) return
     if (msg.includes('popup') || msg.includes('closed') || msg.includes('cancel')) return
-    errorMsg.value = 'google login failed'
+    errorMsg.value = "couldn't log in with google. try again."
   }
 }
 </script>
 
 <template>
-  <AuthFormCard title="login" link-to="/auth/register" link-label="create an account?">
-    <form @submit.prevent="handleLogin">
-      <div class="space-y-5">
-        <div>
-          <label for="login-email" class="mb-1 block text-xs text-ink-subtle">email</label>
-          <input
-            id="login-email"
-            v-model="form.email"
-            type="email"
-            placeholder="user@example.com"
-            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus-ring-inset md:py-2.5"
-          >
-        </div>
-        <div>
-          <label for="login-password" class="mb-1 block text-xs text-ink-subtle">password</label>
-          <div class="relative">
-            <input
-              id="login-password"
-              v-model="form.password"
-              :type="showPassword ? 'text' : 'password'"
-              placeholder="password"
-              class="w-full rounded-lg bg-gray-600 px-3 py-4 pr-9 text-xs text-white placeholder-ink-faint focus-ring-inset md:py-2.5"
-            >
+  <AuthFormCard title="log in" subtitle="welcome back.">
+    <template v-if="biometricReady">
+      <AppButton variant="primary" size="lg" block :loading="biometricBusy" @click="handleBiometricLogin">
+        <Icon name="uil:fingerprint" class="text-base" aria-hidden="true" />
+        unlock with biometrics
+      </AppButton>
+      <div v-if="!showPasswordForm" class="mt-4 text-center">
+        <AppButton variant="link" @click="usePassword">use password instead</AppButton>
+      </div>
+      <div v-if="!showPasswordForm && errorMsg" class="mt-4">
+        <AuthBanner>{{ errorMsg }}</AuthBanner>
+      </div>
+      <div v-if="showPasswordForm" class="my-5 flex items-center gap-3" aria-hidden="true">
+        <div class="h-px flex-1 bg-line" />
+        <span class="text-meta text-ink-subtle">or</span>
+        <div class="h-px flex-1 bg-line" />
+      </div>
+    </template>
+
+    <form v-if="showPasswordForm" @submit.prevent="handleLogin">
+      <AppInput
+        ref="emailInput"
+        v-model="form.email"
+        size="lg"
+        label="email"
+        type="email"
+        name="email"
+        autocomplete="username"
+        inputmode="email"
+        autocapitalize="none"
+        spellcheck="false"
+        required
+      />
+      <AppInput
+        v-model="form.password"
+        class="mt-4"
+        size="lg"
+        label="password"
+        type="password"
+        name="password"
+        autocomplete="current-password"
+        password-toggle
+        required
+      />
+      <div class="mt-2 flex justify-end">
+        <NuxtLink to="/auth/forgot-password" class="rounded-sm text-meta text-ink-subtle hover:text-ink hover:underline focus-ring">
+          forgot password?
+        </NuxtLink>
+      </div>
+
+      <div v-if="errorMsg" class="mt-4">
+        <AuthBanner>
+          {{ errorMsg }}
+          <template v-if="errorAction" #action>
             <button
               type="button"
-              class="absolute top-1/2 right-2 -translate-y-1/2 text-ink-subtle hover:text-ink-muted"
-              tabindex="-1"
-              @click="showPassword = !showPassword"
+              class="cursor-pointer rounded-sm font-bold underline underline-offset-2 focus-ring disabled:cursor-not-allowed disabled:opacity-60"
+              :disabled="resendCooldown"
+              @click="resend"
             >
-              <Icon
-                :name="showPassword ? 'uil:eye-slash' : 'uil:eye'"
-                class="mt-2 text-base text-ink-subtle hover:text-ink-muted md:text-sm"
-              />
+              {{ resendCooldown ? 'link sent' : 'resend link' }}
             </button>
-          </div>
-        </div>
+          </template>
+        </AuthBanner>
+        <p v-if="resendMsg" class="mt-2 text-meta text-ink-subtle" role="status">{{ resendMsg }}</p>
       </div>
 
-      <div v-if="errorMsg" class="mt-4 rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-300">
-        {{ errorMsg }}
-        <button
-          v-if="showResend"
-          type="button"
-          :disabled="resendCooldown"
-          class="ml-1 cursor-pointer py-4 underline hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-50 md:py-2.5"
-          @click="resendVerification"
-        >
-          {{ resendCooldown ? 'sent' : 'resend' }}
-        </button>
-        <button
-          v-if="showResendReactivation"
-          type="button"
-          :disabled="reactivationCooldown"
-          class="ml-1 cursor-pointer py-4 underline hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-50 md:py-2.5"
-          @click="resendReactivation"
-        >
-          {{ reactivationCooldown ? 'sent' : 'resend reactivation link' }}
-        </button>
-      </div>
-      <div v-if="resendMsg" class="mt-2 rounded-lg bg-green-500/10 px-3 py-2 text-xs text-green-300">{{ resendMsg }}</div>
-
-      <button
+      <AppButton
         type="submit"
-        :disabled="authStore.loading"
-        class="mt-5 w-full cursor-pointer rounded-lg bg-gray-600 px-4 py-4 text-xs text-white lowercase transition-colors hover:bg-gray-500 disabled:opacity-50 md:py-2.5"
+        class="mt-5"
+        :variant="biometricReady ? 'secondary' : 'primary'"
+        size="lg"
+        block
+        :loading="authStore.loading"
+        loading-text="logging in…"
       >
-        <AppSpinner v-if="authStore.loading" decorative />
-        <span v-else>login</span>
-      </button>
+        log in
+      </AppButton>
 
-      <button
-        v-if="biometricReady"
-        type="button"
-        :disabled="biometricBusy"
-        class="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-gray-600 px-4 py-4 text-xs text-white lowercase transition-colors hover:bg-gray-500 disabled:opacity-50 md:py-2.5"
-        @click="handleBiometricLogin"
-      >
-        <Icon name="uil:lock-access" />
-        sign in with biometrics
-      </button>
-
-      <div class="my-4 flex items-center gap-3">
-        <div class="h-px flex-1 bg-white/10" />
-        <span class="text-xs text-ink-subtle lowercase">or</span>
-        <div class="h-px flex-1 bg-white/10" />
+      <div class="my-5 flex items-center gap-3" aria-hidden="true">
+        <div class="h-px flex-1 bg-line" />
+        <span class="text-meta text-ink-subtle">or</span>
+        <div class="h-px flex-1 bg-line" />
       </div>
 
-      <button
-        type="button"
-        class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-gray-600 px-4 py-4 text-xs text-white lowercase transition-colors hover:bg-gray-500 md:py-2.5"
-        @click="handleGoogleLogin"
-      >
-        <Icon name="logos:google-icon" />
-        sign in with google
-      </button>
+      <AppButton variant="outline" size="lg" block @click="handleGoogleLogin">
+        <Icon name="logos:google-icon" aria-hidden="true" />
+        continue with google
+      </AppButton>
     </form>
 
-    <div class="mt-4 flex justify-center">
-      <NuxtLink to="/auth/forgot-password" class="text-xs text-ink-subtle lowercase hover:text-ink-muted">forgot password?</NuxtLink>
-    </div>
+    <template #below>
+      new here?
+      <NuxtLink to="/auth/register" class="rounded-sm text-ink underline-offset-2 hover:underline focus-ring">create an account</NuxtLink>
+    </template>
   </AuthFormCard>
 </template>
