@@ -186,8 +186,11 @@ const destroyGrid = () => {
     grid.destroy()
     grid = null
   }
-  // Clear Muuri's inline styles so fresh init works cleanly
-  containerRef.value?.querySelectorAll<HTMLElement>('.muuri-item').forEach((el) => {
+  // Clear Muuri's inline styles so fresh init works cleanly. Muuri's destroy() also strips the
+  // `muuri-item` class that initGrid selects on, so restore it on every direct child.
+  Array.from(containerRef.value?.children ?? []).forEach((child) => {
+    const el = child as HTMLElement
+    el.classList.add('muuri-item')
     el.style.transform = ''
     el.style.position = ''
     el.style.left = ''
