@@ -112,6 +112,51 @@ describe('Todo Store', () => {
     expect(call[1]).toMatchObject({ completed: true, reminder_at: null })
   })
 
+  it('should send recurrence_rule on update', async () => {
+    const todo = makeTodo({ uuid: 'test-uuid-1', reminder_at: '2030-01-01T09:00:00Z', recurrence_rule: 'none' })
+    mockApi.updateTodo.mockResolvedValue({ data: { ...todo, recurrence_rule: 'weekly' } })
+    const store = useTodoStore()
+    store.todos = [todo]
+    await store.updateTodo({ ...todo, recurrence_rule: 'weekly' })
+    const call = mockApi.updateTodo.mock.calls[0]!
+    expect(call[1]).toMatchObject({ recurrence_rule: 'weekly' })
+    expect(call[1]).not.toHaveProperty('completed')
+  })
+
+  it('should send recurrence_rule in multipart updates', async () => {
+    const todo = makeTodo({ uuid: 'test-uuid-1', reminder_at: '2030-01-01T09:00:00Z', recurrence_rule: 'daily' })
+    mockApi.updateTodo.mockResolvedValue({ data: todo })
+    const store = useTodoStore()
+    store.todos = [todo]
+    await store.updateTodo({ ...todo }, new File(['x'], 'a.png', { type: 'image/png' }))
+    const fd = mockApi.updateTodo.mock.calls[0]![1] as FormData
+    expect(fd.get('recurrence_rule')).toBe('daily')
+    expect(fd.get('reminder_at')).toBe('2030-01-01T09:00:00Z')
+  })
+
+  it('should drop recurrence when the reminder is cleared', async () => {
+    const todo = makeTodo({ uuid: 'test-uuid-1', reminder_at: '2030-01-01T09:00:00Z', recurrence_rule: 'daily' })
+    mockApi.updateTodo.mockResolvedValue({ data: { ...todo, reminder_at: null, recurrence_rule: 'none' } })
+    const store = useTodoStore()
+    store.todos = [todo]
+    await store.updateTodo({ ...todo, reminder_at: null })
+    expect(mockApi.updateTodo.mock.calls[0]![1]).toMatchObject({ reminder_at: null, recurrence_rule: 'none', snoozed_until: null })
+  })
+
+  it('should stop recurrence when completing a recurring note', async () => {
+    const todo = makeTodo({ uuid: 'test-uuid-1', reminder_at: '2030-01-01T09:00:00Z', recurrence_rule: 'daily' })
+    mockApi.updateTodo.mockResolvedValue({ data: { ...todo, completed: true, reminder_at: null, recurrence_rule: 'none' } })
+    const store = useTodoStore()
+    store.todos = [todo]
+    await store.toggleTodoCompletion('test-uuid-1')
+    expect(mockApi.updateTodo.mock.calls[0]![1]).toMatchObject({
+      completed: true,
+      reminder_at: null,
+      recurrence_rule: 'none',
+      snoozed_until: null,
+    })
+  })
+
   it('should fetch trash and set filterType to deleted', async () => {
     mockApi.fetchTodos.mockResolvedValue({
       data: [makeTodo({ uuid: 'test-uuid-1', deleted: true })],
