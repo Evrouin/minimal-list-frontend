@@ -58,6 +58,10 @@ const isOverdue = computed(() => {
   return new Date(props.todo.reminder_at).getTime() <= now.value
 })
 
+const onEditorRef = (el: unknown) => {
+  if (el) emit('set-editor-ref', el as { focus: () => void })
+}
+
 const showComplete = computed(() => props.isTaskFolder || !!props.todo.reminder_at)
 
 const cardClasses = computed(() => [
@@ -234,11 +238,7 @@ const cardClasses = computed(() => [
     <div v-if="todo.editing" @click.stop>
       <!-- eslint-disable vue/no-mutating-props -->
       <LazyTiptapEditor
-        :ref="
-          (el) => {
-            if (el) emit('set-editor-ref', el as unknown as { focus: () => void })
-          }
-        "
+        :ref="onEditorRef"
         v-model="todo.body"
         placeholder="body"
         @submit="emit('save')"
