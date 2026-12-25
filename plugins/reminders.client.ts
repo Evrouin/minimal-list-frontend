@@ -90,6 +90,10 @@ export default defineNuxtPlugin(() => {
     })
   }
 
+  todoStore.onReminderDismissed((uuid) => {
+    if (snoozePrompt.value?.uuid === uuid) snoozePrompt.value = null
+  })
+
   watch(() => todoStore.todos, check, { deep: true })
   const interval = setInterval(check, 30_000)
   globalThis.addEventListener('beforeunload', () => clearInterval(interval))

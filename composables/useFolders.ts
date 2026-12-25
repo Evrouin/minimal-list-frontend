@@ -34,6 +34,9 @@ export const useFolders = () => {
   const archiveFolder = async (uuid: string) => {
     const folder = folderStore.folders.find((f) => f.uuid === uuid)
     await api.archiveFolder(uuid)
+    const todoStore = useTodoStore()
+    todoStore.markFolderArchived(uuid)
+    todoStore.resyncReminders()
     folderStore.folders = folderStore.folders.filter((f) => f.uuid !== uuid)
     if (folder) folderStore.archivedFolders.push(folder)
     if (folderStore.activeFolder?.uuid === uuid) folderStore.activeFolder = null
@@ -41,6 +44,7 @@ export const useFolders = () => {
 
   const unarchiveFolder = async (uuid: string) => {
     const res = await api.unarchiveFolder(uuid)
+    useTodoStore().resyncReminders()
     const folder = res.data ?? res
     folderStore.archivedFolders = folderStore.archivedFolders.filter((f) => f.uuid !== uuid)
     if (folder?.uuid) folderStore.folders.push(folder)

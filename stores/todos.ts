@@ -115,19 +115,41 @@ export const useTodoStore = defineStore('todo', () => {
       if (removed && index >= 0) todos.value.splice(index, 0, removed)
       throw new Error('archive failed')
     }
+    // The backend keeps reminder_at on archived notes; they just must not notify.
+    dismissReminder(id)
     return removed
   }
 
+  /** `reinsert` is the note removed by an archive that is being undone. */
   const unarchiveNote = async (id: string, reinsert?: Todo) => {
     const index = todos.value.findIndex((t) => t.uuid === id)
     if (index !== -1) todos.value.splice(index, 1)
     invalidateOtherCaches()
+    let restored: Todo | null = null
     try {
-      await api.unarchiveNote(id)
+      const res = await api.unarchiveNote(id)
+      restored = res?.data?.uuid ? { ...res.data, editing: false } : null
     } catch {
       if (reinsert) todos.value.unshift(reinsert)
       throw new Error('unarchive failed')
     }
+    // Undo of an archive: put the note back in the open list.
+    if (reinsert && filterType.value !== 'archived' && !todos.value.some((t) => t.uuid === id)) {
+      todos.value.unshift(restored ?? { ...reinsert, is_archived: false, archived_by_folder: false })
+      invalidateOtherCaches()
+    }
+    // The backend clears a reminder that passed while archived; a future one notifies again.
+    if (restored) scheduleReminder(restored)
+  }
+
+  /** Local view of a folder archive: hide its notes and stop their reminders. */
+  const markFolderArchived = (folderUuid: string) => {
+    todos.value = todos.value.map((t) => {
+      if (t.folder !== folderUuid || t.is_archived) return t
+      dismissReminder(t.uuid)
+      return { ...t, is_archived: true, archived_by_folder: true }
+    })
+    invalidateOtherCaches()
   }
 
   const loadTodos = async () => {
@@ -209,6 +231,22 @@ export const useTodoStore = defineStore('todo', () => {
     todos.value[index] = { ...updated, editing: todos.value[index]!.editing ?? false }
     invalidateOtherCaches()
   }
+
+  const reminderDismissListeners = new Set<(uuid: string) => void>()
+
+  /** Lets the web reminder prompt close when a note's reminder is dismissed (archive, delete). */
+  const onReminderDismissed = (listener: (uuid: string) => void) => {
+    reminderDismissListeners.add(listener)
+    return () => reminderDismissListeners.delete(listener)
+  }
+
+  const dismissReminder = (uuid: string) => {
+    cancelReminder(uuid)?.catch(() => {})
+    reminderDismissListeners.forEach((listener) => listener(uuid))
+  }
+
+  /** Native: reschedule every reminder from the server, e.g. after a folder (un)archive. */
+  const resyncReminders = () => syncRemindersFromServer(advanceReminder)?.catch(() => {})
 
   const advancing = new Map<string, Promise<Todo | null>>()
   const advanceFailedAt = new Map<string, number>()
@@ -592,6 +630,9 @@ export const useTodoStore = defineStore('todo', () => {
     togglePin,
     archiveNote,
     unarchiveNote,
+    markFolderArchived,
+    onReminderDismissed,
+    resyncReminders,
     bulkDelete: bulkDeleteApply,
     bulkDeleteCommit,
     bulkDeleteRollback,
