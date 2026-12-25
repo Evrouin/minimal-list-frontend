@@ -201,6 +201,7 @@ const {
     })
   },
 })
+useModalOpen(() => !!expandedTodo.value)
 
 const {
   multiSelectMode,
@@ -345,7 +346,7 @@ const restoreTodo = (todo: Todo) => {
     todoStore
       .unarchiveNote(todo.uuid)
       .then(() => refreshSearch())
-      .catch(() => notify('failed to unarchive note'))
+      .catch(() => notify('failed to unarchive note', 3000, 'error'))
     return
   }
   tap()
@@ -441,12 +442,12 @@ const confirmMove = async (folder: Folder) => {
           for (const id of moved) {
             const original = originals.get(id)
             if (!original?.folder) continue
-            todoStore.moveTodo(id, original.folder, { ...original, folder: folder.uuid }).catch(() => notify('failed to undo move'))
+            todoStore.moveTodo(id, original.folder, { ...original, folder: folder.uuid }).catch(() => notify('failed to undo move', 3000, 'error'))
           }
         },
       )
     }
-    if (failed) notify(failed === 1 && ids.length === 1 ? 'failed to move note' : `failed to move ${failed} notes`)
+    if (failed) notify(failed === 1 && ids.length === 1 ? 'failed to move note' : `failed to move ${failed} notes`, 3000, 'error')
   } finally {
     moving.value = false
   }

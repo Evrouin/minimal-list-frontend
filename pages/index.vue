@@ -26,8 +26,6 @@ const todoListRef = ref<{ cancelAllEdits: () => void; isEditing: boolean; openNo
   null,
 )
 const todoListKey = ref(0)
-const snoozeHidden = ref(false)
-const snoozePickerOpen = ref(false)
 
 watch(
   () => route.query.folder,
@@ -52,10 +50,8 @@ watch(
 
 watch([todoListRef, () => todoStore.loading, pendingOpen], ([ref, loading, uuid]) => {
   if (!ref || loading || !uuid) return
-  snoozeHidden.value = true
-  ref.openNote(uuid, () => {
-    snoozeHidden.value = false
-  })
+  // The snooze prompt hides by itself while the note dialog (a modal) is open.
+  ref.openNote(uuid)
   pendingOpen.value = null
 })
 
@@ -93,6 +89,7 @@ const todoAddRef = ref<{
 } | null>(null)
 const showCreateDialog = ref(false)
 const showMobileAdd = ref(false)
+useModalOpen(() => showMobileAdd.value)
 const mobileAddTitleRef = ref<HTMLInputElement>()
 const mobileAddEditorRef = ref<{ focus: () => void } | null>(null)
 
@@ -297,17 +294,8 @@ const scrollToTop = () => {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-const { toasts, undo: undoToast } = useUndoToast()
-
 const headerRef = ref<HTMLElement>()
 const { pulling, pullDistance, refreshing: pullRefreshing, threshold } = usePullToRefresh(headerRef, () => todoStore.refreshTodos())
-
-const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp() as unknown as {
-  $snoozePrompt: import('vue').Ref<{ uuid: string; title: string } | null>
-  $snoozeOptions: { key: import('~/utils/reminders').SnoozeOption; label: string }[]
-  $handleSnooze: (uuid: string, option: import('~/utils/reminders').SnoozeOption | { at: string }) => Promise<void>
-  $handleDone: (uuid: string) => Promise<void>
-}
 </script>
 
 <template>
@@ -465,64 +453,14 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
     <div class="w-full max-w-lg px-4 pb-10 min-[1920px]:max-w-400 sm:max-w-none md:max-w-3xl lg:max-w-4xl xl:max-w-5xl 2xl:max-w-7xl">
       <TodoList ref="todoListRef" :key="todoListKey" />
       <div v-if="todoStore.loadingMore" class="flex justify-center py-4">
-        <Icon name="uil:spinner-alt" class="text-ink-faint inline-block animate-spin" />
+        <AppSpinner class="text-ink-faint" />
       </div>
     </div>
 
-    <!-- Toasts -->
-    <div class="fixed bottom-6 left-1/2 z-toast flex -translate-x-1/2 flex-col gap-2">
-      <TransitionGroup name="toast">
-        <div
-          v-for="toast in toasts"
-          :key="toast.id"
-          class="flex items-center gap-3 rounded-lg bg-gray-900 px-4 py-2.5 text-xs whitespace-nowrap text-white shadow-lg sm:text-sm"
-        >
-          <span class="lowercase">{{ toast.message }}</span>
-          <button
-            v-if="toast.undoable"
-            class="cursor-pointer text-xs text-blue-400 lowercase hover:text-blue-300"
-            @click="undoToast(toast.id)"
-          >
-            undo
-          </button>
-        </div>
-      </TransitionGroup>
-    </div>
-
-    <!-- Web snooze prompt (BR-11) -->
-    <Transition name="toast">
-      <div
-        v-if="$snoozePrompt && !snoozeHidden"
-        class="fixed bottom-6 left-1/2 z-toast flex -translate-x-1/2 items-center gap-3 rounded-lg bg-gray-900 px-4 py-2.5 text-xs whitespace-nowrap text-white shadow-lg sm:text-sm"
-      >
-        <button
-          class="max-w-28 cursor-pointer truncate text-ink-muted lowercase hover:text-white sm:max-w-48"
-          @click="navigateTo({ path: '/', query: { folder: 'reminders', open: $snoozePrompt!.uuid } }); snoozeHidden = true"
-        >
-          {{ $snoozePrompt.title }} · due now
-        </button>
-        <span class="text-ink-subtle lowercase">snooze</span>
-        <button
-          v-for="opt in $snoozeOptions"
-          :key="opt.key"
-          class="cursor-pointer text-ink-subtle lowercase hover:text-white"
-          @click="$handleSnooze($snoozePrompt!.uuid, opt.key)"
-        >
-          {{ opt.label }}
-        </button>
-        <button class="cursor-pointer text-ink-subtle lowercase hover:text-white" @click="snoozePickerOpen = true">pick</button>
-        <button class="cursor-pointer text-blue-400 lowercase hover:text-blue-300" @click="$handleDone($snoozePrompt!.uuid)">done</button>
-      </div>
-    </Transition>
-    <ReminderPicker
-      v-if="$snoozePrompt && snoozePickerOpen"
-      v-model:open="snoozePickerOpen"
-      snooze
-      hide-trigger
-      @pick="(at: string) => $handleSnooze($snoozePrompt!.uuid, { at })"
-    />
-
-    <div v-if="!searchOpen" class="fixed right-6 bottom-6 z-fab flex flex-col gap-3 sm:hidden">
+    <div
+      v-if="!searchOpen"
+      class="fixed right-6 bottom-[calc(1.5rem+var(--toast-offset,0px))] z-fab flex flex-col gap-3 transition-[bottom] duration-base ease-standard sm:hidden"
+    >
       <button
         class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gray-900 text-ink-subtle shadow-lg transition-colors hover:bg-gray-800 hover:text-white"
         @click="showMobileAdd = true"

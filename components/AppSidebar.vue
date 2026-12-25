@@ -13,7 +13,7 @@ const { online } = useOnline()
 const { notify } = useUndoToast()
 const { createFolder, renameFolder, deleteFolder, reorderFolders, archiveFolder, flushPendingFolders } = useFolders({
   online,
-  onSyncError: (message) => notify(message, 4000),
+  onSyncError: (message) => notify(message, 4000, 'error'),
 })
 
 // Replay folder create/rename queued while offline.
@@ -182,7 +182,7 @@ const confirmDelete = async () => {
   try {
     await deleteFolder(uuid)
   } catch (e: unknown) {
-    notify((e as { message?: string })?.message === OFFLINE_DELETE_MESSAGE ? OFFLINE_DELETE_MESSAGE : 'failed to delete folder')
+    notify((e as { message?: string })?.message === OFFLINE_DELETE_MESSAGE ? OFFLINE_DELETE_MESSAGE : 'failed to delete folder', 3000, 'error')
     return
   }
   if (wasActive) router.push('/')
@@ -199,7 +199,7 @@ const confirmArchive = async () => {
   try {
     await archiveFolder(uuid)
   } catch {
-    notify(online.value ? 'failed to archive folder' : 'go online to archive')
+    notify(online.value ? 'failed to archive folder' : 'go online to archive', 3000, online.value ? 'error' : 'info')
     return
   }
   if (wasActive) router.push('/')

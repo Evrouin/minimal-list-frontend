@@ -22,4 +22,5 @@ watch(
   <NuxtLayout>
     <NuxtPage />
   </NuxtLayout>
+  <ToastHost />
 </template>
