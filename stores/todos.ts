@@ -4,7 +4,7 @@ import type { Todo } from '../types'
 import { needsAdvance } from '../utils/reminders'
 import { allTasksChecked } from '../utils/checklist'
 import { isRateLimited, rateLimitMessage, rateLimitRemaining } from '../composables/useRateLimit'
-import { createViewCache, isArchiveView, viewFolder } from '../utils/viewCache'
+import { createViewCache, isArchiveView, listParamsFor, viewFolder } from '../utils/viewCache'
 import { isAbortError } from '../utils/retryPolicy'
 import { createLru } from '../utils/lru'
 
@@ -35,26 +35,7 @@ export const useTodoStore = defineStore('todo', () => {
 
   const hasMore = computed(() => !!nextCursor.value)
 
-  const filterParams = computed(() => {
-    const folderStore = useFolderStore()
-    const activeFolder = folderStore.activeFolder
-    const folderParam = activeFolder ? `folder=${activeFolder.uuid}` : ''
-
-    if (activeFolder?.is_default && activeFolder.name === 'reminders') {
-      return 'has_reminder=true'
-    }
-
-    switch (filterType.value) {
-      case 'active':
-        return [folderParam, 'completed=false'].filter(Boolean).join('&')
-      case 'completed':
-        return [folderParam, 'completed=true'].filter(Boolean).join('&')
-      case 'deleted':
-        return 'deleted_only=true'
-      default:
-        return folderParam
-    }
-  })
+  const filterParams = computed(() => listParamsFor(useFolderStore().activeFolder, filterType.value))
 
   const cursorOf = (next?: string | null) => (next ? new URL(next).pathname + new URL(next).search : null)
 
@@ -242,6 +223,16 @@ export const useTodoStore = defineStore('todo', () => {
   const loadTodos = async (options: { force?: boolean } = {}) => {
     lastLoad = () => loadTodos()
     await loadView(filterParams.value, { force: options.force, onLoaded: onNotesLoaded })
+  }
+
+  /**
+   * FE-05: boot starts the first notes page in parallel with the profile and folders, using the
+   * folder resolved from the last session (plugins/boot.client.ts). The notes page then joins this
+   * request (same view key) instead of waiting for folders and sending its own.
+   */
+  const prefetchNotes = (params: string) => {
+    lastLoad = () => loadTodos()
+    return loadView(params, { onLoaded: onNotesLoaded })
   }
 
   /** Pull-to-refresh: always refetches. */
@@ -889,6 +880,7 @@ export const useTodoStore = defineStore('todo', () => {
     changeFilter,
     refreshTodos,
     revalidate,
+    prefetchNotes,
     emptyTrashLocal,
     forgetFolder,
     resetCaches,

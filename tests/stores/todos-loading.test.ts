@@ -450,4 +450,27 @@ describe('todo list loading', () => {
       })
     })
   })
+
+  describe('parallel boot (FE-05)', () => {
+    it('the notes page joins the prefetched first page instead of sending its own', async () => {
+      vi.useFakeTimers()
+      mockApi.fetchTodos.mockImplementation(delayed(page([makeTodo('a')]), 300))
+      const store = useTodoStore()
+      folderStoreMock.activeFolder = null
+      const prefetch = store.prefetchNotes('folder=f-notes')
+
+      await vi.advanceTimersByTimeAsync(100)
+      folderStoreMock.activeFolder = { uuid: 'f-notes', name: 'notes', is_default: true }
+      const pageLoad = store.loadTodos()
+      await vi.advanceTimersByTimeAsync(300)
+      await Promise.all([prefetch, pageLoad])
+
+      expect(mockApi.fetchTodos).toHaveBeenCalledTimes(1)
+      expect(store.todos.map((t) => t.uuid)).toEqual(['a'])
+
+      // and once it landed, the page load is served from the fresh cache
+      await store.loadTodos()
+      expect(mockApi.fetchTodos).toHaveBeenCalledTimes(1)
+    })
+  })
 })

@@ -12,6 +12,26 @@ export const PENDING_FOLDER_OPS_KEY = 'folder-ops-pending'
 export const TEMP_FOLDER_PREFIX = 'tmp-'
 export const isTempFolderId = (id?: string | null) => !!id && id.startsWith(TEMP_FOLDER_PREFIX)
 
+/** Minimal folder list from the last session, so boot can start the notes request before folders load. */
+export const FOLDERS_SNAPSHOT_KEY = 'folders-snapshot'
+export type FolderRef = Pick<Folder, 'uuid' | 'name' | 'is_default'>
+
+export const readFoldersSnapshot = (): FolderRef[] => {
+  if (typeof localStorage === 'undefined') return []
+  try {
+    const parsed = JSON.parse(localStorage.getItem(FOLDERS_SNAPSHOT_KEY) || '[]')
+    return Array.isArray(parsed) ? parsed.filter((f) => f && typeof f.uuid === 'string' && typeof f.name === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+/** Same lookup as setActiveFolderBySlug: no slug is the default notes folder. */
+export const resolveFolderSlug = (folders: FolderRef[], slug: string | null): FolderRef | null => {
+  if (!slug) return folders.find((f) => f.is_default && f.name === 'notes') ?? null
+  return folders.find((f) => f.name === slug || f.uuid === slug) ?? null
+}
+
 type FolderListResponse = { folders?: Folder[]; trash_count?: number; archive_count?: number; results?: Folder[] } | Folder[]
 
 const hasStorage = () => typeof localStorage !== 'undefined'
@@ -123,6 +143,7 @@ export const useFolderStore = defineStore('folders', () => {
     archiveCount.value = 0
     fetchedAt.value = 0
     archivedFetchedAt = 0
+    if (hasStorage()) localStorage.removeItem(FOLDERS_SNAPSHOT_KEY)
   }
 
   let foldersRequest: Promise<void> | null = null
@@ -148,6 +169,10 @@ export const useFolderStore = defineStore('folders', () => {
           folders.value = Array.isArray(data) ? data : (data?.results ?? [])
         }
         fetchedAt.value = Date.now()
+        if (hasStorage()) {
+          const snapshot: FolderRef[] = folders.value.map(({ uuid, name, is_default }) => ({ uuid, name, is_default }))
+          localStorage.setItem(FOLDERS_SNAPSHOT_KEY, JSON.stringify(snapshot))
+        }
         applyPendingOps()
       } catch {
         /* silently fail — sidebar shows fallback */

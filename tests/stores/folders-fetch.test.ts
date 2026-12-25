@@ -9,7 +9,7 @@ vi.stubGlobal('computed', computed)
 const mockApi = { fetchFolders: vi.fn() }
 vi.stubGlobal('useTodoApi', () => mockApi)
 
-const { useFolderStore } = await import('~/stores/folders')
+const { useFolderStore, readFoldersSnapshot, resolveFolderSlug, FOLDERS_SNAPSHOT_KEY } = await import('~/stores/folders')
 
 describe('fetchFolders single-flight (FE-04)', () => {
   beforeEach(() => {
@@ -47,5 +47,32 @@ describe('fetchFolders single-flight (FE-04)', () => {
     await store.fetchFolders()
     await store.fetchFolders()
     expect(store.folders).toHaveLength(1)
+  })
+
+  it('saves a folder snapshot for the next boot and resolves slugs from it (FE-05)', async () => {
+    localStorage.clear()
+    mockApi.fetchFolders.mockResolvedValue({
+      data: {
+        folders: [
+          { uuid: 'f-notes', name: 'notes', is_default: true, note_count: 3 },
+          { uuid: 'f-rem', name: 'reminders', is_default: true },
+          { uuid: 'f-work', name: 'work', is_default: false },
+        ],
+      },
+    })
+    const store = useFolderStore()
+    await store.fetchFolders()
+    const snapshot = readFoldersSnapshot()
+    expect(snapshot).toEqual([
+      { uuid: 'f-notes', name: 'notes', is_default: true },
+      { uuid: 'f-rem', name: 'reminders', is_default: true },
+      { uuid: 'f-work', name: 'work', is_default: false },
+    ])
+    expect(resolveFolderSlug(snapshot, null)?.uuid).toBe('f-notes')
+    expect(resolveFolderSlug(snapshot, 'work')?.uuid).toBe('f-work')
+    expect(resolveFolderSlug(snapshot, 'gone')).toBeNull()
+
+    store.reset()
+    expect(localStorage.getItem(FOLDERS_SNAPSHOT_KEY)).toBeNull()
   })
 })

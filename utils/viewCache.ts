@@ -23,6 +23,24 @@ export interface ViewEntry {
   stale: boolean
 }
 
+export type ListFilter = 'all' | 'active' | 'completed' | 'deleted' | 'archived'
+
+/** The list query (and view key) for a folder and filter, as sent to GET /api/notes/. */
+export const listParamsFor = (folder: { uuid: string; name: string; is_default?: boolean } | null, filter: ListFilter = 'all'): string => {
+  if (folder?.is_default && folder.name === 'reminders') return 'has_reminder=true'
+  const folderParam = folder ? `folder=${folder.uuid}` : ''
+  switch (filter) {
+    case 'active':
+      return [folderParam, 'completed=false'].filter(Boolean).join('&')
+    case 'completed':
+      return [folderParam, 'completed=true'].filter(Boolean).join('&')
+    case 'deleted':
+      return 'deleted_only=true'
+    default:
+      return folderParam
+  }
+}
+
 /** Whether `note` belongs in the list for `key`. Mirrors the backend list filters. */
 export const matchesView = (key: string, note: Todo): boolean => {
   const p = new URLSearchParams(key)
