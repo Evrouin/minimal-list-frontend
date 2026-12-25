@@ -137,7 +137,7 @@ const handleGoogleLogin = async () => {
             v-model="form.email"
             type="email"
             placeholder="user@example.com"
-            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2.5"
+            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus-ring-inset md:py-2.5"
           >
         </div>
         <div>
@@ -148,7 +148,7 @@ const handleGoogleLogin = async () => {
               v-model="form.password"
               :type="showPassword ? 'text' : 'password'"
               placeholder="password"
-              class="w-full rounded-lg bg-gray-600 px-3 py-4 pr-9 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2.5"
+              class="w-full rounded-lg bg-gray-600 px-3 py-4 pr-9 text-xs text-white placeholder-ink-faint focus-ring-inset md:py-2.5"
             >
             <button
               type="button"

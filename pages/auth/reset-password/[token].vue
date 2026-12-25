@@ -55,7 +55,7 @@ const handleSubmit = async () => {
             v-model="form.new_password"
             type="password"
             placeholder="min 8 characters"
-            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2"
+            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus-ring-inset md:py-2"
           >
         </div>
         <div>
@@ -65,7 +65,7 @@ const handleSubmit = async () => {
             v-model="form.new_password2"
             type="password"
             placeholder="confirm password"
-            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2"
+            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus-ring-inset md:py-2"
           >
         </div>
       </div>

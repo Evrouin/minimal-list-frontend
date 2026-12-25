@@ -428,7 +428,7 @@ const handleLogout = () => {
                     <input
                       id="edit-username"
                       v-model="editForm.username"
-                      class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2"
+                      class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus-ring-inset md:py-2"
                       placeholder="username"
                     >
                   </div>
@@ -438,7 +438,7 @@ const handleLogout = () => {
                       id="edit-phone"
                       v-model="editForm.phone"
                       type="tel"
-                      class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2"
+                      class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus-ring-inset md:py-2"
                       placeholder="phone"
                     >
                   </div>
@@ -447,7 +447,7 @@ const handleLogout = () => {
                     <textarea
                       id="edit-bio"
                       v-model="editForm.bio"
-                      class="w-full resize-none rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2"
+                      class="w-full resize-none rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus-ring-inset md:py-2"
                       placeholder="bio"
                       rows="3"
                     />
@@ -487,7 +487,7 @@ const handleLogout = () => {
                     id="current-password"
                     v-model="passwordForm.current_password"
                     type="password"
-                    class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2"
+                    class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus-ring-inset md:py-2"
                     placeholder="current password"
                   >
                 </div>
@@ -497,7 +497,7 @@ const handleLogout = () => {
                     id="new-password"
                     v-model="passwordForm.new_password"
                     type="password"
-                    class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2"
+                    class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus-ring-inset md:py-2"
                     placeholder="new password"
                   >
                 </div>
@@ -507,7 +507,7 @@ const handleLogout = () => {
                     id="confirm-password"
                     v-model="passwordForm.confirm_password"
                     type="password"
-                    class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2"
+                    class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus-ring-inset md:py-2"
                     placeholder="confirm new password"
                   >
                 </div>
@@ -727,7 +727,7 @@ const handleLogout = () => {
           v-model="deleteAccountPassword"
           type="password"
           placeholder="your password"
-          class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2"
+          class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus-ring-inset md:py-2"
           @keydown.enter="handleDeleteAccount"
         >
         <p v-if="deleteAccountError" class="mt-1 text-xs text-red-400">{{ deleteAccountError }}</p>
@@ -756,7 +756,7 @@ const handleLogout = () => {
           v-model="clearPassword"
           type="password"
           placeholder="your password"
-          class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2"
+          class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus-ring-inset md:py-2"
           @keydown.enter="onClearNotesConfirm"
         >
         <p v-if="clearPasswordError" class="mt-1 text-xs text-red-400">{{ clearPasswordError }}</p>

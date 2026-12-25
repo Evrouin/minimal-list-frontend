@@ -25,13 +25,13 @@ onUnmounted(() => {
       <PageHeader class="mx-2.5" title="trash">
         <template #prepend>
           <button
-            class="cursor-pointer text-ink-subtle hover:text-white focus:outline-none focus-visible:text-white"
+            class="cursor-pointer text-ink-subtle hover:text-white mt-2.5 flex focus-ring rounded-sm focus-visible:text-white"
             aria-label="Open menu"
             aria-controls="app-sidebar"
             :aria-expanded="ui.sidebarOpen"
             @click="ui.openSidebar()"
           >
-            <Icon name="uil:bars" class="mt-2.5 text-xl" />
+            <Icon name="uil:bars" class="text-xl" />
           </button>
         </template>
         <button class="mt-2.5 cursor-pointer text-xs text-ink-subtle lowercase hover:text-red-400" @click="todoListRef?.openEmptyTrash()">

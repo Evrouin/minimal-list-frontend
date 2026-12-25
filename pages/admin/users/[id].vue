@@ -159,7 +159,7 @@ const toggleField = async (field: 'is_active' | 'is_verified' | 'role', value: b
               <input
                 id="admin-username"
                 v-model="editForm.username"
-                class="w-full rounded-lg bg-gray-600 px-3 py-2 text-xs text-white placeholder-ink-faint focus:outline-none"
+                class="w-full rounded-lg bg-gray-600 px-3 py-2 text-xs text-white placeholder-ink-faint focus-ring-inset"
                 placeholder="username"
               >
             </div>
@@ -168,7 +168,7 @@ const toggleField = async (field: 'is_active' | 'is_verified' | 'role', value: b
               <input
                 id="admin-phone"
                 v-model="editForm.phone"
-                class="w-full rounded-lg bg-gray-600 px-3 py-2 text-xs text-white placeholder-ink-faint focus:outline-none"
+                class="w-full rounded-lg bg-gray-600 px-3 py-2 text-xs text-white placeholder-ink-faint focus-ring-inset"
                 placeholder="phone"
               >
             </div>
@@ -177,7 +177,7 @@ const toggleField = async (field: 'is_active' | 'is_verified' | 'role', value: b
               <textarea
                 id="admin-bio"
                 v-model="editForm.bio"
-                class="w-full resize-none rounded-lg bg-gray-600 px-3 py-2 text-xs text-white placeholder-ink-faint focus:outline-none"
+                class="w-full resize-none rounded-lg bg-gray-600 px-3 py-2 text-xs text-white placeholder-ink-faint focus-ring-inset"
                 placeholder="bio"
                 rows="3"
               />
@@ -248,7 +248,7 @@ const toggleField = async (field: 'is_active' | 'is_verified' | 'role', value: b
           v-model="deletePassword"
           type="password"
           placeholder="your password"
-          class="w-full rounded-lg bg-gray-600 px-3 py-2 text-xs text-white placeholder-ink-faint focus:outline-none"
+          class="w-full rounded-lg bg-gray-600 px-3 py-2 text-xs text-white placeholder-ink-faint focus-ring-inset"
           @keydown.enter="confirmDelete"
         >
         <p v-if="deletePasswordError" class="mt-1 text-xs text-red-400">{{ deletePasswordError }}</p>

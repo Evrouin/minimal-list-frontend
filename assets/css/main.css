@@ -138,6 +138,45 @@ body {
   overflow-x: clip;
 }
 
+/*
+ * Focus. Every focusable element gets an accent outline on :focus-visible (keyboard focus;
+ * inputs match it on any focus). Never use focus:outline-none / outline-none without one of:
+ *   focus-ring        buttons, links, icon buttons (outline outside, 2px offset)
+ *   focus-ring-inset  filled inputs, list rows, anything clipped by overflow (outline inside)
+ *   focus-underline   underline inputs (border-b turns accent, no outline)
+ * Exception: the Tiptap contenteditable (caret is the indicator; the composer owns the frame).
+ */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+@utility focus-ring-inset {
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+}
+
+@utility focus-underline {
+  &:focus,
+  &:focus-visible {
+    outline: none;
+  }
+  &:focus-visible {
+    border-color: var(--color-accent);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

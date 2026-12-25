@@ -280,7 +280,7 @@ const onMinuteBlur = () => {
                 type="text"
                 inputmode="numeric"
                 maxlength="2"
-                class="w-12 rounded bg-gray-600 px-2 py-1.5 text-center text-sm text-white focus:outline-none"
+                class="w-12 rounded bg-gray-600 px-2 py-1.5 text-center text-sm text-white focus-ring-inset"
                 @focus="onHourFocus"
                 @blur="onHourBlur"
                 @input="onHourInput"
@@ -305,7 +305,7 @@ const onMinuteBlur = () => {
                 type="text"
                 inputmode="numeric"
                 maxlength="2"
-                class="w-12 rounded bg-gray-600 px-2 py-1.5 text-center text-sm text-white focus:outline-none"
+                class="w-12 rounded bg-gray-600 px-2 py-1.5 text-center text-sm text-white focus-ring-inset"
                 @focus="onMinuteFocus"
                 @blur="onMinuteBlur"
                 @input="onMinuteInput"
@@ -323,7 +323,7 @@ const onMinuteBlur = () => {
                 </button>
               </div>
             </div>
-            <select v-model="ampm" class="cursor-pointer rounded bg-gray-600 px-2 py-1.5 text-sm text-white focus:outline-none">
+            <select v-model="ampm" class="cursor-pointer rounded bg-gray-600 px-2 py-1.5 text-sm text-white focus-ring-inset">
               <option value="AM">AM</option>
               <option value="PM">PM</option>
             </select>
@@ -336,7 +336,7 @@ const onMinuteBlur = () => {
               <div class="relative mr-1">
                 <button
                   type="button"
-                  class="min-w-24 cursor-pointer rounded bg-gray-600 px-2 py-1.5 text-left text-sm text-white focus:outline-none"
+                  class="min-w-24 cursor-pointer rounded bg-gray-600 px-2 py-1.5 text-left text-sm text-white focus-ring-inset"
                   @click="showRecurrenceList = !showRecurrenceList"
                 >
                   {{ recurrence === 'none' ? 'off' : recurrence }}

@@ -106,7 +106,7 @@ const confirmDelete = async () => {
         v-model="search"
         type="text"
         placeholder="search..."
-        class="w-40 rounded-lg bg-gray-700 px-3 py-1.5 text-xs text-white placeholder-ink-faint focus:outline-none"
+        class="w-40 rounded-lg bg-gray-700 px-3 py-1.5 text-xs text-white placeholder-ink-faint focus-ring-inset"
         @input="onSearch"
       >
       <NuxtLink to="/admin/users/create" class="text-sm text-ink-subtle lowercase hover:text-white">create</NuxtLink>

@@ -133,7 +133,7 @@ const cardClasses = computed(() => [
       <input
         v-if="todo.editing"
         v-model="todo.title"
-        class="grow border-b border-white/20 bg-transparent text-sm font-bold text-white lowercase focus:outline-none"
+        class="grow border-b border-white/20 bg-transparent text-sm font-bold text-white lowercase focus-underline"
         @keydown.enter="emit('save')"
         @click.stop
       >

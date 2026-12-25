@@ -804,7 +804,7 @@ defineExpose({
       <div class="flex w-full items-center justify-between">
         <input
           v-model="dialogTitle"
-          class="grow border-b border-white/20 bg-transparent text-sm font-bold text-white lowercase focus:outline-none"
+          class="grow border-b border-white/20 bg-transparent text-sm font-bold text-white lowercase focus-underline"
           @keydown.enter.prevent
         >
         <div class="flex shrink-0 items-center space-x-2">
@@ -994,7 +994,7 @@ defineExpose({
         <input
           ref="expandedTitleRef"
           v-model="expandedTodo.title"
-          class="border-b border-white/20 bg-transparent text-sm font-bold text-white lowercase focus:outline-none"
+          class="border-b border-white/20 bg-transparent text-sm font-bold text-white lowercase focus-underline"
         >
         <div class="flex-1 overflow-y-auto" @click="expandedEditorRef?.focus()">
           <LazyTiptapEditor ref="expandedEditorRef" v-model="expandedTodo.body" placeholder="body" />
@@ -1067,7 +1067,7 @@ defineExpose({
         <button
           v-for="folder in moveFolderOptions"
           :key="folder.uuid"
-          class="block w-full cursor-pointer truncate rounded-lg px-3 py-2 text-left text-xs text-ink-muted lowercase hover:bg-white/5 hover:text-white focus:bg-white/5 focus:outline-none"
+          class="block w-full cursor-pointer truncate rounded-lg px-3 py-2 text-left text-xs text-ink-muted lowercase hover:bg-white/5 hover:text-white focus-visible:bg-white/5 focus-ring-inset"
           :title="folder.name"
           @click="confirmMove(folder)"
         >

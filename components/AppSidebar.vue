@@ -351,7 +351,7 @@ const onDrop = async (targetIndex: number) => {
                   :id="`rename-${folder.uuid}`"
                   v-model="renameValue"
                   :aria-label="`Rename folder ${folder.name}`"
-                  class="w-full rounded bg-white/10 px-2 py-1 text-xs text-white focus:outline-none"
+                  class="w-full rounded bg-white/10 px-2 py-1 text-xs text-white focus-ring-inset"
                   maxlength="50"
                   @keydown.enter="submitRename(folder.uuid)"
                   @keydown.esc="cancelRename"
@@ -433,7 +433,7 @@ const onDrop = async (targetIndex: number) => {
                 placeholder="new folder"
                 aria-label="New folder name"
                 maxlength="50"
-                class="min-w-0 flex-1 rounded bg-white/5 px-2 py-1.5 text-xs text-ink-subtle placeholder-ink-faint focus:text-white focus:outline-none"
+                class="min-w-0 flex-1 rounded bg-white/5 px-2 py-1.5 text-xs text-ink-subtle placeholder-ink-faint focus:text-white focus-ring-inset"
               >
               <button
                 type="submit"

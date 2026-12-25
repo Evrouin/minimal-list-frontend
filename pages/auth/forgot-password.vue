@@ -34,7 +34,7 @@ const handleSubmit = async () => {
           v-model="email"
           type="email"
           placeholder="user@example.com"
-          class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2"
+          class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus-ring-inset md:py-2"
         >
       </div>
 

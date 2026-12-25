@@ -408,13 +408,13 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
         <template #prepend>
           <button
             v-if="!searchOpen"
-            class="cursor-pointer text-ink-subtle hover:text-white focus:outline-none focus-visible:text-white"
+            class="cursor-pointer text-ink-subtle hover:text-white mt-2.5 ml-2.5 flex focus-ring rounded-sm focus-visible:text-white"
             aria-label="Open menu"
             aria-controls="app-sidebar"
             :aria-expanded="ui.sidebarOpen"
             @click="ui.openSidebar()"
           >
-            <Icon name="uil:bars" class="mt-2.5 ml-2.5 text-xl" />
+            <Icon name="uil:bars" class="text-xl" />
           </button>
           <div v-else class="ml-2.5 mt-1.5 flex flex-1 items-center gap-2">
             <Icon name="uil:search" class="text-lg text-ink-faint" />
@@ -422,7 +422,7 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
               ref="searchInputRef"
               :value="searchQuery"
               type="text"
-              class="w-full bg-transparent text-sm text-white outline-none placeholder:text-ink-faint"
+              class="focus-underline w-full border-b border-transparent bg-transparent text-sm text-white placeholder:text-ink-faint"
               placeholder="search notes..."
               aria-label="Search notes in all folders"
               @input="onInput(($event.target as HTMLInputElement).value)"
@@ -589,7 +589,7 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
             type="text"
             placeholder="title"
             maxlength="100"
-            class="border-b border-white/20 bg-transparent text-sm placeholder-ink-faint focus:outline-none"
+            class="border-b border-white/20 bg-transparent text-sm placeholder-ink-faint focus-underline"
             @input="(e) => { ;(e.target as HTMLInputElement).value = (e.target as HTMLInputElement).value.toLowerCase(); createTitle = (e.target as HTMLInputElement).value }"
           >
           <div class="flex-1 overflow-y-auto" @click="mobileAddEditorRef?.focus()">
@@ -650,7 +650,7 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
           type="text"
           placeholder="title"
           maxlength="100"
-          class="w-full border-b border-white/20 bg-transparent pb-2 text-sm font-bold text-white lowercase placeholder-ink-faint focus:outline-none"
+          class="w-full border-b border-white/20 bg-transparent pb-2 text-sm font-bold text-white lowercase placeholder-ink-faint focus-underline"
         >
         <div :class="createExpanded ? 'min-h-100 flex-1 overflow-y-auto' : 'min-h-37.5'">
           <LazyTiptapEditor ref="createEditorRef" v-model="createBody" placeholder="body" @submit="createDialogSubmit" />

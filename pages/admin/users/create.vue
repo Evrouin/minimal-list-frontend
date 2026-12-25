@@ -67,7 +67,7 @@ const handleCreate = async () => {
             v-model="form.email"
             type="email"
             placeholder="user@example.com"
-            class="w-full rounded-lg bg-gray-600 px-3 py-2 text-xs text-white placeholder-ink-faint focus:outline-none"
+            class="w-full rounded-lg bg-gray-600 px-3 py-2 text-xs text-white placeholder-ink-faint focus-ring-inset"
           >
         </div>
         <div>
@@ -77,7 +77,7 @@ const handleCreate = async () => {
             v-model="form.username"
             type="text"
             placeholder="username"
-            class="w-full rounded-lg bg-gray-600 px-3 py-2 text-xs text-white placeholder-ink-faint focus:outline-none"
+            class="w-full rounded-lg bg-gray-600 px-3 py-2 text-xs text-white placeholder-ink-faint focus-ring-inset"
           >
         </div>
         <div>
@@ -87,7 +87,7 @@ const handleCreate = async () => {
             v-model="form.password"
             type="password"
             placeholder="min 8 characters"
-            class="w-full rounded-lg bg-gray-600 px-3 py-2 text-xs text-white placeholder-ink-faint focus:outline-none"
+            class="w-full rounded-lg bg-gray-600 px-3 py-2 text-xs text-white placeholder-ink-faint focus-ring-inset"
           >
         </div>
       </div>
