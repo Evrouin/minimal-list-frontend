@@ -1,5 +1,6 @@
 import { vi } from 'vitest'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { noteColorSets } from '~/utils/noteColors'
 
 vi.stubGlobal('navigateTo', vi.fn())
 vi.stubGlobal('watch', watch)
@@ -37,3 +38,4 @@ vi.stubGlobal('useFolderStore', () => ({
   activeFolder: null,
   folders: [],
 }))
+vi.stubGlobal('useNoteColors', () => computed(() => noteColorSets.dark))
