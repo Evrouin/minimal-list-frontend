@@ -107,8 +107,13 @@ const hideCompleted = ref(false)
 const visibleTodos = computed(() =>
   hideCompleted.value && !isSearching.value ? filteredTodos.value.filter((t) => !t.completed) : filteredTodos.value,
 )
-const visiblePinned = computed(() => visibleTodos.value.filter((t) => t.pinned).sort((a, b) => (b.order_id ?? 0) - (a.order_id ?? 0)))
-const visibleUnpinned = computed(() => visibleTodos.value.filter((t) => !t.pinned).sort((a, b) => (b.order_id ?? 0) - (a.order_id ?? 0)))
+const completedCount = computed(() => filteredTodos.value.filter((t) => t.completed).length)
+// Tasks: open tasks first, completed ones at the end of each section (M-31).
+const sortTasks = computed(() => isTasksFolder.value && !isSearching.value)
+const bySection = (a: Todo, b: Todo) =>
+  (sortTasks.value ? Number(a.completed) - Number(b.completed) : 0) || (b.order_id ?? 0) - (a.order_id ?? 0)
+const visiblePinned = computed(() => visibleTodos.value.filter((t) => t.pinned).sort(bySection))
+const visibleUnpinned = computed(() => visibleTodos.value.filter((t) => !t.pinned).sort(bySection))
 const reminderSections = computed(() => {
   if (!isRemindersFolder.value) return []
   const now = new Date()
@@ -617,14 +622,17 @@ defineExpose({
 
     <!-- Pinned section (normal + tasks) -->
     <template v-else>
-      <div v-if="isTasksFolder && !isSearching" class="mb-4 flex justify-end pr-2.5">
-        <button
-          class="text-xs lowercase transition-colors"
-          :class="hideCompleted ? 'text-ink-subtle' : 'text-ink-subtle hover:text-ink-muted'"
+      <div v-if="isTasksFolder && !isSearching && completedCount > 0" class="mb-2 flex justify-end">
+        <AppButton
+          variant="ghost"
+          size="sm"
+          :class="hideCompleted && 'bg-ink/10 text-ink'"
+          :aria-pressed="hideCompleted"
           @click="hideCompleted = !hideCompleted"
         >
-          {{ hideCompleted ? 'show completed' : 'hide completed' }}
-        </button>
+          <Icon :name="hideCompleted ? 'uil:eye-slash' : 'uil:eye'" class="size-4" aria-hidden="true" />
+          hide completed ({{ completedCount }})
+        </AppButton>
       </div>
       <section v-if="visiblePinned.length > 0" class="mb-8">
         <h2 class="mb-1 ml-[calc(var(--masonry-gap,20px)/2)] text-meta text-ink-subtle lowercase">pinned</h2>
