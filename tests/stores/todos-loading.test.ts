@@ -497,4 +497,44 @@ describe('todo list loading', () => {
       expect(mockApi.fetchTodos).toHaveBeenCalledTimes(1)
     })
   })
+
+  describe('infinite scroll keeps loaded pages on revalidation', () => {
+    const ids = (from: number, n: number) => Array.from({ length: n }, (_, i) => makeTodo(`n${from + i}`))
+
+    it('keeps page 2 when page 1 comes back with a new note', async () => {
+      vi.useFakeTimers()
+      mockApi.fetchTodos.mockResolvedValueOnce(page(ids(0, 20), 'http://api.test/api/notes/?cursor=p2'))
+      const store = useTodoStore()
+      await store.loadTodos()
+      mockApi.fetchTodos.mockResolvedValueOnce(page(ids(20, 20), 'http://api.test/api/notes/?cursor=p3'))
+      await store.loadMore()
+      expect(store.todos).toHaveLength(40)
+
+      vi.advanceTimersByTime(31_000)
+      // Another device added a note: page 1 now starts with it and n19 moved to page 2
+      mockApi.fetchTodos.mockResolvedValueOnce(page([makeTodo('new'), ...ids(0, 19)], 'http://api.test/api/notes/?cursor=p2b'))
+      await store.revalidate()
+
+      expect(store.todos.map((t) => t.uuid)).toEqual(['new', ...ids(0, 20).map((t) => t.uuid), ...ids(20, 20).map((t) => t.uuid)])
+      expect(store.hasMore).toBe(true)
+    })
+
+    it('does not duplicate a note that moved into page 1', async () => {
+      vi.useFakeTimers()
+      mockApi.fetchTodos.mockResolvedValueOnce(page(ids(0, 20), 'http://api.test/api/notes/?cursor=p2'))
+      const store = useTodoStore()
+      await store.loadTodos()
+      mockApi.fetchTodos.mockResolvedValueOnce(page(ids(20, 20), 'http://api.test/api/notes/?cursor=p3'))
+      await store.loadMore()
+
+      vi.advanceTimersByTime(31_000)
+      // n25 was pinned/edited elsewhere and is now first
+      mockApi.fetchTodos.mockResolvedValueOnce(page([makeTodo('n25'), ...ids(0, 19)]))
+      await store.revalidate()
+
+      const uuids = store.todos.map((t) => t.uuid)
+      expect(uuids.filter((u) => u === 'n25')).toHaveLength(1)
+      expect(uuids).toHaveLength(40)
+    })
+  })
 })

@@ -102,8 +102,17 @@ export const useTodoStore = defineStore('todo', () => {
         const response = await api.fetchTodos(params, undefined, signal)
         if (seq !== listSeq) return
         const page = response.data.map((t: Todo) => ({ ...t, editing: false }))
-        // Same notes on page 1: take the fresh copies but keep the further pages already loaded.
-        if (samePage(page, todos.value) && todos.value.length > page.length) {
+        // Further pages already loaded (the user scrolled): replace page 1 with the fresh copy and
+        // keep the rest, minus anything that moved into page 1. Dropping them would shrink the
+        // page under the user and jump the scroll. The existing cursor still continues the list.
+        if (!switching && todos.value.length > page.length) {
+          const fresh = new Set(page.map((t) => t.uuid))
+          const rest = todos.value.slice(page.length).filter((t) => !fresh.has(t.uuid))
+          // Notes pushed off page 1 (e.g. by notes added on another device) stay visible: the
+          // cursor continues after the old last note, so they would never be fetched again.
+          const pushedDown = todos.value.slice(0, page.length).filter((t) => !fresh.has(t.uuid))
+          todos.value = [...page, ...pushedDown, ...rest]
+        } else if (samePage(page, todos.value) && todos.value.length > page.length) {
           todos.value = [...page, ...todos.value.slice(page.length)]
         } else {
           todos.value = page
