@@ -179,6 +179,11 @@ const destroyGrid = () => {
 let resizeTimer: ReturnType<typeof setTimeout> | null = null
 let wrapperObserver: ResizeObserver | null = null
 let lastWrapperWidth = 0
+let lgMedia: MediaQueryList | null = null
+// Muuri reads dragHandle only at init, so crossing the lg breakpoint needs a fresh grid
+const onDragModeChange = () => {
+  if (grid) initGrid()
+}
 const onResize = () => {
   if (resizeTimer) clearTimeout(resizeTimer)
   resizeTimer = setTimeout(() => {
@@ -202,12 +207,16 @@ onMounted(() => {
     onResize()
   })
   if (wrapperRef.value) wrapperObserver.observe(wrapperRef.value)
+  lgMedia = globalThis.matchMedia?.(LG_QUERY) ?? null
+  lgMedia?.addEventListener('change', onDragModeChange)
   nextTick(() => nextTick(() => initGrid()))
 })
 
 onUnmounted(() => {
   wrapperObserver?.disconnect()
   wrapperObserver = null
+  lgMedia?.removeEventListener('change', onDragModeChange)
+  lgMedia = null
   if (resizeTimer) clearTimeout(resizeTimer)
   destroyGrid()
 })
