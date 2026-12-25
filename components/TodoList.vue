@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { Todo } from '@/types'
-import type { CardRef } from '@/types/api'
 import type { Folder } from '@/types/folder'
 import { useTodoStore } from '~/stores/todos'
 import { useFolderStore } from '~/stores/folders'
@@ -93,8 +92,6 @@ const deletedSections = computed(() => {
   return buckets.filter((b) => b.todos.length > 0)
 })
 
-const cardRefs = ref(new Map<string, CardRef>())
-
 const hideCompleted = ref(false)
 const visibleTodos = computed(() =>
   hideCompleted.value && !isSearching.value ? filteredTodos.value.filter((t) => !t.completed) : filteredTodos.value,
@@ -133,75 +130,41 @@ const gridKey = ref(0)
 const showDeleteDialog = ref(false)
 const todoToDelete = ref<Todo | null>(null)
 
-const isLg = ref(false)
-let resizeTimer: ReturnType<typeof setTimeout> | null = null
-const updateIsLg = () => {
-  isLg.value = window.innerWidth >= 768
-}
-const debouncedResize = () => {
-  if (resizeTimer) clearTimeout(resizeTimer)
-  resizeTimer = setTimeout(updateIsLg, 150)
+// --- Note editor (create + edit) ---
+
+const route = useRoute()
+const editorOpen = ref(false)
+const editorNote = ref<Todo | null>(null)
+const noteEditorRef = ref<{ save: () => Promise<boolean> } | null>(null)
+const audioInteracting = ref(false)
+
+const createFolderUuid = computed(
+  () =>
+    folderStore.activeFolder?.uuid ??
+    folderStore.folders.find((f) => f.name === route.query.folder || f.uuid === route.query.folder)?.uuid ??
+    null,
+)
+
+const openEditor = (todo: Todo | null) => {
+  endLongPress()
+  if (todo) endHover(todo.uuid)
+  editorNote.value = todo
+  editorOpen.value = true
 }
 
-// --- Composables ---
+const closeEditor = () => {
+  editorOpen.value = false
+}
 
-const {
-  dialogTodo,
-  dialogTitle,
-  dialogBody,
-  dialogEditorRef,
-  dialogPinned,
-  dialogColor,
-  dialogReminderAt,
-  dialogRecurrenceRule,
-  dialogExpanded,
-  dialogImageFile: _dialogImageFile,
-  dialogImagePreview,
-  dialogAudioFile,
-  dialogAudioPreview,
-  dialogAudioRecording,
-  dialogOriginalAudio: _dialogOriginalAudio,
-  onDialogImageSelect,
-  cancelDialogTodo,
-  saveDialogTodo,
-  dialogToggleCompletion,
-  dialogTogglePin,
-  inlineEditorRefs: _inlineEditorRefs,
-  editImagePreviews,
-  editAudioFiles,
-  editAudioPreviews,
-  expandedAudioRecording,
-  expandedEditId,
-  expandedTodo,
-  expandedTitleRef,
-  expandedEditorRef,
-  audioInteracting,
-  editTodo,
-  saveTodo,
-  cancelEdit,
-  cancelAllEdits,
-  onEditImageSelect,
-  expandEdit,
-  saveExpandedEdit,
-  cancelExpandedEdit,
-  setEditorRef,
-  isEditing,
-} = useTodoEditing({
-  isLg,
-  cardRefs,
-  endLongPress: () => endLongPress(),
-  endHover: (id: string) => endHover(id),
-  onEditEnd: () => {
-    const scrollY = window.scrollY
-    gridKey.value++
-    requestAnimationFrame(() => {
-      window.scrollTo(0, scrollY)
-      setTimeout(() => window.scrollTo(0, scrollY), 100)
-      setTimeout(() => window.scrollTo(0, scrollY), 500)
-    })
-  },
-})
-useModalOpen(() => !!expandedTodo.value)
+const remountGrids = () => {
+  const scrollY = window.scrollY
+  gridKey.value++
+  requestAnimationFrame(() => {
+    window.scrollTo(0, scrollY)
+    setTimeout(() => window.scrollTo(0, scrollY), 100)
+    setTimeout(() => window.scrollTo(0, scrollY), 500)
+  })
+}
 
 const {
   multiSelectMode,
@@ -224,7 +187,7 @@ const {
   filteredTodos,
   isDragging,
   audioInteracting,
-  isTodoEditing: (id) => filteredTodos.value.find((t) => t.uuid === id)?.editing,
+  isTodoEditing: () => editorOpen.value,
   tap,
 })
 
@@ -232,14 +195,6 @@ const { handleReorder } = useSortableReorder({
   pinnedListRef,
   unpinnedListRef,
   isDragging,
-})
-
-watch(expandedEditId, (val) => {
-  if (val)
-    useBackHandler().push(() => {
-      expandedEditId.value = null
-    })
-  else useBackHandler().pop()
 })
 
 const onPinnedReorder = (uuid: string, newIndex: number) => handleReorder('pinned', uuid, newIndex)
@@ -278,14 +233,13 @@ const onDragEnd = () => {
 const viewTodo = ref<Todo | null>(null)
 
 const handleCardClick = (todo: Todo) => {
-  if (todo.editing) return
   if (wasDragging.value) {
     wasDragging.value = false
     return
   }
   if (multiSelectMode.value) toggleSelect(todo.uuid)
   else if (todo.deleted || todo.is_archived) viewTodo.value = todo
-  else editTodo(todo)
+  else openEditor(todo)
 }
 
 const toggleCompletion = async (todo: Todo) => {
@@ -312,17 +266,11 @@ const requestDelete = (todo: Todo) => {
   showDeleteDialog.value = true
 }
 
-const dialogRequestDelete = () => {
-  if (!dialogTodo.value) return
-  todoToDelete.value = dialogTodo.value
-  dialogTodo.value = null
-  showDeleteDialog.value = true
-}
-
 const confirmDelete = () => {
   if (!todoToDelete.value) return
   showDeleteDialog.value = false
   const todo = todoToDelete.value
+  if (editorOpen.value && editorNote.value?.uuid === todo.uuid) closeEditor()
   const isPermanent = todo.deleted
   tap()
   const snapshot = todoStore.deleteTodo(todo.uuid, isPermanent)
@@ -370,7 +318,7 @@ const archiveNote = async (todo: Todo) => {
 
 // --- Move to folder ---
 
-type MoveSource = 'card' | 'dialog' | 'expanded' | 'view' | 'bulk'
+type MoveSource = 'card' | 'editor' | 'view' | 'bulk'
 const moveIds = ref<string[]>([])
 const moveSource = ref<MoveSource>('card')
 const moving = ref(false)
@@ -419,12 +367,9 @@ const confirmMove = async (folder: Folder) => {
   tap()
   moving.value = true
   try {
-    // Save pending edits first so the moved note keeps them.
-    if (source === 'dialog') {
-      await saveDialogTodo().catch(() => {})
-      if (dialogTodo.value) return
-    } else if (source === 'expanded') {
-      await saveExpandedEdit().catch(() => {})
+    // The editor saved its edits before asking to move.
+    if (source === 'editor') {
+      closeEditor()
     } else if (source === 'view') {
       viewTodo.value = null
     } else if (source === 'bulk') {
@@ -472,19 +417,68 @@ const confirmEmptyTrash = async () => {
   }
 }
 
-onMounted(() => {
-  updateIsLg()
-  window.addEventListener('resize', debouncedResize)
+// Editor actions arrive after the editor saved its edits.
+const onEditorArchive = (todo: Todo) => {
+  closeEditor()
+  archiveNote(todo)
+}
+const onEditorToggleCompletion = (todo: Todo) => {
+  closeEditor()
+  toggleCompletion(todo)
+}
+
+const uid = useId()
+const viewTitleId = `${uid}-view-title`
+const viewMeta = computed(() => {
+  const t = viewTodo.value
+  if (!t) return ''
+  if (t.deleted) return 'in trash'
+  if (t.is_archived) return 'archived'
+  if (t.reminder_at && !t.completed) return `reminder · ${formatReminderTime(t.reminder_at)}`
+  return ''
 })
+
+// Shared TodoCard bindings (one place instead of one copy per section).
+const cardProps = (todo: Todo, pinned: boolean, draggable = false) => ({
+  todo,
+  pinned,
+  selected: isSelected(todo.uuid),
+  showCheckbox: hasCheckbox(todo.uuid),
+  multiSelectMode: multiSelectMode.value,
+  isTaskFolder: isTaskCard(todo),
+  crossFolder: isSearching.value,
+  folderName: folderNameOf(todo),
+  draggable,
+})
+const cardListeners = (todo: Todo) => ({
+  'click': () => handleCardClick(todo),
+  'toggle-pin': () => togglePin(todo),
+  'request-delete': () => requestDelete(todo),
+  'request-archive': () => archiveNote(todo),
+  'request-move': () => requestMove([todo.uuid], 'card'),
+  'toggle-completion': () => toggleCompletion(todo),
+  'restore': () => restoreTodo(todo),
+  'audio-interact': (v: boolean) => (audioInteracting.value = v),
+  'toggle-select': () => toggleSelect(todo.uuid),
+  'start-hover': () => startHover(todo.uuid),
+  'end-hover': () => endHover(todo.uuid),
+  'start-long-press': () => startLongPress(todo.uuid),
+  'end-long-press': () => endLongPress(),
+})
+
+const editFromView = () => {
+  const todo = viewTodo.value
+  if (!todo) return
+  viewTodo.value = null
+  openEditor(todo)
+}
+
 onUnmounted(() => {
-  window.removeEventListener('resize', debouncedResize)
-  if (resizeTimer) clearTimeout(resizeTimer)
   flushAll()
 })
 
 defineExpose({
-  cancelAllEdits,
-  isEditing,
+  openCreate: () => openEditor(null),
   openEmptyTrash: () => {
     showEmptyTrashDialog.value = true
   },
@@ -582,42 +576,7 @@ defineExpose({
         <p class="mb-3 ml-2.5 text-xs text-ink-subtle lowercase">{{ section.label }}</p>
         <MasonryGrid :key="section.label + '-' + gridKey" :items="section.todos" key-field="uuid" :drag-enabled="false">
           <template #default="{ item: todo }">
-            <TodoCard
-              :ref="
-                (el) => {
-                  if (el) cardRefs.set(todo.uuid, el as CardRef)
-                }
-              "
-              :todo="todo"
-              :pinned="false"
-              :selected="isSelected(todo.uuid)"
-              :show-checkbox="hasCheckbox(todo.uuid)"
-              :multi-select-mode="multiSelectMode"
-              :is-task-folder="isTaskCard(todo)"
-              :cross-folder="isSearching"
-              :folder-name="folderNameOf(todo)"
-              :draggable="false"
-              :edit-image-preview="editImagePreviews.get(todo.uuid)"
-              @click="handleCardClick(todo)"
-              @toggle-pin="togglePin(todo)"
-              @request-delete="requestDelete(todo)"
-              @request-archive="archiveNote(todo)"
-              @request-move="requestMove([todo.uuid], 'card')"
-              @toggle-completion="toggleCompletion(todo)"
-              @restore="restoreTodo(todo)"
-              @save="saveTodo(todo)"
-              @cancel="cancelEdit(todo)"
-              @expand="expandEdit(todo)"
-              @remove-audio="todo.audio = null"
-              @audio-interact="(v: boolean) => (audioInteracting = v)"
-              @toggle-select="toggleSelect(todo.uuid)"
-              @start-hover="startHover(todo.uuid)"
-              @end-hover="endHover(todo.uuid)"
-              @start-long-press="startLongPress(todo.uuid)"
-              @end-long-press="endLongPress()"
-              @set-editor-ref="(el) => setEditorRef(todo.uuid, el)"
-              @image-select="(e: Event) => onEditImageSelect(todo, e)"
-            />
+            <TodoCard v-bind="cardProps(todo, false)" v-on="cardListeners(todo)" />
           </template>
         </MasonryGrid>
       </div>
@@ -629,42 +588,7 @@ defineExpose({
         <p class="mb-3 ml-2.5 text-xs text-ink-subtle lowercase">{{ section.label }}</p>
         <MasonryGrid :key="section.label + '-' + gridKey" :items="section.todos" key-field="uuid" :drag-enabled="false">
           <template #default="{ item: todo }">
-            <TodoCard
-              :ref="
-                (el) => {
-                  if (el) cardRefs.set(todo.uuid, el as CardRef)
-                }
-              "
-              :todo="todo"
-              :pinned="todo.pinned"
-              :selected="isSelected(todo.uuid)"
-              :show-checkbox="hasCheckbox(todo.uuid)"
-              :multi-select-mode="multiSelectMode"
-              :is-task-folder="isTaskCard(todo)"
-              :cross-folder="isSearching"
-              :folder-name="folderNameOf(todo)"
-              :draggable="false"
-              :edit-image-preview="editImagePreviews.get(todo.uuid)"
-              @click="handleCardClick(todo)"
-              @toggle-pin="togglePin(todo)"
-              @request-delete="requestDelete(todo)"
-              @request-archive="archiveNote(todo)"
-              @request-move="requestMove([todo.uuid], 'card')"
-              @toggle-completion="toggleCompletion(todo)"
-              @restore="restoreTodo(todo)"
-              @save="saveTodo(todo)"
-              @cancel="cancelEdit(todo)"
-              @expand="expandEdit(todo)"
-              @remove-audio="todo.audio = null"
-              @audio-interact="(v: boolean) => (audioInteracting = v)"
-              @toggle-select="toggleSelect(todo.uuid)"
-              @start-hover="startHover(todo.uuid)"
-              @end-hover="endHover(todo.uuid)"
-              @start-long-press="startLongPress(todo.uuid)"
-              @end-long-press="endLongPress()"
-              @set-editor-ref="(el) => setEditorRef(todo.uuid, el)"
-              @image-select="(e: Event) => onEditImageSelect(todo, e)"
-            />
+            <TodoCard v-bind="cardProps(todo, todo.pinned)" v-on="cardListeners(todo)" />
           </template>
         </MasonryGrid>
       </div>
@@ -694,42 +618,7 @@ defineExpose({
           @drag-end="onDragEnd"
         >
           <template #default="{ item: todo }">
-            <TodoCard
-              :ref="
-                (el) => {
-                  if (el) cardRefs.set(todo.uuid, el as CardRef)
-                }
-              "
-              :todo="todo"
-              :pinned="true"
-              :selected="isSelected(todo.uuid)"
-              :show-checkbox="hasCheckbox(todo.uuid)"
-              :multi-select-mode="multiSelectMode"
-              :is-task-folder="isTaskCard(todo)"
-              :cross-folder="isSearching"
-              :folder-name="folderNameOf(todo)"
-              :draggable="!isSearching"
-              :edit-image-preview="editImagePreviews.get(todo.uuid)"
-              @click="handleCardClick(todo)"
-              @toggle-pin="togglePin(todo)"
-              @request-delete="requestDelete(todo)"
-              @request-archive="archiveNote(todo)"
-              @request-move="requestMove([todo.uuid], 'card')"
-              @toggle-completion="toggleCompletion(todo)"
-              @restore="restoreTodo(todo)"
-              @save="saveTodo(todo)"
-              @cancel="cancelEdit(todo)"
-              @expand="expandEdit(todo)"
-              @remove-audio="todo.audio = null"
-              @audio-interact="(v: boolean) => (audioInteracting = v)"
-              @toggle-select="toggleSelect(todo.uuid)"
-              @start-hover="startHover(todo.uuid)"
-              @end-hover="endHover(todo.uuid)"
-              @start-long-press="startLongPress(todo.uuid)"
-              @end-long-press="endLongPress()"
-              @set-editor-ref="(el) => setEditorRef(todo.uuid, el)"
-              @image-select="(e: Event) => onEditImageSelect(todo, e)"
-            />
+            <TodoCard v-bind="cardProps(todo, true, !isSearching)" v-on="cardListeners(todo)" />
           </template>
         </MasonryGrid>
       </div>
@@ -748,317 +637,82 @@ defineExpose({
           @drag-end="onDragEnd"
         >
           <template #default="{ item: todo }">
-            <TodoCard
-              :ref="
-                (el) => {
-                  if (el) cardRefs.set(todo.uuid, el as CardRef)
-                }
-              "
-              :todo="todo"
-              :pinned="false"
-              :selected="isSelected(todo.uuid)"
-              :show-checkbox="hasCheckbox(todo.uuid)"
-              :multi-select-mode="multiSelectMode"
-              :is-task-folder="isTaskCard(todo)"
-              :cross-folder="isSearching"
-              :folder-name="folderNameOf(todo)"
-              :draggable="!isSearching"
-              :edit-image-preview="editImagePreviews.get(todo.uuid)"
-              @click="handleCardClick(todo)"
-              @toggle-pin="togglePin(todo)"
-              @request-delete="requestDelete(todo)"
-              @request-archive="archiveNote(todo)"
-              @request-move="requestMove([todo.uuid], 'card')"
-              @toggle-completion="toggleCompletion(todo)"
-              @restore="restoreTodo(todo)"
-              @save="saveTodo(todo)"
-              @cancel="cancelEdit(todo)"
-              @expand="expandEdit(todo)"
-              @remove-audio="todo.audio = null"
-              @audio-interact="(v: boolean) => (audioInteracting = v)"
-              @toggle-select="toggleSelect(todo.uuid)"
-              @start-hover="startHover(todo.uuid)"
-              @end-hover="endHover(todo.uuid)"
-              @start-long-press="startLongPress(todo.uuid)"
-              @end-long-press="endLongPress()"
-              @set-editor-ref="(el) => setEditorRef(todo.uuid, el)"
-              @image-select="(e: Event) => onEditImageSelect(todo, e)"
-            />
+            <TodoCard v-bind="cardProps(todo, false, !isSearching)" v-on="cardListeners(todo)" />
           </template>
         </MasonryGrid>
       </div>
     </template>
   </div>
 
-  <!-- Edit dialog (lg+ screens) -->
-  <ModalOverlay :show="!!dialogTodo" tabindex="0" @keydown.esc="cancelDialogTodo">
-    <div
-      v-if="dialogTodo"
-      class="mx-4 flex w-full flex-col gap-3 rounded-lg p-6 shadow-xl transition-[max-width,max-height] duration-base"
-      :class="[noteColors[dialogColor]?.bg || 'bg-gray-800', dialogExpanded ? 'max-h-[85vh] max-w-4xl' : 'max-w-xl']"
-    >
-      <ImagePreview
-        v-if="dialogImagePreview || dialogTodo.thumbnail || dialogTodo.image"
-        :src="dialogImagePreview || dialogTodo.thumbnail || dialogTodo.image!"
-        :padding="6"
-      />
-      <div class="flex w-full items-center justify-between">
-        <input
-          v-model="dialogTitle"
-          class="grow border-b border-white/20 bg-transparent text-sm font-bold text-white lowercase focus-underline"
-          @keydown.enter.prevent
-        >
-        <div class="flex shrink-0 items-center space-x-2">
-          <button
-            class="cursor-pointer rounded p-1 text-sm hover:text-gray-200"
-            :class="dialogPinned ? 'text-blue-400' : 'text-gray-400'"
-            :title="dialogPinned ? 'Unpin' : 'Pin'"
-            :aria-pressed="dialogPinned"
-            @click="dialogTogglePin"
-          >
-            <Icon :name="dialogPinned ? 'uil:bookmark-full' : 'uil:bookmark'" />
-          </button>
-          <button class="cursor-pointer rounded p-1 text-sm text-gray-400 hover:text-gray-200" title="Delete" @click="dialogRequestDelete">
-            <Icon name="uil:trash" />
-          </button>
-          <button
-            class="cursor-pointer rounded p-1 text-sm text-gray-400 hover:text-gray-200"
-            title="Move to folder"
-            aria-label="Move to folder"
-            @click="requestMove([dialogTodo.uuid], 'dialog')"
-          >
-            <Icon name="uil:folder" />
-          </button>
-          <button
-            class="cursor-pointer rounded p-1 text-sm text-gray-400 hover:text-gray-200"
-            :title="dialogTodo.completed ? 'Mark as incomplete' : 'Mark as complete'"
-            @click="tap(); dialogToggleCompletion()"
-          >
-            <Icon :name="dialogTodo.completed ? 'uil:check-circle' : 'uil:circle'" />
-          </button>
-        </div>
-      </div>
-      <div :class="dialogExpanded ? 'min-h-100 flex-1 overflow-y-auto' : ''">
-        <LazyTiptapEditor ref="dialogEditorRef" v-model="dialogBody" placeholder="body" @submit="saveDialogTodo" />
-      </div>
-      <AudioPlayer
-        v-if="dialogAudioPreview || dialogTodo?.audio"
-        :src="dialogAudioPreview || dialogTodo?.audio!"
-        removable
-        @remove="dialogAudioFile = null; dialogAudioPreview = ''; if (dialogTodo) dialogTodo.audio = null"
-      />
-      <div class="flex items-center justify-between">
-        <ColorPicker v-model="dialogColor" />
-        <div class="flex items-center gap-1">
-          <ReminderPicker v-if="!dialogAudioRecording" v-model="dialogReminderAt" v-model:recurrence="dialogRecurrenceRule" sm />
-          <AudioRecorder
-            @recorded="(f, u) => { dialogAudioFile = f; dialogAudioPreview = u }"
-            @update:recording="(v) => (dialogAudioRecording = v)"
-          />
-          <template v-if="!dialogAudioRecording">
-            <label class="cursor-pointer rounded px-2 py-0.5 text-ink-subtle transition-colors hover:text-ink-muted" aria-label="Upload image">
-              <Icon name="uil:image" class="text-xs" aria-hidden="true" />
-              <input type="file" accept="image/*" class="hidden" @change="onDialogImageSelect" >
-            </label>
-            <button
-              type="button"
-              class="cursor-pointer rounded px-2 py-0.5 text-ink-subtle transition-colors hover:text-ink-muted"
-              @click="dialogExpanded = !dialogExpanded"
-            >
-              <Icon :name="dialogExpanded ? 'uil:compress-arrows' : 'uil:expand-arrows-alt'" class="text-xs" />
-            </button>
-            <button class="cursor-pointer rounded px-2 py-0.5 text-xs text-ink-subtle lowercase hover:text-white" @click="cancelDialogTodo">
-              cancel
-            </button>
-            <button class="cursor-pointer rounded px-2 py-0.5 text-xs text-ink-subtle lowercase hover:text-white" @click="saveDialogTodo">
-              save
-            </button>
-          </template>
-        </div>
-      </div>
-    </div>
-  </ModalOverlay>
+  <NoteEditor
+    ref="noteEditorRef"
+    :open="editorOpen"
+    :note="editorNote"
+    :folder-uuid="createFolderUuid"
+    @close="closeEditor"
+    @saved="remountGrids"
+    @move="(n: Todo) => requestMove([n.uuid], 'editor')"
+    @archive="onEditorArchive"
+    @toggle-completion="onEditorToggleCompletion"
+    @delete="requestDelete"
+  />
 
-  <!-- View-only dialog (deleted notes + reminder view) -->
-  <ModalOverlay :show="!!viewTodo" tabindex="0" @keydown.esc="viewTodo = null">
+  <!-- Read-only view: trash / archive, and notes opened from a reminder (?open=) -->
+  <ModalOverlay :show="!!viewTodo" :labelledby="viewTitleId" @close="viewTodo = null" @click.self="viewTodo = null">
     <div
       v-if="viewTodo"
-      class="mx-4 flex w-full max-w-xl flex-col gap-3 rounded-lg p-6 shadow-xl"
-      :class="noteColors[viewTodo.color]?.bg || 'bg-gray-800'"
+      class="mx-4 flex max-h-[85vh] w-full max-w-xl flex-col gap-3 rounded-lg p-6 text-ink shadow-xl"
+      :class="noteColors[viewTodo.color]?.bg || 'bg-gray-700'"
     >
-      <div class="flex items-start justify-between gap-2">
-        <p class="text-sm font-bold text-white lowercase">{{ viewTodo.title }}</p>
-        <div v-if="!viewTodo.deleted && !viewTodo.is_archived" class="flex shrink-0 items-center gap-1">
-          <button
-            class="cursor-pointer rounded p-1 text-sm text-gray-400 hover:text-gray-200"
-            :title="viewTodo.completed ? 'Mark as incomplete' : 'Mark as complete'"
-            @click="toggleCompletion(viewTodo); viewTodo = null"
-          >
-            <Icon :name="viewTodo.completed ? 'uil:check-circle' : 'uil:circle'" />
-          </button>
-          <ReminderPicker v-if="viewTodo.reminder_at && !viewTodo.completed" snooze @pick="snoozeViewTodo" />
-          <button
-            class="cursor-pointer rounded p-1 text-sm text-gray-400 hover:text-red-400"
-            title="Delete"
-            @click="requestDelete(viewTodo); viewTodo = null"
-          >
-            <Icon name="uil:trash" />
-          </button>
-          <button
-            class="cursor-pointer rounded p-1 text-sm text-gray-400 hover:text-gray-200"
-            title="Move to folder"
-            aria-label="Move to folder"
-            @click="requestMove([viewTodo.uuid], 'view')"
-          >
-            <Icon name="uil:folder" />
-          </button>
+      <ImagePreview v-if="viewTodo.thumbnail || viewTodo.image" :src="viewTodo.thumbnail || viewTodo.image!" :padding="6" class="shrink-0" />
+      <h2 :id="viewTitleId" class="text-title font-bold break-words text-ink" :class="!viewTodo.title && 'text-ink-subtle'">
+        {{ viewTodo.title || 'untitled' }}
+      </h2>
+      <p v-if="viewMeta" class="-mt-2 text-meta text-ink-subtle lowercase">{{ viewMeta }}</p>
+      <div class="min-h-0 overflow-y-auto">
+        <!-- eslint-disable-next-line vue/no-v-html -->
+        <div v-if="viewTodo.body" class="note-prose text-body text-wrap wrap-break-word text-ink" v-html="viewTodo.body" />
+        <div v-if="viewTodo.link_previews?.length" class="mt-3 flex flex-col gap-1">
+          <LinkPreviewCard v-for="lp in viewTodo.link_previews" :key="lp.url" :preview="lp" />
         </div>
       </div>
-      <ImagePreview v-if="viewTodo.thumbnail || viewTodo.image" :src="viewTodo.thumbnail || viewTodo.image!" :padding="6" />
-      <!-- eslint-disable-next-line vue/no-v-html -->
-      <div v-if="viewTodo.body" class="note-prose text-xs text-wrap wrap-break-word text-white lowercase" v-html="viewTodo.body" />
-      <div v-if="viewTodo.link_previews?.length" class="flex flex-col gap-1">
-        <LinkPreviewCard v-for="lp in viewTodo.link_previews" :key="lp.url" :preview="lp" />
-      </div>
-      <AudioPlayer v-if="viewTodo.audio" :src="viewTodo.audio" />
-      <div class="flex justify-end">
-        <button class="cursor-pointer rounded px-2 py-0.5 text-xs text-ink-subtle lowercase hover:text-white" @click="viewTodo = null">
-          exit
-        </button>
+      <AudioPlayer v-if="viewTodo.audio" :src="viewTodo.audio" class="shrink-0" />
+      <div class="-mx-2 flex shrink-0 flex-wrap items-center gap-1" role="toolbar" aria-label="note actions">
+        <template v-if="!viewTodo.deleted && !viewTodo.is_archived">
+          <AppButton
+            variant="ghost"
+            size="sm"
+            icon
+            :aria-label="viewTodo.completed ? 'mark not done' : 'mark done'"
+            :title="viewTodo.completed ? 'mark not done' : 'mark done'"
+            @click="toggleCompletion(viewTodo); viewTodo = null"
+          >
+            <Icon :name="viewTodo.completed ? 'uil:check-circle' : 'uil:circle'" class="size-4" aria-hidden="true" />
+          </AppButton>
+          <ReminderPicker v-if="viewTodo.reminder_at && !viewTodo.completed" snooze @pick="snoozeViewTodo" />
+          <AppButton variant="ghost" size="sm" icon aria-label="move to folder" title="move to folder" @click="requestMove([viewTodo.uuid], 'view')">
+            <Icon name="uil:folder" class="size-4" aria-hidden="true" />
+          </AppButton>
+          <AppButton variant="ghost" size="sm" icon aria-label="move to trash" title="move to trash" @click="requestDelete(viewTodo); viewTodo = null">
+            <Icon name="uil:trash-alt" class="size-4" aria-hidden="true" />
+          </AppButton>
+        </template>
+        <template v-else>
+          <AppButton variant="ghost" size="sm" @click="restoreTodo(viewTodo); viewTodo = null">
+            <Icon :name="viewTodo.deleted ? 'uil:redo' : 'uil:archive-alt'" class="size-4" aria-hidden="true" />
+            {{ viewTodo.deleted ? 'restore' : 'unarchive' }}
+          </AppButton>
+          <AppButton v-if="viewTodo.deleted" variant="ghost" size="sm" class="text-danger-ink" @click="requestDelete(viewTodo); viewTodo = null">
+            delete forever
+          </AppButton>
+        </template>
+        <div class="ml-auto flex items-center gap-2">
+          <AppButton variant="ghost" size="sm" @click="viewTodo = null">close</AppButton>
+          <AppButton v-if="!viewTodo.deleted && !viewTodo.is_archived" variant="primary" size="sm" @click="editFromView">edit</AppButton>
+        </div>
       </div>
     </div>
   </ModalOverlay>
-
-  <!-- Expanded inline edit (mobile) -->
-  <Teleport to="body">
-    <div v-if="expandedTodo" class="fixed inset-x-0 top-0 z-modal flex flex-col bg-gray-800 p-3" style="height: 100dvh">
-      <div class="mb-3 flex items-center justify-between px-2">
-        <span class="text-lg font-bold text-white lowercase">minimal list</span>
-        <div class="flex items-center gap-1">
-          <button
-            type="button"
-            class="cursor-pointer rounded p-1.5 text-sm transition-colors"
-            :class="expandedTodo.pinned ? 'text-blue-400 hover:text-blue-300' : 'text-ink-subtle hover:text-ink-muted'"
-            :title="expandedTodo.pinned ? 'Unpin' : 'Pin'"
-            :aria-pressed="expandedTodo.pinned"
-            @click="togglePin(expandedTodo)"
-          >
-            <Icon :name="expandedTodo.pinned ? 'uil:bookmark-full' : 'uil:bookmark'" />
-          </button>
-          <button
-            v-if="!expandedTodo.deleted"
-            type="button"
-            class="cursor-pointer rounded p-1.5 text-sm text-ink-subtle transition-colors hover:text-ink-muted"
-            :title="expandedTodo.completed ? 'Mark as incomplete' : 'Mark as complete'"
-            @click="toggleCompletion(expandedTodo)"
-          >
-            <Icon :name="expandedTodo.completed ? 'uil:check-circle' : 'uil:circle'" />
-          </button>
-          <button
-            v-if="expandedTodo.deleted"
-            type="button"
-            class="cursor-pointer rounded p-1.5 text-sm text-ink-subtle transition-colors hover:text-ink-muted"
-            title="Restore"
-            @click="restoreTodo(expandedTodo); expandedEditId = null"
-          >
-            <Icon name="uil:redo" />
-          </button>
-          <button
-            v-if="!expandedTodo.deleted && !expandedTodo.is_archived"
-            type="button"
-            class="cursor-pointer rounded p-1.5 text-sm text-ink-subtle transition-colors hover:text-ink-muted"
-            title="Move to folder"
-            aria-label="Move to folder"
-            @click="requestMove([expandedTodo.uuid], 'expanded')"
-          >
-            <Icon name="uil:folder" />
-          </button>
-          <button
-            type="button"
-            class="cursor-pointer rounded p-1.5 text-sm text-ink-subtle transition-colors hover:text-red-400"
-            title="Delete"
-            @click="requestDelete(expandedTodo); expandedEditId = null"
-          >
-            <Icon name="uil:trash" />
-          </button>
-        </div>
-      </div>
-      <div
-        class="flex flex-1 flex-col gap-3 rounded-lg p-5 text-xs text-white"
-        :class="noteColors[expandedTodo.color]?.bg || 'bg-gray-700'"
-        @click.self="expandedEditorRef?.focus()"
-      >
-        <!-- eslint-disable vue/no-mutating-props -->
-        <ImagePreview
-          v-if="editImagePreviews.get(expandedTodo.uuid) || expandedTodo.thumbnail || expandedTodo.image"
-          :src="editImagePreviews.get(expandedTodo.uuid) || expandedTodo.thumbnail || expandedTodo.image!"
-          :padding="5"
-        />
-        <input
-          ref="expandedTitleRef"
-          v-model="expandedTodo.title"
-          class="border-b border-white/20 bg-transparent text-sm font-bold text-white lowercase focus-underline"
-        >
-        <div class="flex-1 overflow-y-auto" @click="expandedEditorRef?.focus()">
-          <LazyTiptapEditor ref="expandedEditorRef" v-model="expandedTodo.body" placeholder="body" />
-        </div>
-        <AudioPlayer v-if="expandedTodo.audio" :src="expandedTodo.audio" removable @remove="expandedTodo.audio = null" />
-        <div class="flex items-center justify-between">
-          <ColorPicker v-model="expandedTodo.color" />
-          <div class="flex items-center gap-1">
-            <ReminderPicker
-              v-if="!expandedAudioRecording"
-              v-model="expandedTodo.reminder_at"
-              v-model:recurrence="expandedTodo.recurrence_rule"
-            />
-            <AudioRecorder
-              @recorded="(f, u) => { if (expandedTodo) { editAudioFiles.set(expandedTodo.uuid, f); editAudioPreviews.set(expandedTodo.uuid, u) } }"
-              @update:recording="(v) => (expandedAudioRecording = v)"
-            />
-            <template v-if="!expandedAudioRecording">
-              <label
-                class="cursor-pointer rounded px-2 py-0.5 text-ink-subtle transition-colors hover:text-ink-muted"
-                aria-label="Upload image"
-              >
-                <Icon name="uil:image" class="text-xs" aria-hidden="true" />
-                <input
-                  type="file"
-                  accept="image/*"
-                  class="hidden"
-                  @change="(e: Event) => expandedTodo && onEditImageSelect(expandedTodo, e)"
-                >
-              </label>
-              <button
-                type="button"
-                class="cursor-pointer rounded px-2 py-0.5 text-ink-subtle transition-colors hover:text-ink-muted"
-                @mousedown.prevent
-                @click="expandedEditId = null"
-              >
-                <Icon name="uil:compress-arrows" class="text-xs" />
-              </button>
-              <button
-                type="button"
-                class="cursor-pointer rounded px-2 py-0.5 text-xs text-ink-subtle hover:text-white"
-                @mousedown.prevent
-                @click="cancelExpandedEdit"
-              >
-                cancel
-              </button>
-              <button
-                type="button"
-                class="cursor-pointer rounded px-2 py-0.5 text-xs text-ink-subtle hover:text-white"
-                @mousedown.prevent
-                @click="saveExpandedEdit"
-              >
-                save
-              </button>
-            </template>
-          </div>
-        </div>
-        <!-- eslint-enable vue/no-mutating-props -->
-      </div>
-    </div>
-  </Teleport>
 
   <!-- Move to folder picker -->
   <ModalOverlay :show="moveIds.length > 0" raised @click.self="cancelMove" @keydown.esc="cancelMove">

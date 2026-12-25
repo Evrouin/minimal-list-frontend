@@ -79,17 +79,17 @@ const formatTime = (s: number) => {
 <template>
   <button
     type="button"
-    class="cursor-pointer rounded px-2 py-0.5 transition-colors"
-    :class="[
-      loading ? 'text-ink-faint' : recording ? 'text-red-400' : 'text-ink-subtle hover:text-ink-muted',
-      recording && 'inline-flex items-center',
-    ]"
+    class="inline-flex h-10 min-w-10 cursor-pointer items-center justify-center gap-1 rounded-md px-2 transition-colors duration-fast focus-ring sm:h-8 sm:min-w-8"
+    :class="loading ? 'text-ink-faint' : recording ? 'text-danger-ink hover:bg-ink/10' : 'text-ink-subtle hover:bg-ink/10 hover:text-ink'"
     :disabled="loading"
+    :aria-label="recording ? 'stop recording' : 'record voice note'"
+    :aria-pressed="recording"
+    :title="recording ? 'stop recording' : 'record voice note'"
     @mousedown.prevent
     @click="toggle"
   >
-    <AppSpinner v-if="loading" decorative class="text-xs" />
-    <Icon v-else :name="recording ? 'uil:stop-circle' : 'uil:microphone'" class="text-xs" />
-    <span v-if="recording" class="ml-1 text-xs leading-none">{{ formatTime(duration) }}</span>
+    <AppSpinner v-if="loading" decorative class="size-4" />
+    <Icon v-else :name="recording ? 'uil:stop-circle' : 'uil:microphone'" class="size-4" aria-hidden="true" />
+    <span v-if="recording" class="text-meta tabular-nums" aria-live="off">{{ formatTime(duration) }}</span>
   </button>
 </template>

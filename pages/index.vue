@@ -3,14 +3,12 @@ import { useTodoStore } from '~/stores/todos'
 import { useAuthStore } from '~/stores/auth'
 import { useUiStore } from '~/stores/ui'
 import { useFolderStore } from '~/stores/folders'
-import { useBackHandler } from '~/composables/useBackHandler'
 
 const authStore = useAuthStore()
 const isLoggedIn = computed(() => authStore.isAuthenticated)
 
 const todoStore = useTodoStore()
 const folderStore = useFolderStore()
-const noteColors = useNoteColors()
 const route = useRoute()
 const { online } = useOnline()
 const { searchQuery, searchOpen, includeArchived, onInput, open: openSearchMode, exitSearch, toggleIncludeArchived } = useSearch()
@@ -22,10 +20,7 @@ const openSearch = () => {
   nextTick(() => searchInputRef.value?.focus())
 }
 
-const todoListRef = ref<{ cancelAllEdits: () => void; isEditing: boolean; openNote: (uuid: string, onClose?: () => void) => void } | null>(
-  null,
-)
-const todoListKey = ref(0)
+const todoListRef = ref<{ openCreate: () => void; openNote: (uuid: string, onClose?: () => void) => void } | null>(null)
 
 watch(
   () => route.query.folder,
@@ -77,166 +72,7 @@ onUnmounted(() => {
   window.removeEventListener('scroll', onScroll)
 })
 
-const showCreateDialog = ref(false)
-const showMobileAdd = ref(false)
-useModalOpen(() => showMobileAdd.value)
-const mobileAddTitleRef = ref<HTMLInputElement>()
-const mobileAddEditorRef = ref<{ focus: () => void } | null>(null)
-
-watch(showMobileAdd, (val) => {
-  if (val) {
-    nextTick(() => mobileAddTitleRef.value?.focus())
-    useBackHandler().push(() => {
-      showMobileAdd.value = false
-    })
-  } else {
-    useBackHandler().pop()
-  }
-})
-const createTitle = ref('')
-const createBody = ref('')
-const createEditorRef = ref<{ focus: () => void } | null>(null)
-
-watch(showCreateDialog, (val) => {
-  if (val) nextTick(() => createEditorRef.value?.focus())
-})
-
-const isLg = ref(false)
-let lgQuery: MediaQueryList | null = null
-onMounted(() => {
-  lgQuery = globalThis.matchMedia('(min-width: 1024px)')
-  isLg.value = lgQuery.matches
-  lgQuery.addEventListener('change', (e) => {
-    isLg.value = e.matches
-  })
-})
-watch(isLg, (lg) => {
-  if (!lg && showCreateDialog.value) cancelCreate()
-})
-
-const hasCreateBody = computed(
-  () =>
-    createBody.value
-      .replaceAll(/<[^>]*>/g, '')
-      .replaceAll('\u00a0', '')
-      .trim().length > 0,
-)
-
-const createErrorMsg = ref('')
-const createSubmitting = ref(false)
-const createImageFile = ref<File | null>(null)
-const createImagePreview = ref('')
-const createColor = ref<import('~/types/todo').NoteColor>(
-  (localStorage.getItem('defaultNoteColor') as import('~/types/todo').NoteColor) || 'default',
-)
-const createReminderAt = ref<string | null>(null)
-const createRecurrenceRule = ref<import('~/types/todo').RecurrenceRule>('none')
-const createPinned = ref(false)
-const createExpanded = ref(false)
-const createAudioFile = ref<File | null>(null)
-const createAudioPreview = ref('')
-const createAudioRecording = ref(false)
-
-const clearCreateAudio = () => {
-  createAudioFile.value = null
-  createAudioPreview.value = ''
-}
-
-const onCreateImageSelect = async (e: Event) => {
-  const file = (e.target as HTMLInputElement).files?.[0]
-  if (file) {
-    const compressed = await compressImage(file)
-    createImageFile.value = compressed
-    createImagePreview.value = URL.createObjectURL(compressed)
-  }
-}
-
-const clearCreateImage = () => {
-  createImageFile.value = null
-  createImagePreview.value = ''
-}
-
-const { fetchPreviews: fetchCreatePreviews } = useLinkPreviews()
-
-const buildCreatePayload = (previews: import('~/types/todo').LinkPreview[]) => {
-  const folderUuid =
-    folderStore.activeFolder?.uuid ??
-    folderStore.folders.find((f) => f.name === route.query.folder || f.uuid === route.query.folder)?.uuid ??
-    null
-  if (createImageFile.value || createAudioFile.value) {
-    const fd = new FormData()
-    fd.append('title', createTitle.value.toLowerCase())
-    fd.append('body', createBody.value)
-    fd.append('color', createColor.value)
-    if (createPinned.value) fd.append('pinned', 'true')
-    if (createReminderAt.value) fd.append('reminder_at', createReminderAt.value)
-    if (createRecurrenceRule.value !== 'none') fd.append('recurrence_rule', createRecurrenceRule.value)
-    if (createImageFile.value) fd.append('image', createImageFile.value)
-    if (createAudioFile.value) fd.append('audio', createAudioFile.value)
-    if (previews.length) fd.append('link_previews', JSON.stringify(previews))
-    if (folderUuid) fd.append('folder', folderUuid)
-    return fd
-  }
-  return {
-    title: createTitle.value.toLowerCase(),
-    body: createBody.value,
-    color: createColor.value,
-    pinned: createPinned.value,
-    reminder_at: createReminderAt.value,
-    recurrence_rule: createRecurrenceRule.value,
-    link_previews: previews,
-    folder: folderUuid,
-  }
-}
-
-const resetCreateForm = () => {
-  createTitle.value = ''
-  createBody.value = ''
-  createColor.value = (localStorage.getItem('defaultNoteColor') as import('~/types/todo').NoteColor) || 'default'
-  createPinned.value = false
-  createReminderAt.value = null
-  createRecurrenceRule.value = 'none'
-  clearCreateAudio()
-  createExpanded.value = false
-  showCreateDialog.value = false
-}
-
-const createDialogSubmit = async () => {
-  if (!createTitle.value.trim() || (!hasCreateBody.value && !createImageFile.value && !createAudioFile.value) || createSubmitting.value)
-    return
-  createSubmitting.value = true
-  createErrorMsg.value = ''
-  try {
-    const previews = await fetchCreatePreviews(createBody.value, [])
-    await todoStore.addTodo(buildCreatePayload(previews))
-    resetCreateForm()
-    todoListKey.value++
-  } catch (e: unknown) {
-    const msg = (e as Error)?.message || ''
-    createErrorMsg.value = msg.includes('limit') ? 'note limit reached' : 'failed to add note'
-  } finally {
-    createSubmitting.value = false
-  }
-}
-
-const cancelCreate = () => resetCreateForm()
-
-const mobileAddSubmit = () =>
-  createDialogSubmit().then(() => {
-    showMobileAdd.value = false
-  })
-
-const cancelMobileAdd = () => {
-  showMobileAdd.value = false
-  createTitle.value = ''
-  createBody.value = ''
-  createColor.value = (localStorage.getItem('defaultNoteColor') as import('~/types/todo').NoteColor) || 'default'
-  createPinned.value = false
-  createReminderAt.value = null
-  createImageFile.value = null
-  createImagePreview.value = ''
-  clearCreateAudio()
-}
+const openCreate = () => todoListRef.value?.openCreate()
 
 const showScrollTop = ref(false)
 const ui = useUiStore()
@@ -322,15 +158,17 @@ const { pulling, pullDistance, refreshing: pullRefreshing, threshold } = usePull
           <button
             v-if="!searchOpen"
             class="cursor-pointer p-2 text-ink-subtle hover:text-white"
-            title="Search"
+            title="search"
+            aria-label="search"
             @click="openSearch"
           >
             <Icon name="uil:search" class="text-xl" />
           </button>
           <button
             class="hidden cursor-pointer p-2 text-ink-subtle hover:text-white sm:block"
-            title="New note"
-            @click="showCreateDialog = true"
+            title="new note"
+            aria-label="new note"
+            @click="openCreate"
           >
             <Icon name="uil:plus" class="text-xl" />
           </button>
@@ -338,7 +176,7 @@ const { pulling, pullDistance, refreshing: pullRefreshing, threshold } = usePull
       </PageHeader>
     </div>
     <div class="w-full max-w-lg px-4 pb-10 min-[1920px]:max-w-400 sm:max-w-none md:max-w-3xl lg:max-w-4xl xl:max-w-5xl 2xl:max-w-7xl">
-      <TodoList ref="todoListRef" :key="todoListKey" />
+      <TodoList ref="todoListRef" />
       <div v-if="todoStore.loadingMore" class="flex justify-center py-4">
         <AppSpinner class="text-ink-faint" />
       </div>
@@ -350,7 +188,8 @@ const { pulling, pullDistance, refreshing: pullRefreshing, threshold } = usePull
     >
       <button
         class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gray-900 text-ink-subtle shadow-lg transition-colors hover:bg-gray-800 hover:text-white"
-        @click="showMobileAdd = true"
+        aria-label="new note"
+        @click="openCreate"
       >
         <Icon name="uil:plus" class="h-5 w-5" />
       </button>
@@ -370,8 +209,9 @@ const { pulling, pullDistance, refreshing: pullRefreshing, threshold } = usePull
       <div v-if="showScrollTop" class="fixed right-6 bottom-6 z-fab hidden flex-col gap-3 sm:flex">
         <button
           class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gray-700 text-ink-subtle shadow-lg transition-colors hover:bg-gray-600 hover:text-white"
-          title="New note"
-          @click="showCreateDialog = true"
+          title="new note"
+          aria-label="new note"
+          @click="openCreate"
         >
           <Icon name="uil:plus" class="h-5 w-5" />
         </button>
@@ -384,163 +224,6 @@ const { pulling, pullDistance, refreshing: pullRefreshing, threshold } = usePull
       </div>
     </Transition>
 
-    <!-- Mobile add dialog -->
-    <Teleport to="body">
-      <div v-if="showMobileAdd" class="fixed inset-x-0 top-0 z-modal flex h-dvh flex-col bg-gray-800 p-3">
-        <div class="mb-3 flex items-center justify-between px-2">
-          <span class="text-lg font-bold text-white lowercase">minimal list</span>
-          <div class="flex items-center gap-1">
-            <ReminderPicker v-if="!createAudioRecording" v-model="createReminderAt" v-model:recurrence="createRecurrenceRule" />
-            <button
-              type="button"
-              class="mt-0.5 cursor-pointer rounded p-1.5 text-sm transition-colors"
-              :class="createPinned ? 'text-blue-400' : 'text-ink-subtle hover:text-ink-muted'"
-              :title="createPinned ? 'Unpin' : 'Pin'"
-              :aria-pressed="createPinned"
-              @click="createPinned = !createPinned"
-            >
-              <Icon :name="createPinned ? 'uil:bookmark-full' : 'uil:bookmark'" class="text-base" />
-            </button>
-          </div>
-        </div>
-        <form
-          class="flex flex-1 flex-col gap-3 rounded-lg p-5 text-xs text-white"
-          :class="noteColors[createColor]?.bg || 'bg-gray-700'"
-          @submit.prevent="mobileAddSubmit"
-          @click.self="mobileAddEditorRef?.focus()"
-        >
-          <input
-            ref="mobileAddTitleRef"
-            v-model="createTitle"
-            type="text"
-            placeholder="title"
-            maxlength="100"
-            class="border-b border-white/20 bg-transparent text-sm placeholder-ink-faint focus-underline"
-            @input="(e) => { ;(e.target as HTMLInputElement).value = (e.target as HTMLInputElement).value.toLowerCase(); createTitle = (e.target as HTMLInputElement).value }"
-          >
-          <div class="flex-1 overflow-y-auto" @click="mobileAddEditorRef?.focus()">
-            <LazyTiptapEditor ref="mobileAddEditorRef" v-model="createBody" placeholder="body" />
-          </div>
-          <AudioPlayer v-if="createAudioPreview" :src="createAudioPreview" removable @remove="clearCreateAudio" />
-          <div class="flex items-center justify-between">
-            <span v-if="createErrorMsg" class="text-xs text-red-400">{{ createErrorMsg }}</span>
-            <ColorPicker v-else v-model="createColor" />
-            <div class="flex items-center gap-1">
-              <AudioRecorder
-                @recorded="(f, u) => { createAudioFile = f; createAudioPreview = u }"
-                @update:recording="(v) => (createAudioRecording = v)"
-              />
-              <template v-if="!createAudioRecording">
-                <label class="cursor-pointer rounded px-2 py-0.5 text-ink-subtle transition-colors hover:text-ink-muted">
-                  <Icon name="uil:image" class="text-xs" />
-                  <input type="file" accept="image/*" class="hidden" @change="onCreateImageSelect" >
-                </label>
-                <button
-                  type="button"
-                  class="cursor-pointer rounded px-2 py-0.5 text-xs text-ink-subtle hover:text-white"
-                  @mousedown.prevent
-                  @click="cancelMobileAdd"
-                >
-                  cancel
-                </button>
-                <button
-                  type="submit"
-                  class="cursor-pointer rounded px-2 py-0.5 text-xs"
-                  :class="
-                    createTitle.trim() && (hasCreateBody || createImageFile || createAudioFile)
-                      ? 'text-ink-subtle hover:text-white'
-                      : 'text-ink-faint'
-                  "
-                  :disabled="!createTitle.trim() || (!hasCreateBody && !createImageFile && !createAudioFile)"
-                  @mousedown.prevent
-                >
-                  add
-                </button>
-              </template>
-            </div>
-          </div>
-        </form>
-      </div>
-    </Teleport>
-
-    <!-- Create dialog (lg+ screens) -->
-    <ModalOverlay :show="showCreateDialog" tabindex="0" @keydown.esc="cancelCreate">
-      <form
-        class="mx-4 flex w-full flex-col gap-4 rounded-lg p-8 shadow-xl transition-[max-width,max-height] duration-base"
-        :class="[noteColors[createColor]?.bg || 'bg-gray-800', createExpanded ? 'max-h-[85vh] max-w-4xl' : 'max-w-xl']"
-        @submit.prevent="createDialogSubmit"
-      >
-        <ImagePreview v-if="createImagePreview" :src="createImagePreview" :padding="8" removable @remove="clearCreateImage" />
-        <input
-          v-model="createTitle"
-          type="text"
-          placeholder="title"
-          maxlength="100"
-          class="w-full border-b border-white/20 bg-transparent pb-2 text-sm font-bold text-white lowercase placeholder-ink-faint focus-underline"
-        >
-        <div :class="createExpanded ? 'min-h-100 flex-1 overflow-y-auto' : 'min-h-37.5'">
-          <LazyTiptapEditor ref="createEditorRef" v-model="createBody" placeholder="body" @submit="createDialogSubmit" />
-        </div>
-        <AudioPlayer v-if="createAudioPreview" :src="createAudioPreview" removable @remove="clearCreateAudio" />
-        <div class="flex items-center justify-between">
-          <span v-if="createErrorMsg" class="text-xs text-red-400">{{ createErrorMsg }}</span>
-          <ColorPicker v-else v-model="createColor" />
-          <div class="flex items-center gap-1">
-            <ReminderPicker v-if="!createAudioRecording" v-model="createReminderAt" v-model:recurrence="createRecurrenceRule" sm />
-            <button
-              v-if="!createAudioRecording"
-              type="button"
-              class="cursor-pointer rounded px-2 py-0.5 transition-colors"
-              :class="createPinned ? 'text-blue-400' : 'text-ink-subtle hover:text-ink-muted'"
-              :title="createPinned ? 'Unpin' : 'Pin'"
-              :aria-pressed="createPinned"
-              @click="createPinned = !createPinned"
-            >
-              <Icon :name="createPinned ? 'uil:bookmark-full' : 'uil:bookmark'" class="text-xs" />
-            </button>
-            <AudioRecorder
-              @recorded="(f, u) => { createAudioFile = f; createAudioPreview = u }"
-              @update:recording="(v) => (createAudioRecording = v)"
-            />
-            <template v-if="!createAudioRecording">
-              <label
-                class="cursor-pointer rounded px-2 py-0.5 text-ink-subtle transition-colors hover:text-ink-muted"
-                aria-label="Upload image"
-              >
-                <Icon name="uil:image" class="text-xs" aria-hidden="true" />
-                <input type="file" accept="image/*" class="hidden" @change="onCreateImageSelect" >
-              </label>
-              <button
-                type="button"
-                class="cursor-pointer rounded px-2 py-0.5 text-ink-subtle transition-colors hover:text-ink-muted"
-                @click="createExpanded = !createExpanded"
-              >
-                <Icon :name="createExpanded ? 'uil:compress-arrows' : 'uil:expand-arrows-alt'" class="text-xs" />
-              </button>
-              <button
-                type="button"
-                class="cursor-pointer rounded px-2 py-0.5 text-xs text-ink-subtle lowercase hover:text-white"
-                @click="cancelCreate"
-              >
-                cancel
-              </button>
-              <button
-                type="submit"
-                class="cursor-pointer rounded px-2 py-0.5 text-xs lowercase"
-                :class="
-                  createTitle.trim() && (hasCreateBody || createImageFile || createAudioFile)
-                    ? 'text-ink-subtle hover:text-white'
-                    : 'text-ink-faint'
-                "
-                :disabled="!createTitle.trim() || (!hasCreateBody && !createImageFile && !createAudioFile)"
-              >
-                add
-              </button>
-            </template>
-          </div>
-        </div>
-      </form>
-    </ModalOverlay>
   </div>
 </template>
 
