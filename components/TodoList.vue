@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { Todo } from '@/types'
 import type { CardRef } from '@/types/api'
+import type { Folder } from '@/types/folder'
 import { useTodoStore } from '~/stores/todos'
 import { useFolderStore } from '~/stores/folders'
 import { useBackHandler } from '~/composables/useBackHandler'
@@ -235,7 +236,7 @@ watch(expandedEditId, (val) => {
 const onPinnedReorder = (uuid: string, newIndex: number) => handleReorder('pinned', uuid, newIndex)
 const onUnpinnedReorder = (uuid: string, newIndex: number) => handleReorder('unpinned', uuid, newIndex)
 
-const { show: showToast, flushAll } = useUndoToast()
+const { show: showToast, notify, flushAll } = useUndoToast()
 
 const { showBulkDeleteDialog, bulkDeleteIds, requestBulkDelete, confirmBulkDelete, bulkRestoreSelected, bulkPinSelected } = useBulkActions({
   exitMultiSelect,
@@ -349,6 +350,90 @@ const archiveNote = async (todo: Todo) => {
   )
 }
 
+// --- Move to folder ---
+
+type MoveSource = 'card' | 'dialog' | 'expanded' | 'view' | 'bulk'
+const moveIds = ref<string[]>([])
+const moveSource = ref<MoveSource>('card')
+const moving = ref(false)
+
+const moveCurrentFolder = computed(() => {
+  const current = new Set(moveIds.value.map((id) => todoStore.todos.find((t) => t.uuid === id)?.folder ?? null))
+  return current.size === 1 ? [...current][0]! : null
+})
+
+// Non-archived folders except the note's current one and the reminders view (cross-folder by reminder).
+const moveFolderOptions = computed(() =>
+  [...folderStore.defaultFolders, ...folderStore.customFolders].filter(
+    (f) => f && !f.is_archived && !(f.is_default && f.name === 'reminders') && f.uuid !== moveCurrentFolder.value,
+  ),
+)
+
+const moveDialogRef = ref<HTMLElement | null>(null)
+watch(
+  () => moveIds.value.length > 0,
+  (open) => {
+    if (open) {
+      useBackHandler().push(() => cancelMove())
+      nextTick(() => moveDialogRef.value?.querySelector('button')?.focus())
+    } else {
+      useBackHandler().pop()
+    }
+  },
+)
+
+const requestMove = (ids: string[], source: MoveSource) => {
+  if (!ids.length) return
+  if (source === 'card') ids.forEach((id) => endHover(id))
+  moveSource.value = source
+  moveIds.value = [...ids]
+}
+
+const cancelMove = () => {
+  moveIds.value = []
+}
+
+const confirmMove = async (folder: Folder) => {
+  if (moving.value) return
+  const ids = [...moveIds.value]
+  const source = moveSource.value
+  moveIds.value = []
+  tap()
+  moving.value = true
+  try {
+    // Save pending edits first so the moved note keeps them.
+    if (source === 'dialog') {
+      await saveDialogTodo().catch(() => {})
+      if (dialogTodo.value) return
+    } else if (source === 'expanded') {
+      await saveExpandedEdit().catch(() => {})
+    } else if (source === 'view') {
+      viewTodo.value = null
+    } else if (source === 'bulk') {
+      exitMultiSelect()
+    }
+    const originals = new Map(ids.map((id) => [id, todoStore.todos.find((t) => t.uuid === id)]))
+    const results = await Promise.allSettled(ids.map((id) => todoStore.moveTodo(id, folder.uuid)))
+    const moved = ids.filter((_, i) => results[i]!.status === 'fulfilled')
+    const failed = ids.length - moved.length
+    if (moved.length) {
+      showToast(
+        moved.length === 1 ? `moved to ${folder.name}` : `${moved.length} notes moved to ${folder.name}`,
+        () => {},
+        () => {
+          for (const id of moved) {
+            const original = originals.get(id)
+            if (original?.folder) todoStore.moveTodo(id, original.folder, original).catch(() => notify('failed to undo move'))
+          }
+        },
+      )
+    }
+    if (failed) notify(failed === 1 && ids.length === 1 ? 'failed to move note' : `failed to move ${failed} notes`)
+  } finally {
+    moving.value = false
+  }
+}
+
 // --- Lifecycle ---
 
 const api = useTodoApi()
@@ -449,6 +534,15 @@ defineExpose({
         <Icon name="uil:archive-alt" class="h-3 w-3" />
       </button>
       <button
+        v-if="todoStore.filterType !== 'deleted' && todoStore.filterType !== 'archived'"
+        class="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-white/20 text-gray-400 hover:bg-gray-700 hover:text-white"
+        title="Move selected to folder"
+        aria-label="Move selected to folder"
+        @click="requestMove(selectedIds, 'bulk')"
+      >
+        <Icon name="uil:folder" class="h-3 w-3" />
+      </button>
+      <button
         class="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-white/20 text-gray-400 hover:bg-gray-700 hover:text-red-400"
         title="Delete selected"
         @click="requestBulkDelete(selectedIds)"
@@ -487,6 +581,7 @@ defineExpose({
               @toggle-pin="togglePin(todo)"
               @request-delete="requestDelete(todo)"
               @request-archive="archiveNote(todo)"
+              @request-move="requestMove([todo.uuid], 'card')"
               @toggle-completion="toggleCompletion(todo)"
               @restore="restoreTodo(todo)"
               @save="saveTodo(todo)"
@@ -531,6 +626,7 @@ defineExpose({
               @toggle-pin="togglePin(todo)"
               @request-delete="requestDelete(todo)"
               @request-archive="archiveNote(todo)"
+              @request-move="requestMove([todo.uuid], 'card')"
               @toggle-completion="toggleCompletion(todo)"
               @restore="restoreTodo(todo)"
               @save="saveTodo(todo)"
@@ -592,6 +688,7 @@ defineExpose({
               @toggle-pin="togglePin(todo)"
               @request-delete="requestDelete(todo)"
               @request-archive="archiveNote(todo)"
+              @request-move="requestMove([todo.uuid], 'card')"
               @toggle-completion="toggleCompletion(todo)"
               @restore="restoreTodo(todo)"
               @save="saveTodo(todo)"
@@ -642,6 +739,7 @@ defineExpose({
               @toggle-pin="togglePin(todo)"
               @request-delete="requestDelete(todo)"
               @request-archive="archiveNote(todo)"
+              @request-move="requestMove([todo.uuid], 'card')"
               @toggle-completion="toggleCompletion(todo)"
               @restore="restoreTodo(todo)"
               @save="saveTodo(todo)"
@@ -692,6 +790,14 @@ defineExpose({
           </button>
           <button class="cursor-pointer rounded p-1 text-sm text-gray-400 hover:text-gray-200" title="Delete" @click="dialogRequestDelete">
             <Icon name="uil:trash" />
+          </button>
+          <button
+            class="cursor-pointer rounded p-1 text-sm text-gray-400 hover:text-gray-200"
+            title="Move to folder"
+            aria-label="Move to folder"
+            @click="requestMove([dialogTodo.uuid], 'dialog')"
+          >
+            <Icon name="uil:folder" />
           </button>
           <button
             class="cursor-pointer rounded p-1 text-sm text-gray-400 hover:text-gray-200"
@@ -768,6 +874,14 @@ defineExpose({
           >
             <Icon name="uil:trash" />
           </button>
+          <button
+            class="cursor-pointer rounded p-1 text-sm text-gray-400 hover:text-gray-200"
+            title="Move to folder"
+            aria-label="Move to folder"
+            @click="requestMove([viewTodo.uuid], 'view')"
+          >
+            <Icon name="uil:folder" />
+          </button>
         </div>
       </div>
       <ImagePreview v-if="viewTodo.thumbnail || viewTodo.image" :src="viewTodo.thumbnail || viewTodo.image!" :padding="6" />
@@ -817,6 +931,16 @@ defineExpose({
             @click="restoreTodo(expandedTodo); expandedEditId = null"
           >
             <Icon name="uil:redo" />
+          </button>
+          <button
+            v-if="!expandedTodo.deleted && !expandedTodo.is_archived"
+            type="button"
+            class="cursor-pointer rounded p-1.5 text-sm text-white/30 transition-colors hover:text-white/60"
+            title="Move to folder"
+            aria-label="Move to folder"
+            @click="requestMove([expandedTodo.uuid], 'expanded')"
+          >
+            <Icon name="uil:folder" />
           </button>
           <button
             type="button"
@@ -904,6 +1028,30 @@ defineExpose({
       </div>
     </div>
   </Teleport>
+
+  <!-- Move to folder picker -->
+  <ModalOverlay :show="moveIds.length > 0" class="z-60" @click.self="cancelMove" @keydown.esc="cancelMove">
+    <div ref="moveDialogRef" class="mx-4 w-full max-w-xs rounded-lg bg-gray-700 p-5 shadow-md" role="dialog" aria-label="Move to folder">
+      <h3 class="mb-3 text-sm font-bold text-white lowercase">
+        {{ moveIds.length > 1 ? `move ${moveIds.length} notes to` : 'move to' }}
+      </h3>
+      <div v-if="moveFolderOptions.length" class="max-h-64 space-y-0.5 overflow-y-auto">
+        <button
+          v-for="folder in moveFolderOptions"
+          :key="folder.uuid"
+          class="block w-full cursor-pointer truncate rounded-lg px-3 py-2 text-left text-xs text-white/70 lowercase hover:bg-white/5 hover:text-white focus:bg-white/5 focus:outline-none"
+          :title="folder.name"
+          @click="confirmMove(folder)"
+        >
+          {{ folder.name }}
+        </button>
+      </div>
+      <p v-else class="text-xs text-white/40 lowercase">no other folders</p>
+      <div class="mt-3 flex justify-end">
+        <button class="cursor-pointer rounded-lg px-3 py-1.5 text-xs text-white/60 lowercase hover:text-white" @click="cancelMove">cancel</button>
+      </div>
+    </div>
+  </ModalOverlay>
 
   <ConfirmDialog
     v-model="showDeleteDialog"

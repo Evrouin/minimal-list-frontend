@@ -460,7 +460,13 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
           class="flex items-center gap-3 rounded-lg bg-gray-900 px-4 py-2.5 text-xs whitespace-nowrap text-white shadow-lg sm:text-sm"
         >
           <span class="lowercase">{{ toast.message }}</span>
-          <button class="cursor-pointer text-xs text-blue-400 lowercase hover:text-blue-300" @click="undoToast(toast.id)">undo</button>
+          <button
+            v-if="toast.undoable"
+            class="cursor-pointer text-xs text-blue-400 lowercase hover:text-blue-300"
+            @click="undoToast(toast.id)"
+          >
+            undo
+          </button>
         </div>
       </TransitionGroup>
     </div>

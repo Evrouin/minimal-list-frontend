@@ -4,6 +4,7 @@ interface Toast {
   timer: ReturnType<typeof setTimeout>
   onUndo: () => void
   onCommit: () => void
+  undoable: boolean
 }
 
 let nextId = 0
@@ -17,7 +18,16 @@ export function useUndoToast() {
     const timer = setTimeout(() => {
       dismiss(id, true)
     }, 800)
-    toasts.value.push({ id, message, timer, onUndo, onCommit })
+    toasts.value.push({ id, message, timer, onUndo, onCommit, undoable: true })
+  }
+
+  // Informational toast without an undo action (errors, confirmations).
+  const notify = (message: string, duration = 3000) => {
+    const id = nextId++
+    const timer = setTimeout(() => {
+      dismiss(id)
+    }, duration)
+    toasts.value.push({ id, message, timer, onUndo: () => {}, onCommit: () => {}, undoable: false })
   }
 
   const undo = (id: number) => {
@@ -53,5 +63,5 @@ export function useUndoToast() {
     await Promise.all([...promises, ...pending])
   }
 
-  return { toasts, show, undo, dismiss, flushAll }
+  return { toasts, show, notify, undo, dismiss, flushAll }
 }

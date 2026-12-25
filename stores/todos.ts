@@ -599,6 +599,75 @@ export const useTodoStore = defineStore('todo', () => {
     }
   }
 
+  // Move a note to another folder (PATCH {folder}). Optimistic: the note leaves the current
+  // folder-filtered list but stays in cross-folder views (reminders, search). Rolls back on error.
+  // `reinsert` lets a caller move back a note that is no longer in the list (undo).
+  const moveTodo = async (uuid: string, folderUuid: string, reinsert?: Todo) => {
+    const folderStore = useFolderStore()
+    const index = todos.value.findIndex((t) => t.uuid === uuid)
+    const inList = index !== -1
+    const source = inList ? todos.value[index]! : reinsert
+    if (!source) return
+    const previous = { ...source, editing: false }
+    const fromFolder = previous.folder
+    if (fromFolder === folderUuid) return
+
+    const active = folderStore.activeFolder
+    const searching = !!preSearchSnapshot
+    const isCrossFolderView = !active || (active.is_default && active.name === 'reminders')
+    const showsTarget = searching || isCrossFolderView || active?.uuid === folderUuid
+    const snapshotIndex =
+      inList && searching && !isCrossFolderView ? preSearchSnapshot!.todos.findIndex((t) => t.uuid === uuid) : -1
+    const snapshotTodo = snapshotIndex !== -1 ? preSearchSnapshot!.todos[snapshotIndex]! : null
+
+    const adjustCounts = (from: string | null, to: string | null) => {
+      if (previous.deleted || previous.is_archived) return
+      const src = folderStore.folders.find((f) => f.uuid === from)
+      const dst = folderStore.folders.find((f) => f.uuid === to)
+      if (src) src.note_count = Math.max(0, (src.note_count ?? 0) - 1)
+      if (dst) dst.note_count = (dst.note_count ?? 0) + 1
+    }
+    const invalidate = () => {
+      // During search the visible list is search results, so don't write it into a folder cache.
+      if (searching) cache.clear()
+      else invalidateOtherCaches()
+    }
+
+    if (inList) {
+      if (showsTarget) todos.value[index] = { ...previous, folder: folderUuid }
+      else todos.value.splice(index, 1)
+    } else if (showsTarget) {
+      todos.value.unshift({ ...previous, folder: folderUuid })
+    }
+    if (snapshotTodo) preSearchSnapshot!.todos.splice(snapshotIndex, 1)
+    adjustCounts(fromFolder, folderUuid)
+    invalidate()
+
+    try {
+      const response = await api.updateTodo(uuid, { folder: folderUuid })
+      const updated = response?.data
+      if (showsTarget && updated?.uuid) {
+        const i = todos.value.findIndex((t) => t.uuid === uuid)
+        if (i !== -1) todos.value[i] = { ...updated, editing: false }
+      }
+      invalidate()
+    } catch {
+      const i = todos.value.findIndex((t) => t.uuid === uuid)
+      if (inList) {
+        if (i !== -1) todos.value[i] = previous
+        else todos.value.splice(Math.min(index, todos.value.length), 0, previous)
+      } else if (i !== -1) {
+        todos.value.splice(i, 1)
+      }
+      if (snapshotTodo && preSearchSnapshot && !preSearchSnapshot.todos.some((t) => t.uuid === uuid)) {
+        preSearchSnapshot.todos.splice(Math.min(snapshotIndex, preSearchSnapshot.todos.length), 0, snapshotTodo)
+      }
+      adjustCounts(folderUuid, fromFolder)
+      invalidate()
+      throw new Error('move failed')
+    }
+  }
+
   const invalidateOtherCaches = () => {
     for (const key of cache.keys()) {
       if (key !== cacheKey.value) cache.delete(key)
@@ -666,6 +735,7 @@ export const useTodoStore = defineStore('todo', () => {
     clearTodos,
     searchTodos,
     restoreFromSearch,
+    moveTodo,
     setFilterType,
   }
 })

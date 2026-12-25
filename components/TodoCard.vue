@@ -19,6 +19,7 @@ const emit = defineEmits<{
   'restore': []
   'toggle-completion': []
   'request-archive': []
+  'request-move': []
   'save': []
   'cancel': []
   'toggle-select': []
@@ -162,6 +163,15 @@ const cardClasses = computed(() => [
               @click="emit('request-archive')"
             >
               <Icon name="uil:archive" />
+            </button>
+            <button
+              v-if="!todo.editing"
+              class="-mt-0.5 cursor-pointer rounded px-1 py-0.5 text-xs text-gray-400 hover:text-gray-200"
+              title="Move to folder"
+              aria-label="Move to folder"
+              @click="emit('request-move')"
+            >
+              <Icon name="uil:folder" />
             </button>
             <button
               v-if="showComplete && !isTaskFolder"
