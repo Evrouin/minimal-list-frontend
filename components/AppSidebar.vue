@@ -488,7 +488,8 @@ const moveFolder = async (from: number, to: number) => {
 </script>
 
 <template>
-  <Teleport to="body">
+  <!-- In place from lg up (sidebar precedes the content in tab order); in <body> as a drawer. -->
+  <Teleport to="body" :disabled="!isDrawer">
     <Transition name="fade">
       <div v-if="isDrawer && ui.sidebarOpen" class="fixed inset-0 z-drawer bg-scrim" aria-hidden="true" @click="close" />
     </Transition>
