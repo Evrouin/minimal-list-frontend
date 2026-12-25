@@ -798,7 +798,7 @@ defineExpose({
             <Icon :name="viewTodo.deleted ? 'uil:redo' : 'uil:archive-alt'" class="size-4" aria-hidden="true" />
             {{ viewTodo.deleted ? 'restore' : 'unarchive' }}
           </AppButton>
-          <AppButton v-if="viewTodo.deleted" variant="ghost" size="sm" class="text-danger-ink" @click="requestDelete(viewTodo); viewTodo = null">
+          <AppButton v-if="viewTodo.deleted" variant="danger" size="sm" @click="requestDelete(viewTodo); viewTodo = null">
             delete forever
           </AppButton>
         </template>

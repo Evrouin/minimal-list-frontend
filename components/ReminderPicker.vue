@@ -1,55 +1,121 @@
+<!--
+  ReminderPicker: reminder (or snooze) time picker in a ModalOverlay dialog.
+
+  Props
+    sm?: boolean            compact trigger (32px tall on desktop, 40px on touch)
+    snooze?: boolean        snooze mode: no repeat / clear; emits `pick` instead of updating the model
+    hideTrigger?: boolean   render only the dialog (open it with v-model:open)
+  Models
+    v-model                 ISO string | null (the reminder)
+    v-model:recurrence      'none' | 'daily' | 'weekly' | 'monthly'
+    v-model:open            dialog visibility
+  Emits
+    pick [iso]              snooze mode only
+
+  Dialog: presets first (later today 18:00 while it is ahead, tomorrow 09:00, next monday 09:00),
+  the calendar and time fields only after "pick date". 12h vs 24h follows the locale's hour cycle,
+  with lowercase am/pm. The trigger shows the chosen time ("tue 09:00").
+-->
 <script setup lang="ts">
-// `snooze` mode picks a future time to snooze until: no recurrence or clear, emits `pick` instead of updating the model.
 const props = defineProps<{ sm?: boolean; snooze?: boolean; hideTrigger?: boolean }>()
 const emit = defineEmits<{ pick: [iso: string] }>()
 const model = defineModel<string | null>()
 const recurrence = defineModel<import('~/types/todo').RecurrenceRule>('recurrence', { default: 'none' })
 const open = defineModel<boolean>('open', { default: false })
-useModalOpen(() => open.value)
 
-const now = new Date()
-const roundedMin = Math.round(now.getMinutes() / 30) * 30
-const defaultHour = roundedMin === 60 ? (now.getHours() + 1) % 24 : now.getHours()
-const defaultMinute = roundedMin === 60 ? 0 : roundedMin
+const uid = useId()
+const headingId = `${uid}-heading`
+const { now } = useTimeAgo()
 
+// --- locale ---
+const hour12 = (() => {
+  try {
+    const hc = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle
+    return hc === 'h11' || hc === 'h12'
+  } catch {
+    return false
+  }
+})()
+const clock = (d: Date) => d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }).toLowerCase()
+const weekday = (d: Date) => d.toLocaleDateString(undefined, { weekday: 'short' }).toLowerCase()
+
+// --- presets ---
+const at = (base: Date, addDays: number, h: number, m = 0) => {
+  const d = new Date(base)
+  d.setDate(d.getDate() + addDays)
+  d.setHours(h, m, 0, 0)
+  return d
+}
+const presets = computed(() => {
+  const today = new Date(now.value)
+  const out: { key: string; label: string; date: Date }[] = []
+  const evening = at(today, 0, 18)
+  if (evening.getTime() > now.value) out.push({ key: 'later', label: 'later today', date: evening })
+  const tomorrow = at(today, 1, 9)
+  out.push({ key: 'tomorrow', label: 'tomorrow', date: tomorrow })
+  const toMonday = ((8 - today.getDay()) % 7) || 7
+  if (toMonday !== 1) out.push({ key: 'monday', label: 'next monday', date: at(today, toMonday, 9) })
+  return out
+})
+const presetHint = (d: Date) => (d.toDateString() === new Date(now.value).toDateString() ? clock(d) : `${weekday(d)} ${clock(d)}`)
+
+const commit = (d: Date) => {
+  if (props.snooze) {
+    if (d.getTime() <= Date.now()) return
+    emit('pick', d.toISOString())
+  } else {
+    model.value = d.toISOString()
+  }
+  open.value = false
+}
+
+// --- calendar + time ---
+const showCalendar = ref(false)
 const localDateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+const viewMonth = ref(0)
+const viewYear = ref(0)
+const selectedDate = ref<string | null>(null)
+const hour = ref(9) // 0-23
+const minute = ref(0)
+const hourText = ref('')
+const minuteText = ref('')
 
-/** Next half hour that is at least 15 minutes away. */
-const defaultSnoozeIso = () => {
+const syncText = () => {
+  const h = hour12 ? hour.value % 12 || 12 : hour.value
+  hourText.value = String(h).padStart(2, '0')
+  minuteText.value = String(minute.value).padStart(2, '0')
+}
+
+/** Next half hour at least 15 minutes away. */
+const defaultStart = () => {
   const d = new Date(Date.now() + 15 * 60 * 1000)
   d.setMinutes(Math.ceil(d.getMinutes() / 30) * 30, 0, 0)
-  return d.toISOString()
+  return d
 }
 
-const viewMonth = ref(now.getMonth())
-const viewYear = ref(now.getFullYear())
-const selectedHour = ref(defaultHour)
-const selectedMinute = ref(defaultMinute)
-const selectedDate = ref<string | null>(localDateKey(now))
-
-const applyInitial = (iso: string) => {
-  const d = new Date(iso)
+const reset = () => {
+  const d = !props.snooze && model.value ? new Date(model.value) : defaultStart()
   viewMonth.value = d.getMonth()
   viewYear.value = d.getFullYear()
-  selectedHour.value = d.getHours()
-  selectedMinute.value = d.getMinutes()
   selectedDate.value = localDateKey(d)
+  hour.value = d.getHours()
+  minute.value = d.getMinutes()
+  syncText()
+  showCalendar.value = false
 }
-
-const initialIso = model.value ?? (props.snooze ? defaultSnoozeIso() : null)
-if (initialIso) applyInitial(initialIso)
+reset()
+watch(open, (isOpen) => {
+  if (isOpen) reset()
+})
 
 const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 const days = ['su', 'mo', 'tu', 'we', 'th', 'fr', 'sa']
-
 const daysInMonth = computed(() => new Date(viewYear.value, viewMonth.value + 1, 0).getDate())
 const firstDayOfWeek = computed(() => new Date(viewYear.value, viewMonth.value, 1).getDay())
-
 const canGoPrev = computed(() => {
-  const today = new Date()
-  return viewYear.value > today.getFullYear() || (viewYear.value === today.getFullYear() && viewMonth.value > today.getMonth())
+  const t = new Date()
+  return viewYear.value > t.getFullYear() || (viewYear.value === t.getFullYear() && viewMonth.value > t.getMonth())
 })
-
 const prevMonth = () => {
   if (!canGoPrev.value) return
   if (viewMonth.value === 0) {
@@ -63,331 +129,235 @@ const nextMonth = () => {
     viewYear.value++
   } else viewMonth.value++
 }
+const keyOf = (day: number) => `${viewYear.value}-${String(viewMonth.value + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+const isToday = (day: number) => keyOf(day) === localDateKey(new Date())
+const isPast = (day: number) => new Date(viewYear.value, viewMonth.value, day, 23, 59, 59) < new Date(new Date().toDateString())
+const isSelected = (day: number) => keyOf(day) === selectedDate.value
+const dayLabel = (day: number) =>
+  new Date(viewYear.value, viewMonth.value, day).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }).toLowerCase()
 
-const isToday = (day: number) => {
-  const t = new Date()
-  return day === t.getDate() && viewMonth.value === t.getMonth() && viewYear.value === t.getFullYear()
+const isPm = computed(() => hour.value >= 12)
+const setPm = (pm: boolean) => {
+  if (pm !== isPm.value) hour.value = (hour.value + 12) % 24
 }
-
-const isPast = (day: number) => {
-  const d = new Date(viewYear.value, viewMonth.value, day, 23, 59, 59)
-  return d < new Date(new Date().toDateString())
+const onHourBlur = () => {
+  const n = Number.parseInt(hourText.value)
+  if (!Number.isNaN(n)) {
+    if (hour12) {
+      const h = Math.max(1, Math.min(12, n)) % 12
+      hour.value = isPm.value ? h + 12 : h
+    } else hour.value = Math.max(0, Math.min(23, n))
+  }
+  syncText()
 }
-
-const isSelected = (day: number) => {
-  if (!selectedDate.value) return false
-  const d = `${viewYear.value}-${String(viewMonth.value + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-  return d === selectedDate.value
-}
-
-const selectDay = (day: number) => {
-  if (isPast(day)) return
-  selectedDate.value = `${viewYear.value}-${String(viewMonth.value + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+const onMinuteBlur = () => {
+  const n = Number.parseInt(minuteText.value)
+  if (!Number.isNaN(n)) minute.value = Math.max(0, Math.min(59, n))
+  syncText()
 }
 
 const selectedDateTime = computed(() => {
   if (!selectedDate.value) return null
   const [y = 0, m = 1, d = 1] = selectedDate.value.split('-').map(Number)
-  return new Date(y, m - 1, d, selectedHour.value, selectedMinute.value)
+  return new Date(y, m - 1, d, hour.value, minute.value)
 })
-
+const canConfirm = computed(() => !!selectedDateTime.value && (!props.snooze || selectedDateTime.value.getTime() > now.value))
 const confirm = () => {
-  const dt = selectedDateTime.value
-  if (!dt) return
-  if (props.snooze) {
-    if (dt.getTime() <= Date.now()) return
-    emit('pick', dt.toISOString())
-  } else {
-    model.value = dt.toISOString()
-  }
-  open.value = false
+  // Fields commit on blur; read them now in case "set" is clicked straight from a field.
+  onHourBlur()
+  onMinuteBlur()
+  if (selectedDateTime.value && canConfirm.value) commit(selectedDateTime.value)
 }
 
 const clear = () => {
   model.value = null
-  selectedDate.value = null
   open.value = false
 }
 
-const { now: currentTime } = useTimeAgo()
-const canConfirm = computed(() => !!selectedDateTime.value && (!props.snooze || selectedDateTime.value.getTime() > currentTime.value))
-const hasReminder = computed(() => !!model.value)
-const isOverdue = computed(() => model.value && new Date(model.value).getTime() <= currentTime.value)
+// --- trigger ---
+const isOverdue = computed(() => !!model.value && new Date(model.value).getTime() <= now.value)
+const triggerLabel = computed(() => (model.value ? formatReminderTime(model.value, new Date(now.value)) : ''))
+const repeatOptions = [
+  { key: 'none', label: 'off' },
+  { key: 'daily', label: 'daily' },
+  { key: 'weekly', label: 'weekly' },
+  { key: 'monthly', label: 'monthly' },
+] as const
 
-const showHourList = ref(false)
-const showMinuteList = ref(false)
-const showRecurrenceList = ref(false)
-const ampm = ref(selectedHour.value >= 12 ? 'PM' : 'AM')
-const displayHour = computed(() => {
-  const h = selectedHour.value % 12
-  return h === 0 ? 12 : h
-})
-const hourDisplay = ref(String(displayHour.value).padStart(2, '0'))
-const minuteDisplay = ref(String(selectedMinute.value).padStart(2, '0'))
-
-watch(selectedHour, (v) => {
-  ampm.value = v >= 12 ? 'PM' : 'AM'
-  if (!hourFocused.value) {
-    const h = v % 12
-    hourDisplay.value = String(h === 0 ? 12 : h).padStart(2, '0')
-  }
-})
-watch(selectedMinute, (v) => {
-  if (!minuteFocused.value) minuteDisplay.value = String(v).padStart(2, '0')
-})
-watch(ampm, () => {
-  const h12 = Number.parseInt(hourDisplay.value) || 12
-  selectedHour.value = to24(h12, ampm.value)
-})
-
-// Snooze mode starts from a fresh default every time it opens.
-watch(open, (isOpen) => {
-  if (isOpen && props.snooze) applyInitial(defaultSnoozeIso())
-})
-
-const to24 = (h12: number, period: string) => {
-  if (period === 'AM') return h12 === 12 ? 0 : h12
-  return h12 === 12 ? 12 : h12 + 12
-}
-
-const hourFocused = ref(false)
-const minuteFocused = ref(false)
-
-const selectHour = (h12: number) => {
-  selectedHour.value = to24(h12, ampm.value)
-  showHourList.value = false
-  hourFocused.value = false
-  hourDisplay.value = String(h12).padStart(2, '0')
-}
-const selectMinute = (m: number) => {
-  selectedMinute.value = m
-  showMinuteList.value = false
-  minuteFocused.value = false
-  minuteDisplay.value = String(m).padStart(2, '0')
-}
-const onHourInput = () => {
-  const n = Number.parseInt(hourDisplay.value)
-  if (!Number.isNaN(n) && n >= 1 && n <= 12) selectedHour.value = to24(n, ampm.value)
-}
-const onMinuteInput = () => {
-  const n = Number.parseInt(minuteDisplay.value)
-  if (!Number.isNaN(n) && n >= 0 && n <= 59) selectedMinute.value = n
-}
-const onHourFocus = () => {
-  hourFocused.value = true
-  showHourList.value = true
-}
-const onMinuteFocus = () => {
-  minuteFocused.value = true
-  showMinuteList.value = true
-}
-const onHourBlur = () => {
-  hourFocused.value = false
-  showHourList.value = false
-  let n = Number.parseInt(hourDisplay.value) || 12
-  n = Math.max(1, Math.min(12, n))
-  selectedHour.value = to24(n, ampm.value)
-  hourDisplay.value = String(n).padStart(2, '0')
-}
-const onMinuteBlur = () => {
-  minuteFocused.value = false
-  showMinuteList.value = false
-  selectedMinute.value = Math.max(0, Math.min(59, Number.parseInt(minuteDisplay.value) || 0))
-  minuteDisplay.value = String(selectedMinute.value).padStart(2, '0')
-}
+const chip =
+  'flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-md px-3 text-left text-body text-ink lowercase transition-colors duration-fast hover:bg-ink/10 focus-ring-inset sm:h-9'
+const field =
+  'h-10 w-12 rounded-md border border-line bg-surface-sunken text-center text-body text-ink tabular-nums focus-ring-inset sm:h-9'
 </script>
 
 <template>
-  <div>
+  <div class="contents">
     <template v-if="!props.hideTrigger">
       <button
         v-if="props.snooze"
         type="button"
-        class="cursor-pointer rounded p-1 text-sm text-gray-400 hover:text-gray-200"
-        title="Snooze until..."
+        class="grid size-10 cursor-pointer place-items-center rounded-md text-ink-subtle transition-colors duration-fast hover:bg-ink/10 hover:text-ink focus-ring sm:size-8"
+        aria-label="snooze until…"
+        title="snooze until…"
+        data-reminder-trigger
         @click.stop="open = !open"
       >
-        <Icon name="uil:clock" />
+        <Icon name="uil:clock" class="size-4" aria-hidden="true" />
       </button>
       <button
         v-else
         type="button"
-        class="cursor-pointer rounded transition-colors"
+        class="inline-flex h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md transition-colors duration-fast hover:bg-ink/10 focus-ring"
         :class="[
-          props.sm ? 'px-2 py-0.5' : 'p-1.5',
-          hasReminder ? (isOverdue ? 'text-red-400' : 'text-yellow-400') : 'text-ink-subtle hover:text-ink-muted',
+          props.sm ? 'sm:h-8 sm:min-w-8' : '',
+          model ? 'px-2' : '',
+          model ? (isOverdue ? 'text-danger-ink' : 'text-accent-ink') : 'text-ink-subtle hover:text-ink',
         ]"
+        :aria-label="model ? `reminder ${triggerLabel}${recurrence !== 'none' ? `, repeats ${recurrence}` : ''}. change` : 'add reminder'"
+        :title="model ? 'change reminder' : 'add reminder'"
+        data-reminder-trigger
         @click.stop="open = !open"
       >
-        <Icon name="uil:bell" :class="props.sm ? 'text-xs' : ''" />
+        <Icon name="uil:bell" class="size-4 shrink-0" aria-hidden="true" />
+        <span v-if="model" class="text-meta whitespace-nowrap lowercase">{{ triggerLabel }}</span>
+        <Icon v-if="model && recurrence !== 'none'" name="uil:repeat" class="size-3.5 shrink-0" aria-hidden="true" />
       </button>
     </template>
 
-    <Teleport to="body">
-      <div v-if="open" class="fixed inset-0 z-modal flex items-center justify-center bg-scrim" @click.self="open = false">
-        <div class="w-72 rounded-lg bg-gray-700 p-4 shadow-xl" @click.stop>
-          <p v-if="props.snooze" class="mb-2 text-center text-xs text-ink-subtle lowercase">snooze until</p>
+    <ModalOverlay :show="open" raised :labelledby="headingId" @close="open = false" @click.self="open = false">
+      <div class="mx-4 w-full max-w-xs rounded-lg bg-surface p-4 text-ink shadow-xl" @click.stop>
+        <h2 :id="headingId" class="mb-3 text-title font-bold lowercase">{{ props.snooze ? 'snooze until' : 'remind me' }}</h2>
 
-          <!-- Month nav -->
-          <div class="mb-3 flex items-center justify-between">
-            <button
-              type="button"
-              class="cursor-pointer p-1 hover:text-white"
-              :class="canGoPrev ? 'text-ink-subtle' : 'pointer-events-none text-ink/10'"
-              @click="prevMonth"
-            >
-              <Icon name="uil:angle-left" />
+        <!-- Presets -->
+        <ul class="-mx-1 flex flex-col">
+          <li v-for="p in presets" :key="p.key">
+            <button type="button" :class="chip" @click="commit(p.date)">
+              <span>{{ p.label }}</span>
+              <span class="text-meta text-ink-subtle tabular-nums">{{ presetHint(p.date) }}</span>
             </button>
-            <span class="text-sm text-ink-muted">{{ months[viewMonth] }} {{ viewYear }}</span>
-            <button type="button" class="cursor-pointer p-1 text-ink-subtle hover:text-white" @click="nextMonth">
-              <Icon name="uil:angle-right" />
+          </li>
+          <li>
+            <button type="button" :class="chip" :aria-expanded="showCalendar" @click="showCalendar = !showCalendar">
+              <span>pick date &amp; time</span>
+              <Icon name="uil:calendar-alt" class="size-4 text-ink-subtle" aria-hidden="true" />
             </button>
+          </li>
+        </ul>
+
+        <!-- Calendar + time -->
+        <div v-if="showCalendar" class="mt-3 border-t border-line pt-3">
+          <div class="mb-2 flex items-center justify-between">
+            <AppButton variant="ghost" size="sm" icon aria-label="previous month" :disabled="!canGoPrev" @click="prevMonth">
+              <Icon name="uil:angle-left" class="size-4" aria-hidden="true" />
+            </AppButton>
+            <span class="text-body text-ink-muted" aria-live="polite">{{ months[viewMonth] }} {{ viewYear }}</span>
+            <AppButton variant="ghost" size="sm" icon aria-label="next month" @click="nextMonth">
+              <Icon name="uil:angle-right" class="size-4" aria-hidden="true" />
+            </AppButton>
           </div>
-
-          <!-- Day headers -->
-          <div class="mb-1 grid grid-cols-7 text-center text-xs text-ink-subtle">
+          <div class="mb-1 grid grid-cols-7 text-center text-meta text-ink-subtle" aria-hidden="true">
             <span v-for="d in days" :key="d">{{ d }}</span>
           </div>
-
-          <!-- Days grid -->
-          <div class="grid min-h-52.5 grid-cols-7 gap-1 text-center text-sm">
-            <span v-for="_ in firstDayOfWeek" :key="'e' + _" />
+          <div class="grid grid-cols-7 gap-0.5 text-center text-body">
+            <span v-for="n in firstDayOfWeek" :key="'e' + n" />
             <button
               v-for="day in daysInMonth"
               :key="day"
               type="button"
-              class="cursor-pointer rounded py-1.5 transition-colors"
-              :class="[
+              class="h-9 cursor-pointer rounded-md tabular-nums transition-colors duration-fast focus-ring-inset disabled:cursor-not-allowed"
+              :class="
                 isSelected(day)
-                  ? 'bg-blue-500 text-white'
-                  : isToday(day)
-                    ? 'text-blue-400'
-                    : isPast(day)
-                      ? 'cursor-not-allowed text-ink/15'
-                      : 'text-ink-subtle hover:bg-gray-600',
-              ]"
+                  ? 'bg-accent font-bold text-[#fff]'
+                  : isPast(day)
+                    ? 'text-ink-faint'
+                    : isToday(day)
+                      ? 'font-bold text-accent-ink hover:bg-ink/10'
+                      : 'text-ink-muted hover:bg-ink/10'
+              "
               :disabled="isPast(day)"
-              @click="selectDay(day)"
+              :aria-label="dayLabel(day)"
+              :aria-pressed="isSelected(day)"
+              :aria-current="isToday(day) ? 'date' : undefined"
+              @click="selectedDate = keyOf(day)"
             >
               {{ day }}
             </button>
           </div>
 
-          <!-- Time picker -->
-          <div class="mt-4 flex items-center justify-center gap-1">
-            <div class="relative">
-              <input
-                v-model="hourDisplay"
-                type="text"
-                inputmode="numeric"
-                maxlength="2"
-                class="w-12 rounded bg-gray-600 px-2 py-1.5 text-center text-sm text-white focus-ring-inset"
-                @focus="onHourFocus"
-                @blur="onHourBlur"
-                @input="onHourInput"
+          <div class="mt-3 flex items-center justify-center gap-1.5">
+            <input
+              v-model="hourText"
+              type="text"
+              inputmode="numeric"
+              maxlength="2"
+              aria-label="hour"
+              :class="field"
+              @focus="($event.target as HTMLInputElement).select()"
+              @blur="onHourBlur"
+              @keydown.enter.prevent="confirm"
+            >
+            <span class="text-ink-subtle" aria-hidden="true">:</span>
+            <input
+              v-model="minuteText"
+              type="text"
+              inputmode="numeric"
+              maxlength="2"
+              aria-label="minute"
+              :class="field"
+              @focus="($event.target as HTMLInputElement).select()"
+              @blur="onMinuteBlur"
+              @keydown.enter.prevent="confirm"
+            >
+            <div v-if="hour12" class="ml-1 flex overflow-hidden rounded-md border border-line" role="group" aria-label="am or pm">
+              <button
+                v-for="pm in [false, true]"
+                :key="String(pm)"
+                type="button"
+                class="h-10 cursor-pointer px-2.5 text-body lowercase transition-colors duration-fast focus-ring-inset sm:h-9"
+                :class="isPm === pm ? 'bg-ink/15 text-ink' : 'text-ink-subtle hover:bg-ink/10'"
+                :aria-pressed="isPm === pm"
+                @click="setPm(pm)"
               >
-              <div v-if="showHourList" class="absolute left-0 z-10 mt-1 max-h-32 w-12 overflow-y-auto rounded bg-gray-600 py-1 shadow-lg">
-                <button
-                  v-for="h in 12"
-                  :key="h"
-                  type="button"
-                  class="w-full px-2 py-1 text-center text-sm text-ink-subtle hover:bg-gray-500 hover:text-white"
-                  :class="displayHour === h && 'bg-gray-500 text-white'"
-                  @mousedown.prevent="selectHour(h)"
-                >
-                  {{ String(h).padStart(2, '0') }}
-                </button>
-              </div>
-            </div>
-            <span class="text-ink-subtle">:</span>
-            <div class="relative">
-              <input
-                v-model="minuteDisplay"
-                type="text"
-                inputmode="numeric"
-                maxlength="2"
-                class="w-12 rounded bg-gray-600 px-2 py-1.5 text-center text-sm text-white focus-ring-inset"
-                @focus="onMinuteFocus"
-                @blur="onMinuteBlur"
-                @input="onMinuteInput"
-              >
-              <div v-if="showMinuteList" class="absolute left-0 z-10 mt-1 max-h-32 w-12 overflow-y-auto rounded bg-gray-600 py-1 shadow-lg">
-                <button
-                  v-for="m in [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]"
-                  :key="m"
-                  type="button"
-                  class="w-full px-2 py-1 text-center text-sm text-ink-subtle hover:bg-gray-500 hover:text-white"
-                  :class="selectedMinute === m && 'bg-gray-500 text-white'"
-                  @mousedown.prevent="selectMinute(m)"
-                >
-                  {{ String(m).padStart(2, '0') }}
-                </button>
-              </div>
-            </div>
-            <select v-model="ampm" class="cursor-pointer rounded bg-gray-600 px-2 py-1.5 text-sm text-white focus-ring-inset">
-              <option value="AM">AM</option>
-              <option value="PM">PM</option>
-            </select>
-          </div>
-
-          <!-- Recurrence -->
-          <div v-if="!props.snooze" class="mt-3 flex justify-center">
-            <div class="flex w-full max-w-46 items-center justify-between">
-              <span class="ml-1 text-xs text-ink-subtle">repeat</span>
-              <div class="relative mr-1">
-                <button
-                  type="button"
-                  class="min-w-24 cursor-pointer rounded bg-gray-600 px-2 py-1.5 text-left text-sm text-white focus-ring-inset"
-                  @click="showRecurrenceList = !showRecurrenceList"
-                >
-                  {{ recurrence === 'none' ? 'off' : recurrence }}
-                </button>
-                <div v-if="showRecurrenceList" class="absolute right-0 z-10 mt-1 w-24 rounded bg-gray-600 py-1 shadow-lg">
-                  <button
-                    v-for="opt in ['none', 'daily', 'weekly', 'monthly'] as const"
-                    :key="opt"
-                    type="button"
-                    class="w-full px-2 py-1 text-left text-sm text-ink-subtle hover:bg-gray-500 hover:text-white"
-                    :class="recurrence === opt && 'bg-gray-500 text-white'"
-                    @mousedown.prevent="recurrence = opt; showRecurrenceList = false"
-                  >
-                    {{ opt === 'none' ? 'off' : opt }}
-                  </button>
-                </div>
-              </div>
+                {{ pm ? 'pm' : 'am' }}
+              </button>
             </div>
           </div>
+          <AppButton variant="primary" size="sm" block class="mt-3" :disabled="!canConfirm" @click="confirm">
+            {{ props.snooze ? 'snooze' : 'set reminder' }}
+          </AppButton>
+        </div>
 
-          <!-- Actions -->
-          <div class="mt-4 flex justify-between">
+        <!-- Repeat -->
+        <div v-if="!props.snooze" class="mt-3 border-t border-line pt-3">
+          <p :id="`${uid}-repeat`" class="mb-1.5 text-meta text-ink-subtle lowercase">repeat</p>
+          <div class="grid grid-cols-4 gap-1" role="group" :aria-labelledby="`${uid}-repeat`">
             <button
-              v-if="hasReminder && !props.snooze"
+              v-for="opt in repeatOptions"
+              :key="opt.key"
               type="button"
-              class="cursor-pointer text-xs text-red-400 hover:text-red-300"
-              @click="clear"
+              class="h-10 cursor-pointer rounded-md text-meta lowercase transition-colors duration-fast focus-ring sm:h-8"
+              :class="recurrence === opt.key ? 'bg-ink/15 text-ink' : 'text-ink-subtle hover:bg-ink/10'"
+              :aria-pressed="recurrence === opt.key"
+              @click="recurrence = opt.key"
             >
-              clear
-            </button>
-            <button
-              v-else-if="props.snooze"
-              type="button"
-              class="cursor-pointer text-xs text-ink-subtle hover:text-white"
-              @click="open = false"
-            >
-              cancel
-            </button>
-            <span v-else />
-            <button
-              type="button"
-              class="cursor-pointer rounded bg-gray-600 px-4 py-1.5 text-xs text-white hover:bg-gray-500"
-              :class="!canConfirm && 'pointer-events-none opacity-30'"
-              @click="confirm"
-            >
-              {{ props.snooze ? 'snooze' : 'set' }}
+              {{ opt.label }}
             </button>
           </div>
         </div>
+
+        <div class="mt-3 flex items-center justify-between">
+          <button
+            v-if="model && !props.snooze"
+            type="button"
+            class="-ml-2 inline-flex h-8 cursor-pointer items-center rounded-md px-2 text-meta text-danger-ink lowercase transition-colors duration-fast hover:bg-danger/15 focus-ring"
+            @click="clear"
+          >
+            remove reminder
+          </button>
+          <span v-else />
+          <AppButton variant="ghost" size="sm" class="-mr-2" @click="open = false">{{ model && !props.snooze ? 'done' : 'cancel' }}</AppButton>
+        </div>
       </div>
-    </Teleport>
+    </ModalOverlay>
   </div>
 </template>
