@@ -301,11 +301,10 @@ const { toasts, undo: undoToast } = useUndoToast()
 const headerRef = ref<HTMLElement>()
 const { pulling, pullDistance, refreshing: pullRefreshing, threshold } = usePullToRefresh(headerRef, () => todoStore.refreshTodos())
 
-const { $snoozePrompt, $snoozeOptions, $snoozeIndex, $cycleSnooze, $handleDone } = useNuxtApp() as unknown as {
+const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp() as unknown as {
   $snoozePrompt: import('vue').Ref<{ uuid: string; title: string } | null>
-  $snoozeOptions: { label: string; ms: number | null }[]
-  $snoozeIndex: import('vue').Ref<number>
-  $cycleSnooze: (uuid: string) => void
+  $snoozeOptions: { key: import('~/utils/reminders').SnoozeOption; label: string }[]
+  $handleSnooze: (uuid: string, option: import('~/utils/reminders').SnoozeOption) => Promise<void>
   $handleDone: (uuid: string) => Promise<void>
 }
 </script>
@@ -472,13 +471,19 @@ const { $snoozePrompt, $snoozeOptions, $snoozeIndex, $cycleSnooze, $handleDone }
         class="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-lg bg-gray-900 px-4 py-2.5 text-xs whitespace-nowrap text-white shadow-lg sm:text-sm"
       >
         <button
-          class="max-w-48 cursor-pointer truncate text-white/70 lowercase hover:text-white"
+          class="max-w-28 cursor-pointer truncate text-white/70 lowercase hover:text-white sm:max-w-48"
           @click="navigateTo({ path: '/', query: { folder: 'reminders', open: $snoozePrompt!.uuid } }); snoozeHidden = true"
         >
           {{ $snoozePrompt.title }} · due now
         </button>
-        <button class="cursor-pointer text-white/50 lowercase hover:text-white" @click="$cycleSnooze($snoozePrompt!.uuid)">
-          snooze {{ $snoozeOptions[$snoozeIndex]!.label }}
+        <span class="text-white/30 lowercase">snooze</span>
+        <button
+          v-for="opt in $snoozeOptions"
+          :key="opt.key"
+          class="cursor-pointer text-white/50 lowercase hover:text-white"
+          @click="$handleSnooze($snoozePrompt!.uuid, opt.key)"
+        >
+          {{ opt.label }}
         </button>
         <button class="cursor-pointer text-blue-400 lowercase hover:text-blue-300" @click="$handleDone($snoozePrompt!.uuid)">done</button>
       </div>

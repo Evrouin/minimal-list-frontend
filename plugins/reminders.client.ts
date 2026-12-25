@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { watch } from 'vue'
-import { getFireTime, isSchedulable, needsAdvance } from '~/utils/reminders'
+import { getFireTime, isSchedulable, needsAdvance, SNOOZE_OPTIONS, snoozeUntil, type SnoozeOption } from '~/utils/reminders'
 
 type SnoozePrompt = { uuid: string; title: string; reminderAt: string | null; snoozedUntil: string | null }
 
@@ -32,36 +32,18 @@ export default defineNuxtPlugin(() => {
     snoozedUntil: todo.snoozed_until ?? null,
   })
 
-  const snoozeOptions = [
-    { label: '15 min', ms: 15 * 60 * 1000 },
-    { label: '1 hour', ms: 60 * 60 * 1000 },
-    { label: 'tomorrow', ms: null },
-  ]
-
-  const snoozeIndex = ref(0)
-
-  const handleSnooze = async (uuid: string, ms: number | null) => {
+  /** Snoozes with exactly the option the user clicked. */
+  const handleSnooze = async (uuid: string, option: SnoozeOption) => {
     const todo = todoStore.todos.find((t) => t.uuid === uuid)
-    if (!todo?.reminder_at) return
-    const base = new Date(todo.reminder_at)
-    const snoozedUntil = ms === null ? new Date(base.getTime() + 86400000).toISOString() : new Date(Date.now() + ms).toISOString()
+    const snoozedUntil = snoozeUntil(option, Date.now(), todo?.reminder_at)
     // Updating the store lets the poll re-fire after the snooze and clears the overdue state.
     await todoStore.snoozeTodo(uuid, snoozedUntil)
     snoozePrompt.value = null
-    snoozeIndex.value = 0
-  }
-
-  const cycleSnooze = (uuid: string) => {
-    const next = (snoozeIndex.value + 1) % snoozeOptions.length
-    snoozeIndex.value = next
-    const opt = snoozeOptions[next]!
-    handleSnooze(uuid, opt.ms ?? null)
   }
 
   const handleDone = async (uuid: string) => {
     await todoStore.completeTodo({ uuid })
     snoozePrompt.value = null
-    snoozeIndex.value = 0
   }
 
   /** Moves a recurring reminder to its next occurrence while keeping the prompt for the one that just fired. */
@@ -113,9 +95,7 @@ export default defineNuxtPlugin(() => {
 
   const nuxtApp = useNuxtApp()
   nuxtApp.provide('snoozePrompt', snoozePrompt)
-  nuxtApp.provide('snoozeOptions', snoozeOptions)
-  nuxtApp.provide('snoozeIndex', snoozeIndex)
+  nuxtApp.provide('snoozeOptions', SNOOZE_OPTIONS)
   nuxtApp.provide('handleSnooze', handleSnooze)
-  nuxtApp.provide('cycleSnooze', cycleSnooze)
   nuxtApp.provide('handleDone', handleDone)
 })
