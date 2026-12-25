@@ -105,7 +105,7 @@ const seek = (e: MouseEvent | TouchEvent) => {
     <audio
       ref="audio"
       :src="audioSrc"
-      preload="metadata"
+      preload="none"
       @timeupdate="onTimeUpdate"
       @loadedmetadata="onLoaded"
       @play="playing = true; emit('audio-interact', true)"
@@ -140,7 +140,8 @@ const seek = (e: MouseEvent | TouchEvent) => {
         <div class="absolute top-0 left-0 h-full rounded-full bg-accent" :style="{ width: `${progress}%` }" />
       </div>
     </div>
-    <span class="shrink-0 text-xs text-ink-subtle">{{ formatTime(currentTime) }} / {{ formatTime(totalDuration) }}</span>
+    <!-- preload="none" (FE-20): the length is known once playback starts loading the file. -->
+    <span class="shrink-0 text-xs text-ink-subtle">{{ formatTime(currentTime) }}<template v-if="totalDuration"> / {{ formatTime(totalDuration) }}</template></span>
     <button
       v-if="props.removable"
       type="button"
