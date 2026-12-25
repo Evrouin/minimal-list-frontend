@@ -57,7 +57,7 @@ export const useTodoStore = defineStore('todo', () => {
 
   let inflight: { key: string; seq: number; promise: Promise<void> } | null = null
 
-  /** Same notes in the same order with the same versions: a revalidation found nothing new. */
+  /** Same notes in the same order with the same versions: the pages after page 1 are still valid. */
   const samePage = (page: Todo[], list: Todo[]) =>
     list.length >= page.length && page.every((t, i) => list[i]?.uuid === t.uuid && list[i]?.updated_at === t.updated_at)
 
@@ -102,8 +102,10 @@ export const useTodoStore = defineStore('todo', () => {
         const response = await api.fetchTodos(params, undefined, signal)
         if (seq !== listSeq) return
         const page = response.data.map((t: Todo) => ({ ...t, editing: false }))
-        // Page 1 unchanged: keep the further pages already loaded and their cursor.
-        if (!(samePage(page, todos.value) && todos.value.length > page.length)) {
+        // Same notes on page 1: take the fresh copies but keep the further pages already loaded.
+        if (samePage(page, todos.value) && todos.value.length > page.length) {
+          todos.value = [...page, ...todos.value.slice(page.length)]
+        } else {
           todos.value = page
           nextCursor.value = cursorOf(response.next)
         }
@@ -837,14 +839,12 @@ export const useTodoStore = defineStore('todo', () => {
 
   /**
    * After a write: keep every cached view correct in place (frontend-requests.md §3) instead of
-   * dropping them, drop cached searches, and schedule a folder-count revalidation.
-   * `note: null` means the note is gone (permanent delete).
+   * dropping them, and drop cached searches. `note: null` means the note is gone (permanent delete).
    */
   const afterWrite = (changes: NoteChange[]) => {
     searchCache.clear()
     commitView()
     for (const c of changes) viewCache.propagate(c.uuid, c.note, { skip: screenKey(), created: c.created })
-    useFolderStore().revalidateSoon?.()
   }
 
   /** Rollback of an optimistic change whose exact inverse is unknown: refetch other views on next visit. */
@@ -868,9 +868,14 @@ export const useTodoStore = defineStore('todo', () => {
       if (folder) folder.note_count = Math.max(0, (folder.note_count ?? 0) + delta)
     }
   }
+  const bucketOf = (note: Todo | null | undefined) =>
+    !note ? null : note.deleted ? 'trash' : note.is_archived ? 'archive' : `folder:${note.folder}`
+  /** Moves a note between count buckets; a real move also schedules one folder revalidation per burst. */
   const moveCounts = (from: Todo | null | undefined, to: Todo | null | undefined) => {
+    if (bucketOf(from) === bucketOf(to)) return
     shiftCount(from, -1)
     shiftCount(to, 1)
+    useFolderStore().revalidateSoon?.()
   }
 
   /** Empty trash succeeded: drop deleted notes locally. */

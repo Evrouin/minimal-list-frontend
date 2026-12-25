@@ -362,6 +362,30 @@ describe('todo list loading', () => {
       expect(store.hasMore).toBe(false)
     })
 
+    it('a revalidation with the same page-1 notes still takes their fresh content', async () => {
+      vi.useFakeTimers()
+      const store = useTodoStore()
+      setFolder('c1')
+      mockApi.fetchTodos.mockResolvedValueOnce(page([makeTodo('a', { folder: 'c1' })], 'http://api.test/api/notes/?cursor=2'))
+      await store.loadTodos()
+      mockApi.fetchTodos.mockResolvedValueOnce(page([makeTodo('b', { folder: 'c1' })], null))
+      await store.loadMore()
+      vi.advanceTimersByTime(31_000)
+      mockApi.fetchTodos.mockResolvedValueOnce(page([makeTodo('a', { folder: 'c1', title: 'edited elsewhere' })], 'http://api.test/api/notes/?cursor=2'))
+      await store.revalidate()
+      expect(store.todos.map((t) => t.title)).toEqual(['edited elsewhere', 'b'])
+    })
+
+    it('an edit does not schedule a folder revalidation; a move between buckets does', async () => {
+      const store = useTodoStore()
+      store.todos = [makeTodo('a')]
+      mockApi.updateTodo.mockResolvedValue({ data: makeTodo('a', { title: 'x' }) })
+      await store.updateTodo({ ...store.todos[0]!, title: 'x' })
+      expect(folderStoreMock.revalidateSoon).not.toHaveBeenCalled()
+      store.deleteTodo('a', false)
+      expect(folderStoreMock.revalidateSoon).toHaveBeenCalledTimes(1)
+    })
+
     describe('targeted invalidation', () => {
       it('create prepends to the cached folder list and bumps its count, without refetching', async () => {
         answerByFolder()
