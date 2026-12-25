@@ -342,7 +342,7 @@ const confirmDelete = () => {
   const snapshot = todoStore.deleteTodo(todo.uuid, isPermanent)
   todoToDelete.value = null
   showToast(
-    isPermanent ? 'note permanently deleted' : 'note deleted',
+    isPermanent ? 'deleted forever' : 'moved to trash',
     () => todoStore.deleteTodoCommit(todo.uuid),
     () => todoStore.deleteTodoRollback(snapshot),
   )
@@ -495,6 +495,7 @@ const onEditorToggleCompletion = (todo: Todo) => {
 
 const uid = useId()
 const viewTitleId = `${uid}-view-title`
+const moveTitleId = `${uid}-move-title`
 const viewMeta = computed(() => {
   const t = viewTodo.value
   if (!t) return ''
@@ -811,54 +812,53 @@ defineExpose({
   </ModalOverlay>
 
   <!-- Move to folder picker -->
-  <ModalOverlay :show="moveIds.length > 0" raised @click.self="cancelMove" @keydown.esc="cancelMove">
-    <div ref="moveDialogRef" class="mx-4 w-full max-w-xs rounded-lg bg-gray-700 p-5 shadow-md" role="dialog" aria-label="Move to folder">
-      <h3 class="mb-3 text-sm font-bold text-white lowercase">
+  <ModalOverlay :show="moveIds.length > 0" raised :labelledby="moveTitleId" @close="cancelMove" @click.self="cancelMove">
+    <div ref="moveDialogRef" class="mx-4 w-full max-w-xs rounded-lg bg-surface p-5 text-ink shadow-xl">
+      <h2 :id="moveTitleId" class="mb-3 text-title font-bold lowercase">
         {{ moveIds.length > 1 ? `move ${moveIds.length} notes to` : 'move to' }}
-      </h3>
-      <div v-if="moveFolderOptions.length" class="max-h-64 space-y-0.5 overflow-y-auto">
-        <button
-          v-for="folder in moveFolderOptions"
-          :key="folder.uuid"
-          class="block w-full cursor-pointer truncate rounded-lg px-3 py-2 text-left text-xs text-ink-muted lowercase hover:bg-white/5 hover:text-white focus-visible:bg-white/5 focus-ring-inset"
-          :title="folder.name"
-          @click="confirmMove(folder)"
-        >
-          {{ folder.name }}
-        </button>
-      </div>
-      <p v-else class="text-xs text-ink-subtle lowercase">no other folders</p>
+      </h2>
+      <ul v-if="moveFolderOptions.length" class="-mx-2 max-h-64 overflow-y-auto">
+        <li v-for="folder in moveFolderOptions" :key="folder.uuid">
+          <button
+            type="button"
+            class="flex h-10 w-full cursor-pointer items-center gap-2 rounded-md px-3 text-left text-body text-ink-muted transition-colors duration-fast hover:bg-ink/10 hover:text-ink focus-ring-inset"
+            :title="folder.name"
+            @click="confirmMove(folder)"
+          >
+            <Icon name="uil:folder" class="size-4 shrink-0 text-ink-subtle" aria-hidden="true" />
+            <span class="truncate">{{ folder.name }}</span>
+          </button>
+        </li>
+      </ul>
+      <p v-else class="text-body text-ink-subtle lowercase">no other folders yet. create one from the menu.</p>
       <div class="mt-3 flex justify-end">
-        <button class="cursor-pointer rounded-lg px-3 py-1.5 text-xs text-ink-subtle lowercase hover:text-white" @click="cancelMove">cancel</button>
+        <AppButton variant="ghost" size="sm" class="-mr-2" @click="cancelMove">cancel</AppButton>
       </div>
     </div>
   </ModalOverlay>
 
   <ConfirmDialog
     v-model="showDeleteDialog"
-    :title="todoToDelete?.deleted ? 'permanent delete' : 'delete note'"
-    :message="todoToDelete?.deleted ? 'this cannot be undone. delete forever?' : 'move this note to deleted?'"
-    :confirm-text="todoToDelete?.deleted ? 'delete forever' : 'delete'"
+    :title="todoToDelete?.deleted ? 'delete forever?' : 'move to trash?'"
+    :message="todoToDelete?.deleted ? 'this note will be deleted for good. this can\'t be undone.' : 'you can restore it from the trash.'"
+    :confirm-text="todoToDelete?.deleted ? 'delete forever' : 'move to trash'"
     @confirm="confirmDelete"
   />
 
   <ConfirmDialog
     v-model="showBulkDeleteDialog"
-    :title="allSelectedDeleted ? 'permanent delete' : 'delete notes'"
-    :message="
-      allSelectedDeleted
-        ? `permanently delete ${bulkDeleteIds.length} notes? this cannot be undone.`
-        : `move ${bulkDeleteIds.length} notes to deleted?`
-    "
-    :confirm-text="allSelectedDeleted ? 'delete forever' : 'delete'"
+    :title="allSelectedDeleted ? `delete ${bulkDeleteIds.length === 1 ? '1 note' : `${bulkDeleteIds.length} notes`} forever?` : `move ${bulkDeleteIds.length === 1 ? '1 note' : `${bulkDeleteIds.length} notes`} to trash?`"
+    :message="allSelectedDeleted ? 'this can\'t be undone.' : 'you can restore them from the trash.'"
+    :confirm-text="allSelectedDeleted ? 'delete forever' : 'move to trash'"
     @confirm="confirmBulkDelete"
   />
 
   <ConfirmDialog
     v-model="showEmptyTrashDialog"
-    title="empty trash"
-    message="permanently delete all notes in trash? this cannot be undone."
+    title="empty trash?"
+    message="every note in the trash will be deleted forever. this can't be undone."
     confirm-text="empty trash"
+    loading-text="emptying trash…"
     :loading="emptyingTrash"
     @confirm="confirmEmptyTrash"
   />

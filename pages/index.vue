@@ -12,7 +12,7 @@ const folderStore = useFolderStore()
 const route = useRoute()
 const { online } = useOnline()
 const { searchQuery, searchOpen, includeArchived, onInput, open: openSearchMode, exitSearch, toggleIncludeArchived } = useSearch()
-const searchInputRef = ref<HTMLInputElement>()
+const searchInputRef = ref<{ focus: () => void } | null>(null)
 const pageTitle = computed(() => folderStore.activeFolder?.name ?? 'notes')
 
 const openSearch = () => {
@@ -101,12 +101,12 @@ const { pulling, pullDistance, refreshing: pullRefreshing, threshold } = usePull
   <div v-else class="flex min-h-screen w-full flex-col items-center bg-gray-800 pt-10">
     <Transition name="slide">
       <div v-if="!online" class="fixed top-0 z-banner w-full bg-gray-900 py-2 text-center text-xs text-ink-subtle lowercase">
-        you're offline — changes won't sync
+        you're offline. changes won't sync
       </div>
     </Transition>
     <Transition name="slide">
       <div v-if="pulling || pullRefreshing" class="fixed top-0 z-banner w-full bg-gray-900 py-2 text-center text-xs text-ink-subtle lowercase">
-        <span v-if="pullRefreshing">refreshing...</span>
+        <span v-if="pullRefreshing">refreshing…</span>
         <span v-else-if="pullDistance >= threshold">release to refresh</span>
         <span v-else>pull to refresh</span>
       </div>
@@ -117,61 +117,56 @@ const { pulling, pullDistance, refreshing: pullRefreshing, threshold } = usePull
     >
       <PageHeader :title="searchOpen ? '' : pageTitle">
         <template #prepend>
-          <button
+          <AppButton
             v-if="!searchOpen"
-            class="cursor-pointer text-ink-subtle hover:text-white mt-2.5 ml-2.5 flex focus-ring rounded-sm focus-visible:text-white"
-            aria-label="Open menu"
+            variant="ghost"
+            icon
+            class="mt-1 ml-1"
+            aria-label="open menu"
             aria-controls="app-sidebar"
             :aria-expanded="ui.sidebarOpen"
             @click="ui.openSidebar()"
           >
-            <Icon name="uil:bars" class="text-xl" />
-          </button>
-          <div v-else class="ml-2.5 mt-1.5 flex flex-1 items-center gap-2">
-            <Icon name="uil:search" class="text-lg text-ink-faint" />
-            <input
+            <Icon name="uil:bars" class="size-5" aria-hidden="true" />
+          </AppButton>
+          <search v-else class="ml-1 flex flex-1 items-center gap-1 sm:gap-2">
+            <Icon name="uil:search" class="ml-2 size-5 shrink-0 text-ink-subtle" aria-hidden="true" />
+            <AppInput
               ref="searchInputRef"
-              :value="searchQuery"
+              variant="underline"
               type="text"
-              class="focus-underline w-full border-b border-transparent bg-transparent text-sm text-white placeholder:text-ink-faint"
-              placeholder="search notes..."
-              aria-label="Search notes in all folders"
-              @input="onInput(($event.target as HTMLInputElement).value)"
+              class="min-w-0 flex-1 sm:w-72 sm:flex-none md:w-96"
+              :model-value="searchQuery"
+              placeholder="search notes…"
+              aria-label="search all notes"
+              autocomplete="off"
+              enterkeyhint="search"
+              @update:model-value="onInput"
               @keydown.escape="exitSearch"
-            >
-            <button
-              type="button"
-              class="shrink-0 cursor-pointer text-xs whitespace-nowrap lowercase transition-colors"
-              :class="includeArchived ? 'text-ink-muted hover:text-white' : 'text-ink-subtle hover:text-ink-muted'"
+            />
+            <AppButton
+              variant="ghost"
+              size="sm"
+              :class="includeArchived && 'bg-ink/10 text-ink'"
               :aria-pressed="includeArchived"
-              title="Include archived notes"
               @click="toggleIncludeArchived(); searchInputRef?.focus()"
             >
-              + archived
-            </button>
-            <button class="cursor-pointer text-ink-subtle hover:text-white" aria-label="Close search" @click="exitSearch">
-              <Icon name="uil:times" class="text-lg" />
-            </button>
-          </div>
+              <Icon :name="includeArchived ? 'uil:check-square' : 'uil:square-shape'" class="size-4" aria-hidden="true" />
+              <span class="hidden sm:inline">include archived</span>
+              <span class="sm:hidden">archived</span>
+            </AppButton>
+            <AppButton variant="ghost" icon aria-label="close search" title="close search" @click="exitSearch">
+              <Icon name="uil:times" class="size-5" aria-hidden="true" />
+            </AppButton>
+          </search>
         </template>
-        <div class="flex shrink-0 items-center">
-          <button
-            v-if="!searchOpen"
-            class="cursor-pointer p-2 text-ink-subtle hover:text-white"
-            title="search"
-            aria-label="search"
-            @click="openSearch"
-          >
-            <Icon name="uil:search" class="text-xl" />
-          </button>
-          <button
-            class="hidden cursor-pointer p-2 text-ink-subtle hover:text-white sm:block"
-            title="new note"
-            aria-label="new note"
-            @click="openCreate"
-          >
-            <Icon name="uil:plus" class="text-xl" />
-          </button>
+        <div class="flex shrink-0 items-center gap-1">
+          <AppButton v-if="!searchOpen" variant="ghost" icon aria-label="search" title="search" @click="openSearch">
+            <Icon name="uil:search" class="size-5" aria-hidden="true" />
+          </AppButton>
+          <AppButton variant="ghost" icon class="max-sm:hidden" aria-label="new note" title="new note" @click="openCreate">
+            <Icon name="uil:plus" class="size-5" aria-hidden="true" />
+          </AppButton>
         </div>
       </PageHeader>
     </div>
@@ -186,40 +181,24 @@ const { pulling, pullDistance, refreshing: pullRefreshing, threshold } = usePull
       v-if="!searchOpen"
       class="fixed right-6 bottom-[calc(1.5rem+var(--toast-offset,0px))] z-fab flex flex-col gap-3 transition-[bottom] duration-base ease-standard sm:hidden"
     >
-      <button
-        class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gray-900 text-ink-subtle shadow-lg transition-colors hover:bg-gray-800 hover:text-white"
-        aria-label="new note"
-        @click="openCreate"
-      >
-        <Icon name="uil:plus" class="h-5 w-5" />
+      <button class="flex size-11 cursor-pointer items-center justify-center rounded-full bg-surface-raised text-ink-muted shadow-lg ring-1 ring-line transition-colors hover:text-ink focus-ring" aria-label="new note" @click="openCreate">
+        <Icon name="uil:plus" class="size-5" aria-hidden="true" />
       </button>
       <Transition name="fade">
-        <button
-          v-if="showScrollTop"
-          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gray-900 text-ink-subtle shadow-lg transition-colors hover:bg-gray-800 hover:text-white"
-          @click="scrollToTop"
-        >
-          <Icon name="uil:arrow-up" class="h-5 w-5" />
+        <button v-if="showScrollTop" class="flex size-11 cursor-pointer items-center justify-center rounded-full bg-surface-raised text-ink-muted shadow-lg ring-1 ring-line transition-colors hover:text-ink focus-ring" aria-label="back to top" @click="scrollToTop">
+          <Icon name="uil:arrow-up" class="size-5" aria-hidden="true" />
         </button>
       </Transition>
     </div>
 
     <!-- Scroll to top (desktop) -->
     <Transition name="fade">
-      <div v-if="showScrollTop" class="fixed right-6 bottom-6 z-fab hidden flex-col gap-3 sm:flex">
-        <button
-          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gray-700 text-ink-subtle shadow-lg transition-colors hover:bg-gray-600 hover:text-white"
-          title="new note"
-          aria-label="new note"
-          @click="openCreate"
-        >
-          <Icon name="uil:plus" class="h-5 w-5" />
+      <div v-if="showScrollTop" class="fixed right-6 bottom-[calc(1.5rem+var(--toast-offset,0px))] z-fab hidden flex-col gap-3 sm:flex">
+        <button class="flex size-10 cursor-pointer items-center justify-center rounded-full bg-surface text-ink-muted shadow-lg ring-1 ring-line transition-colors hover:text-ink focus-ring" title="new note" aria-label="new note" @click="openCreate">
+          <Icon name="uil:plus" class="size-5" aria-hidden="true" />
         </button>
-        <button
-          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gray-700 text-ink-subtle shadow-lg transition-colors hover:bg-gray-600 hover:text-white"
-          @click="scrollToTop"
-        >
-          <Icon name="uil:arrow-up" class="h-5 w-5" />
+        <button class="flex size-10 cursor-pointer items-center justify-center rounded-full bg-surface text-ink-muted shadow-lg ring-1 ring-line transition-colors hover:text-ink focus-ring" title="back to top" aria-label="back to top" @click="scrollToTop">
+          <Icon name="uil:arrow-up" class="size-5" aria-hidden="true" />
         </button>
       </div>
     </Transition>
