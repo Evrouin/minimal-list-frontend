@@ -114,31 +114,6 @@ const bySection = (a: Todo, b: Todo) =>
   (sortTasks.value ? Number(a.completed) - Number(b.completed) : 0) || (b.order_id ?? 0) - (a.order_id ?? 0)
 const visiblePinned = computed(() => visibleTodos.value.filter((t) => t.pinned).sort(bySection))
 const visibleUnpinned = computed(() => visibleTodos.value.filter((t) => !t.pinned).sort(bySection))
-const reminderSections = computed(() => {
-  if (!isRemindersFolder.value) return []
-  const now = new Date()
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const startOfTomorrow = new Date(startOfToday.getTime() + 86400000)
-  const startOfNextWeek = new Date(startOfToday.getTime() + 7 * 86400000)
-  const buckets: { label: string; todos: Todo[] }[] = [
-    { label: 'overdue', todos: [] },
-    { label: 'today', todos: [] },
-    { label: 'tomorrow', todos: [] },
-    { label: 'this week', todos: [] },
-    { label: 'later', todos: [] },
-  ]
-  const sorted = [...filteredTodos.value].sort((a, b) => new Date(a.reminder_at ?? 0).getTime() - new Date(b.reminder_at ?? 0).getTime())
-  for (const t of sorted) {
-    const r = new Date(t.reminder_at ?? 0).getTime()
-    const isSnoozed = !!t.snoozed_until && new Date(t.snoozed_until).getTime() > now.getTime()
-    if (r < now.getTime() && !t.completed && !isSnoozed) buckets[0]!.todos.push(t)
-    else if (r < startOfTomorrow.getTime()) buckets[1]!.todos.push(t)
-    else if (r < startOfTomorrow.getTime() + 86400000) buckets[2]!.todos.push(t)
-    else if (r < startOfNextWeek.getTime()) buckets[3]!.todos.push(t)
-    else buckets[4]!.todos.push(t)
-  }
-  return buckets.filter((b) => b.todos.length > 0)
-})
 type GridRef = { containerRef?: HTMLElement; initGrid?: () => void; refreshLayout?: () => void; ready?: boolean }
 const pinnedListRef = ref<GridRef | null>(null)
 const unpinnedListRef = ref<GridRef | null>(null)
@@ -317,6 +292,26 @@ const toggleCompletion = async (todo: Todo) => {
   endHover(todo.uuid)
   tap()
   await todoStore.toggleTodoCompletion(todo.uuid).catch(() => {})
+}
+
+const snoozeReminder = async (todo: Todo, at: string) => {
+  tap()
+  try {
+    await todoStore.snoozeTodo(todo.uuid, at)
+    notify(`snoozed until ${formatReminderTime(at)}`, 3000)
+  } catch {
+    notify('failed to snooze reminder', 3000, 'error')
+  }
+}
+
+const completeReminder = async (todo: Todo) => {
+  tap()
+  try {
+    await todoStore.completeTodo(todo)
+    notify('marked done', 3000)
+  } catch {
+    notify('failed to mark done', 3000, 'error')
+  }
 }
 
 const snoozeViewTodo = async (at: string) => {
@@ -608,17 +603,14 @@ defineExpose({
       </section>
     </template>
 
-    <!-- Reminders timeline -->
-    <template v-else-if="isRemindersFolder && !isSearching">
-      <section v-for="section in reminderSections" :key="section.label" class="mb-8">
-        <h2 class="mb-1 ml-[calc(var(--masonry-gap,20px)/2)] text-meta text-ink-subtle lowercase">{{ section.label }}</h2>
-        <MasonryGrid :key="section.label + '-' + gridKey" :items="section.todos" key-field="uuid" :drag-enabled="false">
-          <template #default="{ item: todo }">
-            <TodoCard v-bind="cardProps(todo, todo.pinned)" v-on="cardListeners(todo)" />
-          </template>
-        </MasonryGrid>
-      </section>
-    </template>
+    <!-- Reminders: time-ordered list -->
+    <ReminderList
+      v-else-if="isRemindersFolder && !isSearching"
+      :todos="filteredTodos"
+      @open="openEditor"
+      @snooze="snoozeReminder"
+      @done="completeReminder"
+    />
 
     <!-- Pinned section (normal + tasks) -->
     <template v-else>
