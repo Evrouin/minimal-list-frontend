@@ -440,4 +440,41 @@ describe('Todo Store', () => {
     // archived bypasses client filter — API pre-filters; all todos in store pass through
     expect(store.filteredTodos).toHaveLength(4)
   })
+
+  it('pin and completion toggles send only the changed fields (FE-13)', async () => {
+    const todo = makeTodo({ uuid: 'n1', title: 't', body: '<p>long body</p>', link_previews: [] })
+    const store = useTodoStore()
+    store.todos = [todo]
+    mockApi.updateTodo.mockResolvedValueOnce({ data: { ...todo, pinned: true } })
+    await store.togglePin('n1')
+    expect(mockApi.updateTodo).toHaveBeenLastCalledWith('n1', { pinned: true })
+    expect(store.todos[0]!.pinned).toBe(true)
+
+    mockApi.updateTodo.mockResolvedValueOnce({ data: { ...todo, pinned: true, completed: true } })
+    await store.toggleTodoCompletion('n1')
+    expect(mockApi.updateTodo).toHaveBeenLastCalledWith('n1', { completed: true, reminder_at: null, snoozed_until: null, recurrence_rule: 'none' })
+
+    mockApi.updateTodo.mockResolvedValueOnce({ data: { ...todo, pinned: true, completed: false } })
+    await store.toggleTodoCompletion('n1')
+    expect(mockApi.updateTodo).toHaveBeenLastCalledWith('n1', { completed: false })
+  })
+
+  it('rolls back a failed toggle', async () => {
+    const store = useTodoStore()
+    store.todos = [makeTodo({ uuid: 'n1' })]
+    mockApi.updateTodo.mockRejectedValueOnce(new Error('500'))
+    await expect(store.togglePin('n1')).rejects.toThrow()
+    expect(store.todos[0]!.pinned).toBe(false)
+  })
+
+  it('setLinkPreviews patches link_previews only (FE-12)', async () => {
+    const todo = makeTodo({ uuid: 'n1', body: '<p>https://a.test</p>' })
+    const store = useTodoStore()
+    store.todos = [todo]
+    const lp = [{ url: 'https://a.test', title: 'a', description: '', image: '', domain: 'a.test' }]
+    mockApi.updateTodo.mockResolvedValueOnce({ data: { ...todo, link_previews: lp } })
+    await store.setLinkPreviews('n1', lp)
+    expect(mockApi.updateTodo).toHaveBeenCalledWith('n1', { link_previews: lp })
+    expect(store.todos[0]!.link_previews).toEqual(lp)
+  })
 })

@@ -49,7 +49,7 @@ describe('useTodoEditing', () => {
 
   it('creates with the text exactly as typed and the given folder', async () => {
     const store = useTodoStore()
-    const add = vi.spyOn(store, 'addTodo').mockResolvedValue()
+    const add = vi.spyOn(store, 'addTodo').mockResolvedValue(makeTodo({ uuid: 'n1' }))
     const d = useTodoEditing({ folderUuid: () => 'f1' })
     d.start(null)
     d.title.value = '  Trip to Kyoto '
@@ -113,5 +113,30 @@ describe('useTodoEditing', () => {
     expect(d.error.value).toBe('failed to save note')
     expect(d.title.value).toBe('B')
     expect(d.isDirty.value).toBe(true)
+  })
+
+  it('saves without waiting for link previews, then patches only link_previews (FE-12)', async () => {
+    const store = useTodoStore()
+    const created = makeTodo({ uuid: 'n-new', body: '<p>https://a.test</p>' })
+    const add = vi.spyOn(store, 'addTodo').mockResolvedValue(created)
+    const setPreviews = vi.spyOn(store, 'setLinkPreviews').mockResolvedValue()
+    const lp = [{ url: 'https://a.test', title: 'a', description: '', image: '', domain: 'a.test' }]
+    let resolvePreview!: (v: unknown) => void
+    const linkPreviews = useLinkPreviews() as unknown as { fetchMissing: ReturnType<typeof vi.fn> }
+    vi.stubGlobal('useLinkPreviews', () => ({
+      ...linkPreviews,
+      previewsNow: () => [],
+      fetchMissing: vi.fn(() => new Promise((r) => (resolvePreview = r))),
+    }))
+    const d = useTodoEditing()
+    d.start(null)
+    d.body.value = '<p>https://a.test</p>'
+    expect(await d.save()).toBe(true)
+    expect(add).toHaveBeenCalledWith(expect.objectContaining({ link_previews: [] }))
+    expect(setPreviews).not.toHaveBeenCalled()
+
+    resolvePreview(lp)
+    await new Promise((r) => setTimeout(r, 0))
+    expect(setPreviews).toHaveBeenCalledWith('n-new', lp)
   })
 })

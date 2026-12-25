@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { Todo } from '../types'
+import type { LinkPreview } from '../types/todo'
 import { needsAdvance } from '../utils/reminders'
 import { allTasksChecked } from '../utils/checklist'
 import { isRateLimited, rateLimitMessage, rateLimitRemaining } from '../composables/useRateLimit'
@@ -427,6 +428,7 @@ export const useTodoStore = defineStore('todo', () => {
     afterWrite([{ uuid: newTodo.uuid, note: newTodo, created: true }])
     moveCounts(null, newTodo)
     if (newTodo.reminder_at) scheduleReminder(newTodo)
+    return newTodo
   }
 
   const isInTasksFolder = (todo: Todo) =>
@@ -494,21 +496,56 @@ export const useTodoStore = defineStore('todo', () => {
     }
   }
 
+  /**
+   * FE-13: optimistic PATCH of just the changed fields (e.g. `{ pinned }`), so a toggle uploads a few
+   * bytes and cannot overwrite an edit made on another device. Rolls back on failure.
+   */
+  const patchTodo = async (id: string, patch: Partial<Todo>) => {
+    const index = todos.value.findIndex((t) => t.uuid === id)
+    if (index === -1) return
+    const previous = { ...todos.value[index]! }
+    todos.value[index] = { ...previous, ...patch, editing: false }
+    try {
+      const response = await api.updateTodo(id, patch)
+      const saved = response?.data?.uuid ? response.data : { ...previous, ...patch }
+      const i = todos.value.findIndex((t) => t.uuid === id)
+      if (i !== -1) todos.value[i] = { ...saved, editing: false }
+      afterWrite([{ uuid: id, note: saved }])
+      if (saved.reminder_at) scheduleReminder(saved)
+      else cancelReminder(id)
+    } catch {
+      const i = todos.value.findIndex((t) => t.uuid === id)
+      if (i !== -1) todos.value[i] = previous
+      throw new Error('update failed')
+    }
+  }
+
   const toggleTodoCompletion = async (id: string) => {
     const todo = todos.value.find((t) => t.uuid === id)
     if (!todo) return
-    const completing = !todo.completed
-    const update = completing
-      ? { ...todo, completed: true, reminder_at: null, snoozed_until: null, recurrence_rule: 'none' as const }
-      : { ...todo, completed: false }
-    await updateTodo(update)
+    // Completing also ends the reminder and its recurrence (the backend clears them too).
+    const patch: Partial<Todo> = !todo.completed
+      ? { completed: true, reminder_at: null, snoozed_until: null, recurrence_rule: 'none' }
+      : { completed: false }
+    await patchTodo(id, patch)
   }
 
   const togglePin = async (id: string) => {
     const todo = todos.value.find((t) => t.uuid === id)
-    if (todo) {
-      await updateTodo({ ...todo, pinned: !todo.pinned })
-    }
+    if (todo) await patchTodo(id, { pinned: !todo.pinned })
+  }
+
+  /**
+   * FE-12: link previews fetched after the save are stored with a PATCH of `link_previews` only.
+   * Works for notes that are not on screen any more (cached views follow through afterWrite).
+   */
+  const setLinkPreviews = async (id: string, linkPreviews: LinkPreview[]) => {
+    const response = await api.updateTodo(id, { link_previews: linkPreviews })
+    const saved = response?.data?.uuid ? response.data : null
+    const i = todos.value.findIndex((t) => t.uuid === id)
+    if (i !== -1) todos.value[i] = { ...(saved ?? { ...todos.value[i]!, link_previews: linkPreviews }), editing: todos.value[i]!.editing ?? false }
+    if (saved) afterWrite([{ uuid: id, note: saved }])
+    else viewCache.patch(id, { link_previews: linkPreviews })
   }
 
   /**
@@ -904,6 +941,8 @@ export const useTodoStore = defineStore('todo', () => {
     advanceReminder,
     snoozeTodo,
     togglePin,
+    patchTodo,
+    setLinkPreviews,
     archiveNote,
     unarchiveNote,
     markFolderArchived,

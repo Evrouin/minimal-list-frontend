@@ -31,6 +31,9 @@ vi.stubGlobal('useReminders', () => ({
 }))
 vi.stubGlobal('useLinkPreviews', () => ({
   extractUrls: vi.fn().mockReturnValue([]),
+  previewsNow: vi.fn((_body: string, existing: unknown[]) => existing),
+  missingUrls: vi.fn().mockReturnValue([]),
+  fetchMissing: vi.fn().mockResolvedValue(null),
   fetchPreviews: vi.fn().mockResolvedValue([]),
   isLoading: ref(false),
 }))

@@ -38,7 +38,18 @@ const defaultColor = (): NoteColor => {
 
 export function useTodoEditing(options: UseTodoEditingOptions = {}) {
   const todoStore = useTodoStore()
-  const { fetchPreviews } = useLinkPreviews()
+  const { previewsNow, fetchMissing } = useLinkPreviews()
+
+  /**
+   * FE-12: the save never waits for link previews. Missing ones are fetched afterwards and stored
+   * with a PATCH of `link_previews` only (none when every preview was cached).
+   */
+  const fetchPreviewsLater = (uuid: string | undefined, html: string, have: LinkPreview[]) => {
+    if (!uuid) return
+    void fetchMissing(html, have)
+      .then((list) => (list ? todoStore.setLinkPreviews(uuid, list) : undefined))
+      .catch(() => {})
+  }
 
   /** The note being edited; null while creating. */
   const note = ref<Todo | null>(null)
@@ -177,12 +188,14 @@ export function useTodoEditing(options: UseTodoEditingOptions = {}) {
     error.value = ''
     try {
       const target = note.value
+      const html = body.value
       if (!target) {
-        const previews = await fetchPreviews(body.value, [])
-        await todoStore.addTodo(buildCreatePayload(previews))
+        const previews = previewsNow(html, [])
+        const created = await todoStore.addTodo(buildCreatePayload(previews))
+        fetchPreviewsLater(created?.uuid, html, previews)
       } else {
         const current = todoStore.todos.find((t) => t.uuid === target.uuid) ?? target
-        const previews = await fetchPreviews(body.value, current.link_previews ?? [])
+        const previews = previewsNow(html, current.link_previews ?? [])
         const updated: Todo = {
           ...current,
           title: title.value.trim(),
@@ -196,6 +209,7 @@ export function useTodoEditing(options: UseTodoEditingOptions = {}) {
         }
         if (audioRemoved.value && !audioFile.value) updated.audio = null
         await todoStore.updateTodo(updated, imageFile.value ?? undefined, audioFile.value ?? undefined)
+        fetchPreviewsLater(target.uuid, html, previews)
       }
       initial.value = snapshot()
       return true

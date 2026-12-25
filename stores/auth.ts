@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { useTodoStore } from './todos'
 import { isJwtExpired } from '../utils/jwt'
 import { clearReminderSync } from '../utils/reminders'
+import { clearLinkPreviewCache } from '../composables/useLinkPreviews'
 import { isBiometricEnabled, isNativeApp, promptBiometric, setBiometricEnabled } from '../utils/biometric'
 import type { BiometricResult } from '../utils/biometric'
 import type {
@@ -65,6 +66,7 @@ export const useAuthStore = defineStore('auth', () => {
     // Wipe every cached list and search so nothing leaks into the next session.
     todoStore.resetCaches()
     clearReminderSync()
+    clearLinkPreviewCache()
     todoStore.todos = []
     todoStore.filterType = 'all'
     todoStore.initialLoad = true
