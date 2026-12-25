@@ -673,7 +673,7 @@ defineExpose({
     <Transition name="slide">
       <div
         v-if="multiSelectMode"
-        class="fixed inset-x-0 top-0 z-drawer flex h-14 items-center gap-1 bg-bg/95 px-2 shadow-md ring-1 ring-line backdrop-blur sm:px-4"
+        class="fixed inset-x-0 top-0 z-drawer flex h-14 items-center gap-1 bg-bg/95 px-2 shadow-md ring-1 ring-line backdrop-blur sm:px-4 lg:in-data-[sidebar=expanded]:left-56"
         role="toolbar"
         aria-label="selected notes"
       >
