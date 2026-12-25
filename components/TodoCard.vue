@@ -10,6 +10,9 @@ const props = defineProps<{
   editImagePreview?: string
   isTaskFolder?: boolean
   draggable?: boolean
+  /** Cross-folder view (search): show the folder badge and an archived hint. */
+  crossFolder?: boolean
+  folderName?: string
 }>()
 
 const emit = defineEmits<{
@@ -236,6 +239,11 @@ const cardClasses = computed(() => [
             {{ todo.recurrence_rule }}
           </span>
         </template>
+        <template v-if="crossFolder && folderName">
+          ·
+          <span class="inline-block max-w-24 truncate align-bottom lowercase" :title="`folder: ${folderName}`">{{ folderName }}</span>
+        </template>
+        <template v-if="crossFolder && todo.is_archived"> · archived</template>
       </span>
       <div
         v-if="!todo.deleted && draggable !== false"

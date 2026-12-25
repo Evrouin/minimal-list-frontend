@@ -39,7 +39,13 @@ const onScrollUpdate = () => {
 onMounted(() => window.addEventListener('scroll', onScrollUpdate, { passive: true }))
 onUnmounted(() => window.removeEventListener('scroll', onScrollUpdate))
 
-const { isSearching } = useSearch()
+const { isSearching, refresh: refreshSearch } = useSearch()
+
+// Search is cross-folder, so derive per-card context from the note's own folder.
+const tasksFolderUuid = computed(() => folderStore.defaultFolders.find((f) => f.name === 'tasks')?.uuid)
+const isTaskCard = (todo: Todo) => (isSearching.value ? !!todo.folder && todo.folder === tasksFolderUuid.value : isTasksFolder.value)
+const folderNameOf = (todo: Todo) =>
+  isSearching.value ? [...folderStore.folders, ...folderStore.archivedFolders].find((f) => f?.uuid === todo.folder)?.name : undefined
 
 watch(() => todoStore.gridVersion, () => {
   gridKey.value++
@@ -90,7 +96,9 @@ const deletedSections = computed(() => {
 const cardRefs = ref(new Map<string, CardRef>())
 
 const hideCompleted = ref(false)
-const visibleTodos = computed(() => (hideCompleted.value ? filteredTodos.value.filter((t) => !t.completed) : filteredTodos.value))
+const visibleTodos = computed(() =>
+  hideCompleted.value && !isSearching.value ? filteredTodos.value.filter((t) => !t.completed) : filteredTodos.value,
+)
 const visiblePinned = computed(() => visibleTodos.value.filter((t) => t.pinned).sort((a, b) => (b.order_id ?? 0) - (a.order_id ?? 0)))
 const visibleUnpinned = computed(() => visibleTodos.value.filter((t) => !t.pinned).sort((a, b) => (b.order_id ?? 0) - (a.order_id ?? 0)))
 const reminderSections = computed(() => {
@@ -329,6 +337,15 @@ const restoreTodo = (todo: Todo) => {
   if (todoStore.filterType === 'archived') {
     tap()
     todoStore.unarchiveNote(todo.uuid)
+    return
+  }
+  // Archived note in an include-archived search: unarchive, then refresh the results.
+  if (todo.is_archived) {
+    tap()
+    todoStore
+      .unarchiveNote(todo.uuid)
+      .then(() => refreshSearch())
+      .catch(() => notify('failed to unarchive note'))
     return
   }
   tap()
@@ -574,7 +591,9 @@ defineExpose({
               :selected="isSelected(todo.uuid)"
               :show-checkbox="hasCheckbox(todo.uuid)"
               :multi-select-mode="multiSelectMode"
-              :is-task-folder="isTasksFolder"
+              :is-task-folder="isTaskCard(todo)"
+              :cross-folder="isSearching"
+              :folder-name="folderNameOf(todo)"
               :draggable="false"
               :edit-image-preview="editImagePreviews.get(todo.uuid)"
               @click="handleCardClick(todo)"
@@ -603,7 +622,7 @@ defineExpose({
     </template>
 
     <!-- Reminders timeline -->
-    <template v-else-if="isRemindersFolder">
+    <template v-else-if="isRemindersFolder && !isSearching">
       <div v-for="section in reminderSections" :key="section.label" class="mb-6">
         <p class="mb-3 ml-2.5 text-xs text-white/40 lowercase">{{ section.label }}</p>
         <MasonryGrid :key="section.label + '-' + gridKey" :items="section.todos" key-field="uuid" :drag-enabled="false">
@@ -619,7 +638,9 @@ defineExpose({
               :selected="isSelected(todo.uuid)"
               :show-checkbox="hasCheckbox(todo.uuid)"
               :multi-select-mode="multiSelectMode"
-              :is-task-folder="isTasksFolder"
+              :is-task-folder="isTaskCard(todo)"
+              :cross-folder="isSearching"
+              :folder-name="folderNameOf(todo)"
               :draggable="false"
               :edit-image-preview="editImagePreviews.get(todo.uuid)"
               @click="handleCardClick(todo)"
@@ -649,7 +670,7 @@ defineExpose({
 
     <!-- Pinned section (normal + tasks) -->
     <template v-else>
-      <div v-if="isTasksFolder" class="mb-4 flex justify-end pr-2.5">
+      <div v-if="isTasksFolder && !isSearching" class="mb-4 flex justify-end pr-2.5">
         <button
           class="text-xs lowercase transition-colors"
           :class="hideCompleted ? 'text-white/60' : 'text-white/30 hover:text-white/60'"
@@ -665,7 +686,7 @@ defineExpose({
           ref="pinnedListRef"
           :items="visiblePinned"
           key-field="uuid"
-          :drag-enabled="true"
+          :drag-enabled="!isSearching"
           @reorder="onPinnedReorder"
           @drag-start="onDragStart"
           @drag-end="onDragEnd"
@@ -682,7 +703,10 @@ defineExpose({
               :selected="isSelected(todo.uuid)"
               :show-checkbox="hasCheckbox(todo.uuid)"
               :multi-select-mode="multiSelectMode"
-              :is-task-folder="isTasksFolder"
+              :is-task-folder="isTaskCard(todo)"
+              :cross-folder="isSearching"
+              :folder-name="folderNameOf(todo)"
+              :draggable="!isSearching"
               :edit-image-preview="editImagePreviews.get(todo.uuid)"
               @click="handleCardClick(todo)"
               @toggle-pin="togglePin(todo)"
@@ -716,7 +740,7 @@ defineExpose({
           ref="unpinnedListRef"
           :items="visibleUnpinned"
           key-field="uuid"
-          :drag-enabled="true"
+          :drag-enabled="!isSearching"
           @reorder="onUnpinnedReorder"
           @drag-start="onDragStart"
           @drag-end="onDragEnd"
@@ -733,7 +757,10 @@ defineExpose({
               :selected="isSelected(todo.uuid)"
               :show-checkbox="hasCheckbox(todo.uuid)"
               :multi-select-mode="multiSelectMode"
-              :is-task-folder="isTasksFolder"
+              :is-task-folder="isTaskCard(todo)"
+              :cross-folder="isSearching"
+              :folder-name="folderNameOf(todo)"
+              :draggable="!isSearching"
               :edit-image-preview="editImagePreviews.get(todo.uuid)"
               @click="handleCardClick(todo)"
               @toggle-pin="togglePin(todo)"

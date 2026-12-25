@@ -13,7 +13,7 @@ const folderStore = useFolderStore()
 const noteColors = useNoteColors()
 const route = useRoute()
 const { online } = useOnline()
-const { searchQuery, searchOpen, onInput, open: openSearchMode, exitSearch } = useSearch()
+const { searchQuery, searchOpen, includeArchived, onInput, open: openSearchMode, exitSearch, toggleIncludeArchived } = useSearch()
 const searchInputRef = ref<HTMLInputElement>()
 const pageTitle = computed(() => folderStore.activeFolder?.name ?? 'notes')
 
@@ -417,10 +417,21 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
               type="text"
               class="w-full bg-transparent text-sm text-white outline-none placeholder:text-white/30"
               placeholder="search notes..."
+              aria-label="Search notes in all folders"
               @input="onInput(($event.target as HTMLInputElement).value)"
               @keydown.escape="exitSearch"
             >
-            <button class="cursor-pointer text-white/40 hover:text-white" @click="exitSearch">
+            <button
+              type="button"
+              class="shrink-0 cursor-pointer text-xs whitespace-nowrap lowercase transition-colors"
+              :class="includeArchived ? 'text-white/70 hover:text-white' : 'text-white/30 hover:text-white/60'"
+              :aria-pressed="includeArchived"
+              title="Include archived notes"
+              @click="toggleIncludeArchived(); searchInputRef?.focus()"
+            >
+              + archived
+            </button>
+            <button class="cursor-pointer text-white/40 hover:text-white" aria-label="Close search" @click="exitSearch">
               <Icon name="uil:times" class="text-lg" />
             </button>
           </div>

@@ -1,10 +1,16 @@
 const searchQuery = ref('')
 const searchOpen = ref(false)
 const isSearching = ref(false)
+const includeArchived = ref(false)
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 
 export const useSearch = () => {
   const todoStore = useTodoStore()
+
+  const runSearch = (query: string) => {
+    isSearching.value = true
+    todoStore.searchTodos(query, { includeArchived: includeArchived.value })
+  }
 
   const onInput = (query: string) => {
     searchQuery.value = query
@@ -16,10 +22,19 @@ export const useSearch = () => {
       }
       return
     }
-    debounceTimer = setTimeout(() => {
-      isSearching.value = true
-      todoStore.searchTodos(query)
-    }, 300)
+    debounceTimer = setTimeout(() => runSearch(query), 300)
+  }
+
+  // Re-runs the current search right away so the toggle feels immediate.
+  const toggleIncludeArchived = () => {
+    includeArchived.value = !includeArchived.value
+    if (searchQuery.value.length < 2) return
+    if (debounceTimer) clearTimeout(debounceTimer)
+    runSearch(searchQuery.value)
+  }
+
+  const refresh = () => {
+    if (isSearching.value && searchQuery.value.length >= 2) runSearch(searchQuery.value)
   }
 
   const open = () => {
@@ -29,6 +44,7 @@ export const useSearch = () => {
   const exitSearch = () => {
     searchQuery.value = ''
     searchOpen.value = false
+    includeArchived.value = false
     if (debounceTimer) clearTimeout(debounceTimer)
     if (isSearching.value) {
       isSearching.value = false
@@ -36,5 +52,15 @@ export const useSearch = () => {
     }
   }
 
-  return { searchQuery: readonly(searchQuery), searchOpen: readonly(searchOpen), isSearching: readonly(isSearching), onInput, open, exitSearch }
+  return {
+    searchQuery: readonly(searchQuery),
+    searchOpen: readonly(searchOpen),
+    isSearching: readonly(isSearching),
+    includeArchived: readonly(includeArchived),
+    onInput,
+    open,
+    exitSearch,
+    toggleIncludeArchived,
+    refresh,
+  }
 }

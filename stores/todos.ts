@@ -187,7 +187,8 @@ export const useTodoStore = defineStore('todo', () => {
       const response = await api.fetchTodos(undefined, nextCursor.value)
       todos.value.push(...response.data.map((t: Todo) => ({ ...t, editing: false })))
       nextCursor.value = response.next ? new URL(response.next).pathname + new URL(response.next).search : null
-      cache.set(cacheKey.value, { todos: [...todos.value], cursor: nextCursor.value })
+      // Search pages are not a folder view; keep them out of the folder cache.
+      if (!preSearchSnapshot) cache.set(cacheKey.value, { todos: [...todos.value], cursor: nextCursor.value })
     } finally {
       loadingMore.value = false
     }
@@ -209,7 +210,7 @@ export const useTodoStore = defineStore('todo', () => {
   const filteredTodos = computed(() => {
     return todos.value.filter((t) => {
       if (filterType.value === 'archived') return true
-      if (t.is_archived) return false
+      if (t.is_archived && !searchIncludesArchived.value) return false
       if (t.deleted && filterType.value !== 'deleted') return false
       if (filterType.value === 'active' && t.completed) return false
       if (filterType.value === 'completed' && !t.completed) return false
@@ -569,32 +570,44 @@ export const useTodoStore = defineStore('todo', () => {
   }
 
   let preSearchSnapshot: { todos: Todo[]; cursor: string | null; filter: typeof filterType.value } | null = null
+  // Archived results are only kept in the list while a search with include_archived is active.
+  const searchIncludesArchived = ref(false)
+  let searchSeq = 0
 
-  const searchTodos = async (query: string) => {
+  // Search is cross-folder (BR-17): never send `folder`; the backend excludes deleted notes and,
+  // unless include_archived=true, archived notes.
+  const searchTodos = async (query: string, options: { includeArchived?: boolean } = {}) => {
     if (!preSearchSnapshot) {
       preSearchSnapshot = { todos: [...todos.value], cursor: nextCursor.value, filter: filterType.value }
     }
+    const seq = ++searchSeq
     loading.value = true
     try {
-      const folderStore = useFolderStore()
-      const folder = folderStore.activeFolder?.uuid
-      const params = folder ? `search=${encodeURIComponent(query)}&folder=${folder}` : `search=${encodeURIComponent(query)}`
-      const response = await api.fetchTodos(params)
+      const params = new URLSearchParams({ search: query })
+      if (options.includeArchived) params.set('include_archived', 'true')
+      const response = await api.fetchTodos(params.toString())
+      if (seq !== searchSeq) return
+      searchIncludesArchived.value = !!options.includeArchived
       todos.value = response.data.map((t: Todo) => ({ ...t, editing: false }))
       nextCursor.value = response.next ? new URL(response.next).pathname + new URL(response.next).search : null
     } finally {
-      loading.value = false
-      initialLoad.value = false
-      gridVersion.value++
+      if (seq === searchSeq) {
+        loading.value = false
+        initialLoad.value = false
+        gridVersion.value++
+      }
     }
   }
 
   const restoreFromSearch = () => {
+    searchSeq++
+    searchIncludesArchived.value = false
     if (preSearchSnapshot) {
       todos.value = preSearchSnapshot.todos
       nextCursor.value = preSearchSnapshot.cursor
       filterType.value = preSearchSnapshot.filter
       preSearchSnapshot = null
+      loading.value = false
       gridVersion.value++
     }
   }
