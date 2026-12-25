@@ -1,4 +1,17 @@
 <script lang="ts">
+/**
+ * MasonryGrid: Muuri-based masonry for note cards.
+ *
+ * Props: items, keyField?, dragEnabled?
+ * Emits: reorder(uuid, newIndex), dragStart, dragEnd
+ * Slots: default({ item, index }) one card; header (optional) rendered inside the grid wrapper,
+ *   above the cards, so it can read the gutter var: e.g. `<p class="ml-[calc(var(--masonry-gap)/2)]">`.
+ * Exposes: containerRef, refreshLayout() (re-measure + relayout after edits, instead of remounting),
+ *   reinit(), ready (true after the first layout).
+ * CSS var: --masonry-gap on the wrapper (12px in one column, 20px otherwise). Cards have
+ *   gap/2 margin, so the outer card edge sits gap/2 inside the wrapper.
+ * Columns: from the wrapper width (min card 230px, max 5). Below lg, drag starts from `.drag-handle`.
+ */
 // Cards fade in only the first time any grid lays out (page load). Remounts after edits or
 // filter changes show the cards immediately instead of replaying the fade on every section.
 let hasFadedOnce = false
@@ -320,6 +333,7 @@ defineExpose({ containerRef, refreshLayout, reinit: initGrid, ready })
 
 <template>
   <div ref="wrapperRef" :style="{ visibility: ready ? 'visible' : 'hidden' }">
+    <slot name="header" />
     <div ref="containerRef" class="muuri-grid" :class="animateFade && 'muuri-fade'">
       <div
         v-for="(item, idx) in items"
