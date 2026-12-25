@@ -87,7 +87,7 @@ const faqs: Faq[] = [
     id: 'export',
     q: 'can i export my notes?',
     a: ['yes. settings → data → export downloads your notes as a json file.'],
-    link: { text: 'open settings', to: '/auth/profile' },
+    link: { text: 'open settings', to: '/settings' },
   },
   {
     id: 'account',
