@@ -39,6 +39,12 @@ export default defineNuxtConfig({
     },
   },
   modules: ['@nuxt/icon', '@nuxt/eslint', '@pinia/nuxt', '@nuxt/fonts'],
+  fonts: {
+    defaults: {
+      weights: [400, 500, 700],
+      styles: ['normal', 'italic'],
+    },
+  },
   icon: {
     clientBundle: {
       scan: true,
