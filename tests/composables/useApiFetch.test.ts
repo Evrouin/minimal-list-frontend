@@ -139,4 +139,25 @@ describe('useApiFetch token refresh', () => {
     fetchMock.mockResolvedValue({ access: 'a', refresh: 'r' })
     expect(await refreshAccessToken({ biometricVerified: true })).toBe('a')
   })
+
+  it('turns off ofetch retries and never retries a failed POST', async () => {
+    vi.stubGlobal('useRuntimeConfig', () => ({ public: { authApiBase: 'http://api.test/api/auth' } }))
+    fetchMock.mockRejectedValue(httpError(500))
+
+    await expect(useApiFetch().request('/api/notes/', { method: 'POST', body: { title: 'x' } })).rejects.toMatchObject({ statusCode: 500 })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls[0]![1].retry).toBe(0)
+  })
+
+  it('retries a failed GET once', async () => {
+    vi.stubGlobal('useRuntimeConfig', () => ({ public: { authApiBase: 'http://api.test/api/auth' } }))
+    vi.useFakeTimers()
+    fetchMock.mockRejectedValueOnce(httpError(502)).mockResolvedValueOnce({ ok: true })
+
+    const p = useApiFetch().request('/api/notes/')
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(await p).toEqual({ ok: true })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    vi.useRealTimers()
+  })
 })

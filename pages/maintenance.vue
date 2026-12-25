@@ -14,7 +14,7 @@ const check = async () => {
   if (checking.value) return
   checking.value = true
   try {
-    await $fetch(`${baseUrl}/health/`)
+    await $fetch(`${baseUrl}/health/`, { retry: 0 })
     // maintenanceMode forces this page; only leave when the build flag is off
     if (!config.public.maintenanceMode) return navigateTo('/')
   } catch {

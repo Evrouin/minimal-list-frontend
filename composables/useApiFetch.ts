@@ -1,4 +1,5 @@
 import type { FetchError, RequestOptions } from '~/types/api'
+import { withRetry } from '~/utils/retryPolicy'
 
 export interface ApiError {
   statusCode: number
@@ -14,21 +15,6 @@ export interface RefreshOptions {
 }
 
 const REFRESH_URL = '/api/auth/token/refresh/'
-
-const isRetryable = (status: number) => (status >= 500 && status !== 503) || status === 0
-
-const withRetry = async <T>(fn: () => Promise<T>, retries = 2): Promise<T> => {
-  for (let i = 0; i <= retries; i++) {
-    try {
-      return await fn()
-    } catch (err) {
-      const status = (err as FetchError).response?.status || 0
-      if (i === retries || !isRetryable(status)) throw err
-      await new Promise((r) => setTimeout(r, 1000 * 2 ** i))
-    }
-  }
-  throw new Error('unreachable')
-}
 
 const readTokens = (): { access?: string; refresh?: string } | null => {
   try {
@@ -66,13 +52,15 @@ export const useApiFetch = () => {
       headers['X-Timestamp'] = timestamp
     }
 
+    // retry: 0 turns off ofetch's own retry; withRetry is the only retry layer (GET/HEAD only).
     const doFetch = () =>
       $fetch(`${baseUrl}${url}`, {
         ...opts,
         headers: { ...headers, ...opts.headers },
         timeout: 15000,
+        retry: 0,
       })
-    let result = (await (retry ? withRetry(doFetch) : doFetch())) as T
+    let result = (await (retry ? withRetry(doFetch, opts.method as string | undefined, opts.signal) : doFetch())) as T
 
     if (encryptionKey && isAuthEndpoint && result && typeof result === 'object') {
       result = (await decryptSensitiveFields(result as Record<string, unknown>, encryptionKey)) as T
