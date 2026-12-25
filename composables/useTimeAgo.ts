@@ -47,6 +47,8 @@ export const timeAgoFrom = (date: string | undefined, nowMs: number, future = fa
 }
 
 export const useTimeAgo = () => {
+  // The clock is paused while nobody uses it, so catch up before the first render
+  if (!timer) now.value = Date.now()
   if (getCurrentInstance()) {
     onMounted(acquire)
     onUnmounted(release)
