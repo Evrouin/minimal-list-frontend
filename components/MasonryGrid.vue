@@ -154,25 +154,27 @@ const destroyGrid = () => {
 }
 
 let resizeTimer: ReturnType<typeof setTimeout> | null = null
+const onResize = () => {
+  if (resizeTimer) clearTimeout(resizeTimer)
+  resizeTimer = setTimeout(() => {
+    const newCount = getColumnCount()
+    columnCount = newCount
+    applyItemWidths()
+    if (grid) {
+      refreshLayout()
+    } else {
+      initGrid()
+    }
+  }, 150)
+}
 onMounted(() => {
   columnCount = getColumnCount()
-  window.addEventListener('resize', () => {
-    if (resizeTimer) clearTimeout(resizeTimer)
-    resizeTimer = setTimeout(() => {
-      const newCount = getColumnCount()
-      columnCount = newCount
-      applyItemWidths()
-      if (grid) {
-        refreshLayout()
-      } else {
-        initGrid()
-      }
-    }, 150)
-  })
+  window.addEventListener('resize', onResize)
   nextTick(() => nextTick(() => initGrid()))
 })
 
 onUnmounted(() => {
+  window.removeEventListener('resize', onResize)
   if (resizeTimer) clearTimeout(resizeTimer)
   destroyGrid()
 })
