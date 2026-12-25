@@ -69,7 +69,7 @@ export const useAuthApi = () => {
         body: payload,
       }),
 
-    deleteAccount: (password: string) => request(`${base}/delete-account/`, { method: 'DELETE', body: { password } }),
+    deleteAccount: (password?: string) => request(`${base}/delete-account/`, { method: 'DELETE', body: password ? { password } : {} }),
 
     listSessions: (refresh?: string) => {
       const params = refresh ? `?refresh=${encodeURIComponent(refresh)}` : ''

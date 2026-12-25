@@ -240,15 +240,18 @@ const notificationsEnabled = ref(
 )
 
 const handleDeleteAccount = async () => {
-  if (!deleteAccountPassword.value) {
+  // OAuth-only users have no password; the backend only checks it for password users.
+  const needsPassword = user.value?.has_password !== false
+  if (needsPassword && !deleteAccountPassword.value) {
     deleteAccountError.value = 'password required'
     return
   }
+  deleteAccountError.value = ''
   try {
-    await authStore.deleteAccount(deleteAccountPassword.value)
+    await authStore.deleteAccount(needsPassword ? deleteAccountPassword.value : undefined)
     navigateTo('/auth/login')
-  } catch {
-    deleteAccountError.value = 'incorrect password'
+  } catch (e: unknown) {
+    deleteAccountError.value = (e as Error)?.message?.toLowerCase() || 'failed to delete account.'
   }
 }
 
@@ -679,6 +682,7 @@ const handleLogout = () => {
     >
       <div class="mb-4">
         <input
+          v-if="user?.has_password !== false"
           v-model="deleteAccountPassword"
           type="password"
           placeholder="your password"

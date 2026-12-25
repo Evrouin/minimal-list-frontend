@@ -132,7 +132,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   const confirmPasswordReset = (payload: PasswordResetConfirmPayload) => api.confirmPasswordReset(payload)
 
-  const deleteAccount = async (password: string) => {
+  const deleteAccount = async (password?: string) => {
     await api.deleteAccount(password)
     clearAuth()
   }
