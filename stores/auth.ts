@@ -30,6 +30,8 @@ export const useAuthStore = defineStore('auth', () => {
   /** Set while the session waits for a biometric unlock. Blocks silent refresh and hides the session. */
   const biometricLocked = ref(false)
   const biometricEnabled = ref(false)
+  /** When the profile was last loaded or saved (ms). */
+  let profileFetchedAt = 0
 
   const isAuthenticated = computed(() => !!tokens.value?.access && !biometricLocked.value)
   const isAdmin = computed(() => user.value?.role === 1)
@@ -56,6 +58,7 @@ export const useAuthStore = defineStore('auth', () => {
     tokens.value = null
     biometricLocked.value = false
     user.value = null
+    profileFetchedAt = 0
     localStorage.removeItem(TOKEN_KEY)
     const todoStore = useTodoStore()
     todoStore.todos = []
@@ -158,19 +161,20 @@ export const useAuthStore = defineStore('auth', () => {
     return unlockPromise
   }
 
-  const fetchProfile = async () => {
-    try {
-      user.value = await api.fetchProfile()
-    } catch {
-      await refreshToken()
-      if (tokens.value?.access) {
-        user.value = await api.fetchProfile()
-      }
-    }
+  /**
+   * Loads the profile. request() already refreshes the token on a 401 and retries once, so other
+   * errors (429, 5xx, network) just reject and keep the profile already loaded (FE-09).
+   * `maxAge` (ms) skips the request when the loaded profile is newer than that (FE-15).
+   */
+  const fetchProfile = async (options: { maxAge?: number } = {}) => {
+    if (options.maxAge && user.value && Date.now() - profileFetchedAt < options.maxAge) return
+    user.value = await api.fetchProfile()
+    profileFetchedAt = Date.now()
   }
 
   const updateProfile = async (data: Partial<User> | FormData) => {
     user.value = await api.updateProfile(data)
+    profileFetchedAt = Date.now()
     return user.value
   }
 

@@ -10,7 +10,8 @@ const loadError = ref('')
 
 onMounted(async () => {
   try {
-    await authStore.fetchProfile()
+    // The middleware loaded the profile at boot; only refetch when it is older than 5 minutes.
+    await authStore.fetchProfile({ maxAge: 5 * 60 * 1000 })
   } catch {
     if (!user.value) loadError.value = 'failed to load your account. try again.'
   }
