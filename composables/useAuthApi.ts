@@ -84,6 +84,9 @@ export const useAuthApi = () => {
 
     deactivateAccount: () => request<{ message: string }>(`${base}/deactivate/`, { method: 'POST' }),
 
+    resendReactivation: (email: string) =>
+      request<{ message: string }>(`${base}/resend-reactivation/`, { method: 'POST', body: { email } }),
+
     reactivateAccount: (token: string) => request<{ message: string }>(`${base}/reactivate/${token}/`, { method: 'POST' }),
 
     recoverAccount: (token: string) => request<{ message: string }>(`${base}/recover-account/${token}/`, { method: 'POST' }),

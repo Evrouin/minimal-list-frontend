@@ -13,6 +13,8 @@ const showPassword = ref(false)
 const showResend = ref(false)
 const resendCooldown = ref(false)
 const resendMsg = ref('')
+const showResendReactivation = ref(false)
+const reactivationCooldown = ref(false)
 
 const api = useAuthApi()
 
@@ -22,6 +24,7 @@ const showAccountStateError = (msg: string) => {
   else if (msg.includes('scheduled for deletion')) errorMsg.value = 'account scheduled for deletion. check your email to cancel.'
   else if (msg.includes('deactivated') && msg.includes('reactivation')) {
     errorMsg.value = 'account deactivated. check your email for a reactivation link.'
+    showResendReactivation.value = true
   } else if (msg.includes('deactivated')) errorMsg.value = 'account deactivated. please contact support.'
   else return false
   return true
@@ -30,6 +33,7 @@ const showAccountStateError = (msg: string) => {
 const handleLogin = async () => {
   errorMsg.value = ''
   showResend.value = false
+  showResendReactivation.value = false
   resendMsg.value = ''
   try {
     await authStore.login(form)
@@ -58,9 +62,28 @@ const resendVerification = async () => {
   }
 }
 
+const resendReactivation = async () => {
+  if (reactivationCooldown.value) return
+  if (!form.email) {
+    resendMsg.value = 'enter your email above, then tap resend.'
+    return
+  }
+  try {
+    const res = await api.resendReactivation(form.email)
+    resendMsg.value = res?.message?.toLowerCase() || 'if the account can be reactivated, a new link has been sent.'
+    reactivationCooldown.value = true
+    setTimeout(() => {
+      reactivationCooldown.value = false
+    }, 60000)
+  } catch {
+    resendMsg.value = 'failed to send. try again later.'
+  }
+}
+
 const handleGoogleLogin = async () => {
   errorMsg.value = ''
   showResend.value = false
+  showResendReactivation.value = false
   resendMsg.value = ''
   try {
     const accessToken = await googleSignIn()
@@ -125,6 +148,15 @@ const handleGoogleLogin = async () => {
           @click="resendVerification"
         >
           {{ resendCooldown ? 'sent' : 'resend' }}
+        </button>
+        <button
+          v-if="showResendReactivation"
+          type="button"
+          :disabled="reactivationCooldown"
+          class="ml-1 cursor-pointer py-4 underline hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-50 md:py-2.5"
+          @click="resendReactivation"
+        >
+          {{ reactivationCooldown ? 'sent' : 'resend reactivation link' }}
         </button>
       </div>
       <div v-if="resendMsg" class="mt-2 rounded-lg bg-green-500/10 px-3 py-2 text-xs text-green-300">{{ resendMsg }}</div>
