@@ -1,4 +1,4 @@
-<script lang="ts">
+<script setup lang="ts">
 /**
  * MasonryGrid: Muuri-based masonry for note cards.
  *
@@ -12,12 +12,6 @@
  *   gap/2 margin, so the outer card edge sits gap/2 inside the wrapper.
  * Columns: from the wrapper width (min card 230px, max 5). Below lg, drag starts from `.drag-handle`.
  */
-// Cards fade in only the first time any grid lays out (page load). Remounts after edits or
-// filter changes show the cards immediately instead of replaying the fade on every section.
-let hasFadedOnce = false
-</script>
-
-<script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import Muuri, { type Item } from 'muuri'
 import type { Todo } from '@/types'
@@ -37,7 +31,10 @@ const emit = defineEmits<{
 const wrapperRef = ref<HTMLElement>()
 const containerRef = ref<HTMLElement>()
 const ready = ref(false)
-const animateFade = !hasFadedOnce
+// Cards fade in only the first time any grid lays out (page load). Remounts after edits or
+// filter changes show the cards immediately instead of replaying the fade on every section.
+const hasFadedOnce = useState('masonry-faded-once', () => false)
+const animateFade = !hasFadedOnce.value
 let grid: Muuri | null = null
 let resizeObserver: ResizeObserver | null = null
 let fadeObserver: IntersectionObserver | null = null
@@ -144,7 +141,7 @@ const initGrid = () => {
 
   grid.on('layoutEnd', () => {
     ready.value = true
-    hasFadedOnce = true
+    hasFadedOnce.value = true
   })
 
   grid.on('dragStart', () => emit('dragStart'))
