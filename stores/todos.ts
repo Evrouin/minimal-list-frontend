@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { Todo } from '../types'
+import { needsAdvance } from '../utils/reminders'
 
 export const useTodoStore = defineStore('todo', () => {
   const todos = ref<Todo[]>([])
@@ -142,7 +143,7 @@ export const useTodoStore = defineStore('todo', () => {
       }
       nextCursor.value = response.next ? new URL(response.next).pathname + new URL(response.next).search : null
       cache.set(cacheKey.value, { todos: [...todos.value], cursor: nextCursor.value })
-      syncReminders(todos.value)
+      syncLoadedReminders()
     } finally {
       loading.value = false
       initialLoad.value = false
@@ -194,7 +195,84 @@ export const useTodoStore = defineStore('todo', () => {
     })
   })
 
-  const { schedule: scheduleReminder, cancel: cancelReminder, syncAll: syncReminders } = useReminders()
+  const {
+    schedule: scheduleReminder,
+    cancel: cancelReminder,
+    syncAll: syncReminders,
+    syncFromServer: syncRemindersFromServer,
+  } = useReminders()
+
+  /** Replaces a note in the list with a server copy, keeping its local editing state. */
+  const replaceTodo = (updated: Todo) => {
+    const index = todos.value.findIndex((t) => t.uuid === updated.uuid)
+    if (index === -1) return
+    todos.value[index] = { ...updated, editing: todos.value[index]!.editing ?? false }
+    invalidateOtherCaches()
+  }
+
+  const advancing = new Map<string, Promise<Todo | null>>()
+  const advanceFailedAt = new Map<string, number>()
+  const ADVANCE_RETRY_MS = 5 * 60 * 1000
+
+  /**
+   * Moves a recurring reminder to its next occurrence (server), updates the list and schedules it.
+   * The server always advances at least one step, so this re-checks against the freshest copy and
+   * dedupes concurrent calls. Failures back off for a few minutes instead of retrying on every poll.
+   */
+  const advanceReminder = (todo: Todo): Promise<Todo | null> => {
+    const uuid = todo.uuid
+    const inFlight = advancing.get(uuid)
+    if (inFlight) return inFlight
+    const now = Date.now()
+    const current = todos.value.find((t) => t.uuid === uuid) ?? todo
+    if (!needsAdvance(current, now)) return Promise.resolve(null)
+    if (now - (advanceFailedAt.get(uuid) ?? 0) < ADVANCE_RETRY_MS) return Promise.resolve(null)
+    const promise = api
+      .advanceReminder(uuid)
+      .then((res) => {
+        const next = res?.data
+        if (!next?.uuid) return null
+        replaceTodo(next)
+        scheduleReminder(next)
+        return next
+      })
+      .catch(() => {
+        advanceFailedAt.set(uuid, Date.now())
+        return null
+      })
+      .finally(() => advancing.delete(uuid))
+    advancing.set(uuid, promise)
+    return promise
+  }
+
+  /** Marks a note completed (never toggles back), even when it is not in the loaded list. */
+  const completeTodo = async (todo: Pick<Todo, 'uuid'>) => {
+    const current = todos.value.find((t) => t.uuid === todo.uuid)
+    if (current) {
+      if (!current.completed) await toggleTodoCompletion(current.uuid)
+      return
+    }
+    await api.updateTodo(todo.uuid, { completed: true, reminder_at: null, snoozed_until: null, recurrence_rule: 'none' })
+    await cancelReminder(todo.uuid)
+  }
+
+  let syncedFromServer = false
+
+  /**
+   * After a list load: the first time, sync every reminder from the server (app open);
+   * afterwards only the loaded notes. The reminders folder without more pages is the full set.
+   */
+  const syncLoadedReminders = () => {
+    if (!syncedFromServer) {
+      syncedFromServer = true
+      syncRemindersFromServer(advanceReminder)?.catch(() => {
+        syncedFromServer = false
+      })
+      return
+    }
+    const full = filterParams.value === 'has_reminder=true' && !nextCursor.value
+    syncReminders(todos.value, { full, advance: advanceReminder })?.catch(() => {})
+  }
 
   const addTodo = async (todo: Partial<Todo> | FormData) => {
     const response = await api.createTodo(todo)
@@ -493,6 +571,8 @@ export const useTodoStore = defineStore('todo', () => {
     addTodo,
     updateTodo,
     toggleTodoCompletion,
+    completeTodo,
+    advanceReminder,
     togglePin,
     archiveNote,
     unarchiveNote,

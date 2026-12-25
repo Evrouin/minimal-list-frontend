@@ -43,6 +43,10 @@ export const useTodoApi = () => {
     snoozeNote: (id: string, snoozedUntil: string) =>
       request<ApiResponse<Todo>>(`${base}/${id}/snooze/`, { method: 'POST', body: { snoozed_until: snoozedUntil } }),
 
+    fetchTodo: (id: string) => request<ApiResponse<Todo>>(`${base}/${id}/`),
+
+    advanceReminder: (id: string) => request<ApiResponse<Todo>>(`${base}/${id}/advance-reminder/`, { method: 'POST' }),
+
     fetchLinkPreview: (url: string) =>
       request<import('~/types/todo').LinkPreview>(`${base}/link-preview/`, {
         method: 'POST',
