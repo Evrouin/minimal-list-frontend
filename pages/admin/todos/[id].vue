@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { AdminTodo } from '~/composables/useAdminApi'
+import { formatDate as formatDay } from '~/utils/formatDate'
 
 definePageMeta({ middleware: ['admin'], layout: 'admin' })
 
@@ -30,87 +31,77 @@ const confirmDelete = async () => {
   }
 }
 
-const formatDate = (date?: string) => (date ? new Date(date).toLocaleString() : '—')
+const formatDate = (date?: string) => formatDay(date, { time: true })
 
 const statusLabel = (t: AdminTodo) => {
   if (t.deleted) return 'deleted'
   return t.completed ? 'completed' : 'active'
 }
-const statusColor = (t: AdminTodo): 'green' | 'red' | 'blue' => {
+const statusColor = (t: AdminTodo): 'green' | 'red' | 'muted' => {
   if (t.deleted) return 'red'
-  return t.completed ? 'green' : 'blue'
+  return t.completed ? 'green' : 'muted'
 }
 </script>
 
 <template>
   <div>
-    <PageHeader title="note detail">
-      <NuxtLink to="/admin/todos" class="text-xs text-ink-subtle lowercase hover:text-white">back</NuxtLink>
+    <PageHeader title="note" menu>
+      <template #prepend>
+        <AppButton variant="ghost" icon to="/admin/todos" aria-label="back to notes" title="back to notes">
+          <Icon name="uil:arrow-left" class="text-xl" />
+        </AppButton>
+      </template>
     </PageHeader>
 
-    <div v-if="!todo && !loadError" class="flex justify-center items-center w-full py-4">
-      <AppSpinner size="lg" class="text-ink-subtle" />
-    </div>
-    <div v-if="loadError" class="p-4 text-xs text-red-400">{{ loadError }}</div>
+    <AppSpinner v-if="!todo && !loadError" class="py-6 text-ink-subtle" />
+    <p v-if="loadError" class="py-4 text-body text-danger-ink" role="alert">{{ loadError }}</p>
 
-    <template v-if="todo">
-      <!-- note content -->
-      <div class="mb-3 rounded-lg bg-gray-700 p-5">
-        <div class="mb-3 flex items-start justify-between">
-          <h2 class="text-sm font-bold text-white lowercase">{{ todo.title }}</h2>
-          <PillBadge class="ml-3 shrink-0" :color="statusColor(todo)" :label="statusLabel(todo)" />
+    <div v-if="todo" class="max-w-2xl space-y-8">
+      <article class="rounded-lg border border-line bg-surface p-5">
+        <div class="mb-3 flex items-start justify-between gap-3">
+          <h2 class="text-title font-bold text-ink">{{ todo.title || 'untitled' }}</h2>
+          <PillBadge class="shrink-0" :color="statusColor(todo)" :label="statusLabel(todo)" />
         </div>
         <!-- eslint-disable-next-line vue/no-v-html -->
-        <div v-if="todo.body" class="note-prose text-xs text-ink-muted lowercase" v-html="todo.body" />
-        <p v-else class="text-xs text-ink-subtle italic">no content</p>
-      </div>
+        <div v-if="todo.body" class="note-prose text-body text-ink-muted" v-html="todo.body" />
+        <p v-else class="text-body text-ink-subtle italic">no content</p>
+      </article>
 
-      <!-- metadata -->
-      <div class="mb-3 rounded-lg bg-gray-700 p-5">
-        <p class="mb-3 text-xs font-bold tracking-wider text-ink-subtle lowercase">details</p>
-        <div class="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+      <SettingsSection id="admin-note-details" title="details">
+        <dl class="grid grid-cols-1 gap-x-6 gap-y-3 px-4 py-4 text-body sm:grid-cols-2 sm:px-5">
           <div>
-            <p class="text-xs text-ink-subtle">user</p>
-            <p class="text-white">{{ todo.user_email }}</p>
-            <p class="text-xs text-ink-subtle">{{ todo.username }}</p>
+            <dt class="text-meta text-ink-subtle">user</dt>
+            <dd class="text-ink">{{ todo.user_email }}</dd>
+            <dd class="text-meta text-ink-subtle">{{ todo.username }}</dd>
           </div>
           <div>
-            <p class="text-xs text-ink-subtle">pinned</p>
-            <p :class="todo.pinned ? 'text-yellow-300' : 'text-ink-subtle'">{{ todo.pinned ? 'yes' : 'no' }}</p>
+            <dt class="text-meta text-ink-subtle">pinned</dt>
+            <dd class="text-ink">{{ todo.pinned ? 'yes' : '—' }}</dd>
           </div>
           <div>
-            <p class="text-xs text-ink-subtle">created</p>
-            <p class="text-white">{{ formatDate(todo.created_at) }}</p>
+            <dt class="text-meta text-ink-subtle">created</dt>
+            <dd class="text-ink">{{ formatDate(todo.created_at) }}</dd>
           </div>
           <div>
-            <p class="text-xs text-ink-subtle">updated</p>
-            <p class="text-white">{{ formatDate(todo.updated_at) }}</p>
+            <dt class="text-meta text-ink-subtle">updated</dt>
+            <dd class="text-ink">{{ formatDate(todo.updated_at) }}</dd>
           </div>
-        </div>
-      </div>
+        </dl>
+      </SettingsSection>
 
-      <!-- danger zone -->
-      <div class="rounded-lg border border-red-500/20 bg-gray-700 p-5">
-        <div class="flex items-center justify-between">
-          <div>
-            <p class="text-xs font-medium text-red-300">delete note</p>
-            <p class="text-xs text-ink-subtle">this action cannot be undone</p>
-          </div>
-          <button
-            class="cursor-pointer rounded-lg bg-red-500/20 px-4 py-2 text-xs text-red-300 lowercase hover:bg-red-500/30"
-            @click="showDeleteDialog = true"
-          >
-            delete
-          </button>
-        </div>
-      </div>
-    </template>
+      <SettingsSection id="admin-note-danger" title="danger zone" tone="danger">
+        <SettingsRow label="delete note" hint="removes the note for its owner too. this cannot be undone." stack>
+          <AppButton variant="danger" size="sm" @click="showDeleteDialog = true">delete forever</AppButton>
+        </SettingsRow>
+      </SettingsSection>
+    </div>
 
     <ConfirmDialog
       v-model="showDeleteDialog"
-      title="delete note"
-      :message="`permanently delete '${todo?.title}'? this cannot be undone.`"
+      title="delete forever?"
+      message="the note is deleted for its owner too. this cannot be undone."
       confirm-text="delete forever"
+      loading-text="deleting…"
       :loading="deleting"
       @confirm="confirmDelete"
     />

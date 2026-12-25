@@ -1,3 +1,4 @@
+<!-- AdminPagination: prev / page of total / next. Hidden when there is one page. -->
 <script setup lang="ts">
 defineProps<{
   page: number
@@ -9,23 +10,16 @@ const emit = defineEmits<{ 'update:page': [page: number] }>()
 </script>
 
 <template>
-  <div v-if="totalPages > 1" class="mt-4 flex items-center justify-end pb-4 text-xs sm:pb-0">
+  <nav v-if="totalPages > 1" class="mt-4 flex items-center justify-between gap-4 pb-4 text-meta sm:pb-0" :aria-label="`${label} pages`">
+    <span class="text-ink-subtle">{{ totalCount }} {{ label }}</span>
     <div class="flex items-center gap-2">
-      <button
-        :disabled="page === 1"
-        class="rounded px-3 py-1 text-ink-subtle transition-colors hover:bg-gray-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
-        @click="emit('update:page', page - 1)"
-      >
-        prev
-      </button>
-      <span class="text-ink-subtle">{{ page }} / {{ totalPages }}</span>
-      <button
-        :disabled="page === totalPages"
-        class="rounded px-3 py-1 text-ink-subtle transition-colors hover:bg-gray-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
-        @click="emit('update:page', page + 1)"
-      >
-        next
-      </button>
+      <AppButton variant="ghost" size="sm" :disabled="page === 1" @click="emit('update:page', page - 1)">
+        <Icon name="uil:angle-left" aria-hidden="true" /> prev
+      </AppButton>
+      <span class="text-ink-subtle tabular-nums" aria-current="page">{{ page }} / {{ totalPages }}</span>
+      <AppButton variant="ghost" size="sm" :disabled="page === totalPages" @click="emit('update:page', page + 1)">
+        next <Icon name="uil:angle-right" aria-hidden="true" />
+      </AppButton>
     </div>
-  </div>
+  </nav>
 </template>

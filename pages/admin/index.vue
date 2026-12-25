@@ -12,92 +12,68 @@ onMounted(async () => {
     error.value = 'failed to load stats'
   }
 })
+
+const userStats = computed(() => [
+  { label: 'total users', value: stats.value?.users.total },
+  { label: 'verified', value: stats.value?.users.verified },
+  { label: 'joined today', value: stats.value?.users.joined_today },
+])
+const noteStats = computed(() => [
+  { label: 'total notes', value: stats.value?.notes.total },
+  { label: 'active', value: stats.value?.notes.active },
+  { label: 'completed', value: stats.value?.notes.completed },
+  { label: 'deleted', value: stats.value?.notes.deleted },
+])
+const links = [
+  { to: '/admin/users', label: 'users', icon: 'uil:users-alt' },
+  { to: '/admin/todos', label: 'notes', icon: 'uil:notes' },
+]
 </script>
 
 <template>
   <div>
-    <PageHeader title="admin dashboard" class="px-2.5">
-      <NuxtLink to="/" class="text-sm text-ink-subtle lowercase hover:text-white">back</NuxtLink>
-    </PageHeader>
+    <PageHeader title="admin" />
 
-    <div class="mx-2.5">
-      <div v-if="!stats && !error">
-        <div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div v-for="i in 4" :key="i" class="animate-pulse rounded-lg bg-gray-700 p-4 text-center">
-            <div class="mx-auto mb-2 h-8 w-12 rounded bg-gray-600" />
-            <div class="mx-auto h-3 w-16 rounded bg-gray-600" />
+    <p v-if="error" class="py-4 text-body text-danger-ink" role="alert">{{ error }}</p>
+
+    <div v-else class="space-y-8">
+      <section aria-labelledby="admin-users-heading">
+        <h2 id="admin-users-heading" class="mb-2 px-1 text-title font-bold text-ink lowercase">users</h2>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div v-for="stat in userStats" :key="stat.label" class="rounded-lg border border-line bg-surface p-4">
+            <p class="text-h1 font-bold text-ink tabular-nums">
+              <span v-if="stats">{{ stat.value }}</span>
+              <span v-else class="inline-block h-7 w-12 animate-pulse rounded-sm bg-ink/10" aria-hidden="true" />
+            </p>
+            <p class="text-meta text-ink-subtle lowercase">{{ stat.label }}</p>
           </div>
         </div>
-        <div class="mb-6 animate-pulse rounded-lg bg-gray-700 p-4">
-          <div class="mb-3 h-3 w-28 rounded bg-gray-600" />
-          <div class="grid grid-cols-3 gap-3 text-center">
-            <div v-for="i in 3" :key="i">
-              <div class="mx-auto mb-2 h-6 w-10 rounded bg-gray-600" />
-              <div class="mx-auto h-3 w-14 rounded bg-gray-600" />
-            </div>
+      </section>
+
+      <section aria-labelledby="admin-notes-heading">
+        <h2 id="admin-notes-heading" class="mb-2 px-1 text-title font-bold text-ink lowercase">notes</h2>
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div v-for="stat in noteStats" :key="stat.label" class="rounded-lg border border-line bg-surface p-4">
+            <p class="text-h1 font-bold text-ink tabular-nums">
+              <span v-if="stats">{{ stat.value }}</span>
+              <span v-else class="inline-block h-7 w-12 animate-pulse rounded-sm bg-ink/10" aria-hidden="true" />
+            </p>
+            <p class="text-meta text-ink-subtle lowercase">{{ stat.label }}</p>
           </div>
         </div>
-      </div>
-      <div v-if="error" class="p-4 text-sm text-red-400">{{ error }}</div>
+      </section>
 
-      <template v-if="stats">
-        <!-- stat cards -->
-        <div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div class="rounded-lg bg-gray-700 p-4 text-center">
-            <p class="text-2xl font-bold text-white">{{ stats.users.total }}</p>
-            <p class="text-xs text-ink-subtle">total users</p>
-          </div>
-          <div class="rounded-lg bg-gray-700 p-4 text-center">
-            <p class="text-2xl font-bold text-green-300">{{ stats.users.verified }}</p>
-            <p class="text-xs text-ink-subtle">verified</p>
-          </div>
-          <div class="rounded-lg bg-gray-700 p-4 text-center">
-            <p class="text-2xl font-bold text-blue-300">{{ stats.users.joined_today }}</p>
-            <p class="text-xs text-ink-subtle">joined today</p>
-          </div>
-          <div class="rounded-lg bg-gray-700 p-4 text-center">
-            <p class="text-2xl font-bold text-white">{{ stats.notes.total }}</p>
-            <p class="text-xs text-ink-subtle">total notes</p>
-          </div>
-        </div>
-
-        <!-- notes breakdown -->
-        <div class="mb-6 rounded-lg bg-gray-700 p-4">
-          <p class="mb-3 text-xs font-bold tracking-wider text-ink-subtle lowercase">notes breakdown</p>
-          <div class="grid grid-cols-3 gap-3 text-center">
-            <div>
-              <p class="text-lg font-bold text-blue-300">{{ stats.notes.active }}</p>
-              <p class="text-xs text-ink-subtle">active</p>
-            </div>
-            <div>
-              <p class="text-lg font-bold text-green-300">{{ stats.notes.completed }}</p>
-              <p class="text-xs text-ink-subtle">completed</p>
-            </div>
-            <div>
-              <p class="text-lg font-bold text-red-300">{{ stats.notes.deleted }}</p>
-              <p class="text-xs text-ink-subtle">deleted</p>
-            </div>
-          </div>
-        </div>
-      </template>
-
-      <!-- nav links -->
-      <div class="flex flex-col gap-2">
+      <nav class="grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="admin sections">
         <NuxtLink
-          to="/admin/users"
-          class="flex items-center justify-between rounded-lg bg-gray-700 px-4 py-3 text-sm text-white lowercase transition-colors hover:bg-gray-600"
+          v-for="link in links"
+          :key="link.to"
+          :to="link.to"
+          class="flex items-center justify-between rounded-lg border border-line bg-surface px-4 py-3 text-body text-ink lowercase transition-shadow hover:shadow-md hover:ring-1 hover:ring-ink/15 focus-ring"
         >
-          <span>manage users</span>
-          <Icon name="uil:arrow-right" class="text-ink-faint" />
+          <span class="flex items-center gap-2.5"><Icon :name="link.icon" class="text-base text-ink-subtle" aria-hidden="true" />{{ link.label }}</span>
+          <Icon name="uil:angle-right" class="text-ink-subtle" aria-hidden="true" />
         </NuxtLink>
-        <NuxtLink
-          to="/admin/todos"
-          class="flex items-center justify-between rounded-lg bg-gray-700 px-4 py-3 text-sm text-white lowercase transition-colors hover:bg-gray-600"
-        >
-          <span>manage notes</span>
-          <Icon name="uil:arrow-right" class="text-ink-faint" />
-        </NuxtLink>
-      </div>
+      </nav>
     </div>
   </div>
 </template>

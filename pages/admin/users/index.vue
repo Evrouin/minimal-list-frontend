@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { User } from '~/types/auth'
+import { formatDate, formatIso } from '~/utils/formatDate'
 
 definePageMeta({ middleware: ['admin'], layout: 'admin' })
 
@@ -16,11 +17,8 @@ const totalCount = ref(0)
 const pageSize = 15
 const totalPages = computed(() => Math.ceil(totalCount.value / pageSize))
 
-const showDeleteDialog = ref(false)
-const userToDelete = ref<User | null>(null)
-const deleting = ref(false)
-
-const sortKey = ref<'email' | 'username' | 'is_active' | 'is_verified' | 'role' | 'created_at'>('created_at')
+type SortKey = 'email' | 'username' | 'is_active' | 'is_verified' | 'role' | 'created_at'
+const sortKey = ref<SortKey>('created_at')
 const sortAsc = ref(false)
 
 const fetchUsers = async () => {
@@ -28,6 +26,7 @@ const fetchUsers = async () => {
     const res = await api.getUsers(page.value, search.value || undefined)
     users.value = res.results
     totalCount.value = res.count
+    error.value = ''
   } catch {
     error.value = 'failed to load users'
   }
@@ -56,7 +55,7 @@ const goToPage = async (p: number) => {
   searching.value = false
 }
 
-const toggleSort = (key: typeof sortKey.value) => {
+const toggleSort = (key: SortKey) => {
   if (sortKey.value === key) sortAsc.value = !sortAsc.value
   else {
     sortKey.value = key
@@ -68,173 +67,121 @@ const sortedUsers = computed(() => {
   const k = sortKey.value
   const dir = sortAsc.value ? 1 : -1
   return [...users.value].sort((a, b) => {
-    const av = a[k],
-      bv = b[k]
-    if (typeof av === 'boolean') return ((av ? 1 : 0) - (bv ? 1 : 0)) * dir
-    return String(av).localeCompare(String(bv)) * dir
+    const av = a[k]
+    const bv = b[k]
+    if (typeof av === 'boolean' || typeof bv === 'boolean') return ((av ? 1 : 0) - (bv ? 1 : 0)) * dir
+    return String(av ?? '').localeCompare(String(bv ?? '')) * dir
   })
 })
 
-const formatDate = (date: string) => new Date(date).toLocaleDateString()
-
-const requestDelete = (u: User, e: Event) => {
-  e.stopPropagation()
-  userToDelete.value = u
-  showDeleteDialog.value = true
-}
-
-const confirmDelete = async () => {
-  if (!userToDelete.value) return
-  deleting.value = true
-  try {
-    await api.deleteUser(userToDelete.value.uuid)
-    users.value = users.value.filter((u) => u.uuid !== userToDelete.value!.uuid)
-    totalCount.value--
-    showDeleteDialog.value = false
-  } catch {
-    error.value = 'failed to delete user'
-  }
-  deleting.value = false
-  userToDelete.value = null
-}
+const columns: { key: SortKey; label: string; center?: boolean }[] = [
+  { key: 'email', label: 'email' },
+  { key: 'username', label: 'username' },
+  { key: 'is_active', label: 'active', center: true },
+  { key: 'is_verified', label: 'verified', center: true },
+  { key: 'role', label: 'admin', center: true },
+  { key: 'created_at', label: 'joined' },
+]
+const ariaSort = (key: SortKey) => (sortKey.value === key ? (sortAsc.value ? 'ascending' : 'descending') : 'none')
+const userLink = (u: User) => `/admin/users/${u.uuid}`
 </script>
 
 <template>
   <div class="flex flex-1 flex-col">
     <PageHeader title="users">
-      <input
-        v-model="search"
-        type="text"
-        placeholder="search..."
-        class="w-40 rounded-lg bg-gray-700 px-3 py-1.5 text-xs text-white placeholder-ink-faint focus-ring-inset"
-        @input="onSearch"
-      >
-      <NuxtLink to="/admin/users/create" class="text-sm text-ink-subtle lowercase hover:text-white">create</NuxtLink>
-      <NuxtLink to="/admin" class="text-sm text-ink-subtle lowercase hover:text-white">back</NuxtLink>
+      <AppButton variant="primary" size="sm" to="/admin/users/create">
+        <Icon name="uil:plus" aria-hidden="true" /> create user
+      </AppButton>
     </PageHeader>
 
-    <div v-if="loading" class="flex justify-center items-center w-full py-4">
-      <AppSpinner size="lg" class="text-ink-subtle" />
-    </div>
-    <div v-else-if="error" class="p-4 text-sm text-red-400">{{ error }}</div>
+    <AppInput
+      v-model="search"
+      type="search"
+      class="mb-4 sm:max-w-xs"
+      placeholder="search email or username…"
+      aria-label="search users"
+      autocomplete="off"
+      @input="onSearch"
+    />
 
-    <div v-else :class="searching ? 'opacity-50' : ''" class="flex flex-1 flex-col justify-between">
+    <AppSpinner v-if="loading" class="py-6 text-ink-subtle" />
+    <p v-else-if="error" class="py-4 text-body text-danger-ink" role="alert">{{ error }}</p>
+
+    <div v-else class="flex flex-1 flex-col justify-between transition-opacity" :class="searching ? 'opacity-50' : ''" :aria-busy="searching">
       <div>
-        <!-- mobile: card layout -->
-        <div class="flex flex-col gap-3 md:hidden">
-          <div
-            v-for="u in sortedUsers"
-            :key="u.uuid"
-            class="cursor-pointer rounded-lg bg-gray-700 p-4 transition-colors hover:bg-gray-600"
-            @click="navigateTo(`/admin/users/${u.uuid}`)"
-          >
-            <div class="mb-2 flex items-start justify-between">
-              <div class="min-w-0 flex-1">
-                <p class="truncate text-xs font-medium text-white">{{ u.email }}</p>
-                <p class="text-xs text-ink-subtle">{{ u.username || '—' }}</p>
+        <!-- mobile: list -->
+        <ul class="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface md:hidden">
+          <li v-for="u in sortedUsers" :key="u.uuid">
+            <NuxtLink :to="userLink(u)" class="block px-4 py-3 transition-colors hover:bg-ink/5 focus-ring-inset">
+              <div class="flex items-center justify-between gap-3">
+                <p class="min-w-0 truncate text-body text-ink">{{ u.email }}</p>
+                <PillBadge v-if="u.role === 1" color="yellow" label="admin" />
               </div>
-              <button class="ml-2 cursor-pointer text-red-400 hover:text-red-300" @click="requestDelete(u, $event)">
-                <Icon name="uil:trash" class="text-sm" />
-              </button>
-            </div>
-            <div class="flex items-center gap-3 text-xs">
-              <span :class="u.is_active ? 'text-green-300' : 'text-red-300'">
-                {{ u.is_active ? 'active' : 'deactivated' }}
-              </span>
-              <span v-if="u.scheduled_deletion_at" class="text-orange-400">
-                deletion {{ new Date(u.scheduled_deletion_at).toLocaleDateString() }}
-              </span>
-              <span :class="u.is_verified ? 'text-green-300' : 'text-red-300'">
-                {{ u.is_verified ? 'verified' : 'unverified' }}
-              </span>
-              <span v-if="u.role === 1" class="text-yellow-300">admin</span>
-              <span class="ml-auto text-ink-subtle">{{ formatDate(u.created_at) }}</span>
-            </div>
-          </div>
-          <div v-if="users.length === 0" class="p-4 text-center text-sm text-ink-subtle">no users</div>
-        </div>
+              <p class="mt-0.5 flex flex-wrap gap-x-3 text-meta text-ink-subtle">
+                <span>{{ u.username || '—' }}</span>
+                <span v-if="!u.is_active" class="text-danger-ink">deactivated</span>
+                <span v-if="!u.is_verified">unverified</span>
+                <span v-if="u.scheduled_deletion_at" class="text-warning">deletion {{ formatDate(u.scheduled_deletion_at) }}</span>
+                <span class="ml-auto">{{ formatDate(u.created_at) }}</span>
+              </p>
+            </NuxtLink>
+          </li>
+          <li v-if="users.length === 0" class="p-4 text-center text-body text-ink-subtle">no users</li>
+        </ul>
 
-        <!-- desktop: table layout -->
-        <div class="hidden min-h-130 overflow-hidden rounded-lg bg-gray-800 md:block">
-          <table class="w-full text-left text-xs text-white">
-            <thead class="border-b border-white/10 text-xs text-ink-subtle lowercase">
+        <!-- desktop: table -->
+        <div class="hidden overflow-hidden rounded-lg border border-line bg-surface md:block">
+          <table class="w-full table-fixed text-left text-body text-ink">
+            <thead class="border-b border-line text-meta text-ink-subtle">
               <tr>
-                <th class="w-64 cursor-pointer px-4 py-3 select-none hover:text-white" @click="toggleSort('email')">
-                  email
-                  <span v-if="sortKey === 'email'" class="text-white">{{ sortAsc ? '↑' : '↓' }}</span>
+                <th
+                  v-for="col in columns"
+                  :key="col.key"
+                  scope="col"
+                  :aria-sort="ariaSort(col.key)"
+                  class="px-4 py-2.5 font-normal"
+                  :class="[col.center ? 'w-20 text-center' : '', col.key === 'email' ? 'w-[34%]' : '', col.key === 'created_at' ? 'w-28' : '']"
+                >
+                  <button type="button" class="inline-flex cursor-pointer items-center gap-1 rounded-sm lowercase hover:text-ink focus-ring" @click="toggleSort(col.key)">
+                    {{ col.label }}
+                    <Icon
+                      v-if="sortKey === col.key"
+                      :name="sortAsc ? 'uil:arrow-up' : 'uil:arrow-down'"
+                      class="text-sm text-ink"
+                      aria-hidden="true"
+                    />
+                  </button>
                 </th>
-                <th class="cursor-pointer px-4 py-3 select-none hover:text-white" @click="toggleSort('username')">
-                  username
-                  <span v-if="sortKey === 'username'" class="text-white">{{ sortAsc ? '↑' : '↓' }}</span>
-                </th>
-                <th class="cursor-pointer px-4 py-3 text-center select-none hover:text-white" @click="toggleSort('is_active')">
-                  active
-                  <span v-if="sortKey === 'is_active'" class="text-white">{{ sortAsc ? '↑' : '↓' }}</span>
-                </th>
-                <th class="cursor-pointer px-4 py-3 text-center select-none hover:text-white" @click="toggleSort('is_verified')">
-                  verified
-                  <span v-if="sortKey === 'is_verified'" class="text-white">{{ sortAsc ? '↑' : '↓' }}</span>
-                </th>
-                <th class="cursor-pointer px-4 py-3 text-center select-none hover:text-white" @click="toggleSort('role')">
-                  admin
-                  <span v-if="sortKey === 'role'" class="text-white">{{ sortAsc ? '↑' : '↓' }}</span>
-                </th>
-                <th class="cursor-pointer px-4 py-3 text-center select-none hover:text-white" @click="toggleSort('created_at')">
-                  joined
-                  <span v-if="sortKey === 'created_at'" class="text-white">{{ sortAsc ? '↑' : '↓' }}</span>
-                </th>
-                <th class="px-4 py-3" />
               </tr>
             </thead>
-            <tbody>
+            <tbody class="divide-y divide-line">
               <tr
                 v-for="u in sortedUsers"
                 :key="u.uuid"
-                class="cursor-pointer border-t border-white/5 transition-colors hover:bg-white/5"
-                @click="navigateTo(`/admin/users/${u.uuid}`)"
+                class="relative cursor-pointer transition-colors hover:bg-ink/5 has-focus-visible:bg-ink/5"
+                @click="navigateTo(userLink(u))"
               >
-                <td class="w-64 truncate px-4 py-3">{{ u.email }}</td>
-                <td class="px-4 py-3 text-ink-muted">{{ u.username || '—' }}</td>
-                <td class="px-4 py-3 text-center">
-                  <PillBadge :color="u.is_active ? 'green' : 'red'" :label="u.is_active ? 'yes' : 'no'" />
+                <td class="truncate px-4 py-2.5">
+                  <NuxtLink :to="userLink(u)" class="rounded-sm focus-ring" @click.stop>{{ u.email }}</NuxtLink>
+                  <span v-if="u.scheduled_deletion_at" class="ml-2 text-meta text-warning" :title="`scheduled for deletion ${formatDate(u.scheduled_deletion_at)}`">
+                    pending deletion
+                  </span>
                 </td>
-                <td class="px-4 py-3 text-center">
-                  <PillBadge :color="u.is_verified ? 'green' : 'red'" :label="u.is_verified ? 'yes' : 'no'" />
+                <td class="truncate px-4 py-2.5 text-ink-muted">{{ u.username || '—' }}</td>
+                <td class="px-4 py-2.5 text-center"><AdminFlag :value="u.is_active" label="active" /></td>
+                <td class="px-4 py-2.5 text-center"><AdminFlag :value="u.is_verified" label="verified" /></td>
+                <td class="px-4 py-2.5 text-center"><AdminFlag :value="u.role === 1" label="admin" tone="warning" /></td>
+                <td class="px-4 py-2.5 text-meta text-ink-subtle">
+                  <time :datetime="formatIso(u.created_at)">{{ formatDate(u.created_at) }}</time>
                 </td>
-                <td class="px-4 py-3 text-center">
-                  <PillBadge :color="u.role === 1 ? 'green' : 'muted'" :label="u.role === 1 ? 'yes' : 'no'" />
-                </td>
-                <td class="px-4 py-3 text-center text-ink-subtle">{{ formatDate(u.created_at) }}</td>
-                <td class="px-4 py-3">
-                  <button class="cursor-pointer text-red-400 hover:text-red-300" @click="requestDelete(u, $event)">
-                    <Icon name="uil:trash" />
-                  </button>
-                </td>
-              </tr>
-              <tr
-                v-for="n in sortedUsers.length > 0 ? pageSize - sortedUsers.length : 0"
-                :key="'empty-' + n"
-                class="border-t border-white/5"
-              >
-                <td :colspan="7" class="px-4 py-3">&nbsp;</td>
               </tr>
             </tbody>
           </table>
-          <div v-if="users.length === 0" class="p-4 text-center text-sm text-ink-subtle">no users</div>
+          <p v-if="users.length === 0" class="p-4 text-center text-body text-ink-subtle">no users</p>
         </div>
       </div>
 
-      <!-- pagination -->
       <AdminPagination :page="page" :total-pages="totalPages" :total-count="totalCount" label="users" @update:page="goToPage" />
     </div>
-
-    <ConfirmDialog
-      v-model="showDeleteDialog"
-      title="delete user"
-      :message="`permanently delete ${userToDelete?.email}? this cannot be undone.`"
-      confirm-text="delete forever"
-      :loading="deleting"
-      @confirm="confirmDelete"
-    />
   </div>
 </template>
