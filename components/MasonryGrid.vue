@@ -73,8 +73,9 @@ const initGrid = () => {
 
   grid = new Muuri(containerRef.value, {
     items: '.muuri-item',
-    layoutDuration: reduceMotion ? 0 : 300,
-    dragRelease: { duration: reduceMotion ? 0 : 300, easing: 'ease', useDragContainer: true },
+    layoutDuration: reduceMotion ? 0 : 200,
+    layoutEasing: 'ease',
+    dragRelease: { duration: reduceMotion ? 0 : 200, easing: 'ease', useDragContainer: true },
     dragEnabled: props.dragEnabled ?? false,
     dragSort: () => (grid ? [grid] : []),
     dragStartPredicate: { delay: 0, distance: 10 },
@@ -246,7 +247,6 @@ watch(
       if (newEls.length > 0) {
         newEls.forEach((el) => {
           el.style.width = w + 'px'
-          el.style.transition = 'none'
         })
         const firstNewIdx = newEls[0] ? domEls.indexOf(newEls[0]) : -1
         grid.add(newEls, { index: firstNewIdx, layout: false })
@@ -258,12 +258,7 @@ watch(
             if (!img.complete) img.addEventListener('load', refreshLayout, { once: true })
           })
         })
-        requestAnimationFrame(() => {
-          newEls.forEach((el) => {
-            el.style.transition = ''
-          })
-          refreshLayout()
-        })
+        requestAnimationFrame(refreshLayout)
       }
     })
   },
@@ -298,12 +293,10 @@ defineExpose({ containerRef, refreshLayout, reinit: initGrid, ready })
   position: absolute;
   margin: 10px;
   z-index: auto;
-  transition: transform 0.3s ease;
   opacity: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   .muuri-item {
-    transition: none;
     animation: none;
     opacity: 1;
   }
@@ -321,7 +314,6 @@ defineExpose({ containerRef, refreshLayout, reinit: initGrid, ready })
 }
 .muuri-item.muuri-item-dragging {
   z-index: 3;
-  transition: none;
 }
 .muuri-item.muuri-item-releasing {
   z-index: 2;
