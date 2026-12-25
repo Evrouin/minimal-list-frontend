@@ -17,7 +17,6 @@ const { filteredTodos, loading } = storeToRefs(todoStore)
 const isRemindersFolder = computed(() => folderStore.activeFolder?.name === 'reminders')
 const isTasksFolder = computed(() => folderStore.activeFolder?.name === 'tasks')
 
-const isScrolledDown = ref(false)
 
 watch(
   () => todoStore.filterType,
@@ -32,11 +31,6 @@ watch(
     })
   },
 )
-const onScrollUpdate = () => {
-  isScrolledDown.value = window.scrollY > 150
-}
-onMounted(() => window.addEventListener('scroll', onScrollUpdate, { passive: true }))
-onUnmounted(() => window.removeEventListener('scroll', onScrollUpdate))
 
 const { isSearching, refresh: refreshSearch } = useSearch()
 
@@ -202,17 +196,37 @@ const onUnpinnedReorder = (uuid: string, newIndex: number) => handleReorder('unp
 
 const { show: showToast, notify, flushAll } = useUndoToast()
 
-const { showBulkDeleteDialog, bulkDeleteIds, requestBulkDelete, confirmBulkDelete, bulkRestoreSelected, bulkPinSelected } = useBulkActions({
+const {
+  showBulkDeleteDialog,
+  bulkDeleteIds,
+  requestBulkDelete,
+  confirmBulkDelete,
+  bulkRestoreSelected,
+  bulkPinSelected,
+  bulkArchiveSelected,
+  bulkUnarchiveSelected,
+} = useBulkActions({
   exitMultiSelect,
   tap,
   showToast,
+  notify,
 })
 
-const bulkUnarchiveSelected = async (ids: string[]) => {
-  tap()
-  await Promise.all(ids.map((id) => todoStore.unarchiveNote(id)))
-  exitMultiSelect()
+const inTrashOrArchive = computed(() => todoStore.filterType === 'deleted' || todoStore.filterType === 'archived')
+
+// Esc / Android back leave multi-select.
+const onSelectKeydown = (e: KeyboardEvent) => {
+  if (e.key === 'Escape' && multiSelectMode.value && !document.querySelector('[aria-modal="true"]')) exitMultiSelect()
 }
+onMounted(() => document.addEventListener('keydown', onSelectKeydown))
+onUnmounted(() => {
+  document.removeEventListener('keydown', onSelectKeydown)
+  if (multiSelectMode.value) useBackHandler().pop()
+})
+watch(multiSelectMode, (on) => {
+  if (on) useBackHandler().push(exitMultiSelect)
+  else useBackHandler().pop()
+})
 
 // --- Event handlers ---
 
@@ -508,68 +522,6 @@ defineExpose({
   </div>
 
   <div v-else class="pt-2 transition-opacity duration-base" :class="loading ? 'pointer-events-none animate-pulse' : ''">
-    <!-- Multi-select bar -->
-    <div
-      v-if="multiSelectMode"
-      class="sticky top-0 z-sticky mb-4 flex items-center justify-end gap-1.5 bg-gray-800 pr-2.5 transition-[padding]"
-      :class="isScrolledDown ? 'py-3' : 'py-1.5'"
-    >
-      <button
-        v-if="allSelectedUnpinned && todoStore.filterType !== 'deleted' && todoStore.filterType !== 'archived' && !isRemindersFolder"
-        class="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-white/20 text-gray-400 hover:bg-gray-700 hover:text-blue-400"
-        title="Pin selected"
-        @click="bulkPinSelected(selectedIds, true)"
-      >
-        <Icon name="uil:bookmark" class="h-3 w-3" />
-      </button>
-      <button
-        v-if="allSelectedPinned && todoStore.filterType !== 'deleted' && todoStore.filterType !== 'archived' && !isRemindersFolder"
-        class="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-white/20 text-blue-400 hover:bg-gray-700 hover:text-gray-400"
-        title="Unpin selected"
-        @click="bulkPinSelected(selectedIds, false)"
-      >
-        <Icon name="uil:bookmark-full" class="h-3 w-3" />
-      </button>
-      <button
-        v-if="todoStore.filterType === 'deleted'"
-        class="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-white/20 text-gray-400 hover:bg-gray-700 hover:text-white"
-        title="Restore selected"
-        @click="bulkRestoreSelected(selectedIds)"
-      >
-        <Icon name="uil:redo" class="h-3 w-3" />
-      </button>
-      <button
-        v-if="todoStore.filterType === 'archived'"
-        class="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-white/20 text-gray-400 hover:bg-gray-700 hover:text-white"
-        title="Unarchive selected"
-        @click="bulkUnarchiveSelected(selectedIds)"
-      >
-        <Icon name="uil:archive-alt" class="h-3 w-3" />
-      </button>
-      <button
-        v-if="todoStore.filterType !== 'deleted' && todoStore.filterType !== 'archived'"
-        class="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-white/20 text-gray-400 hover:bg-gray-700 hover:text-white"
-        title="Move selected to folder"
-        aria-label="Move selected to folder"
-        @click="requestMove(selectedIds, 'bulk')"
-      >
-        <Icon name="uil:folder" class="h-3 w-3" />
-      </button>
-      <button
-        class="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-white/20 text-gray-400 hover:bg-gray-700 hover:text-red-400"
-        title="Delete selected"
-        @click="requestBulkDelete(selectedIds)"
-      >
-        <Icon name="uil:trash" class="h-3 w-3" />
-      </button>
-      <div class="inline-flex items-center gap-1 rounded-full bg-gray-900 px-3 py-1">
-        <span class="text-xs leading-none text-ink-muted">{{ selectedIds.length }} selected</span>
-        <button class="flex h-4 w-4 cursor-pointer items-center justify-center text-ink-subtle hover:text-white" @click="exitMultiSelect">
-          <Icon name="uil:times" class="h-3 w-3" />
-        </button>
-      </div>
-    </div>
-
     <!-- Deleted/Archived sections (grouped by date) -->
     <template v-if="todoStore.filterType === 'deleted' || todoStore.filterType === 'archived'">
       <div v-for="section in deletedSections" :key="section.label" class="mb-6">
@@ -643,6 +595,82 @@ defineExpose({
       </div>
     </template>
   </div>
+
+  <!-- Multi-select bar: overlays the top of the page so the grid never moves -->
+  <Teleport to="body">
+    <Transition name="slide">
+      <div
+        v-if="multiSelectMode"
+        class="fixed inset-x-0 top-0 z-drawer flex h-14 items-center gap-1 bg-bg/95 px-2 shadow-md ring-1 ring-line backdrop-blur sm:px-4"
+        role="toolbar"
+        aria-label="selected notes"
+      >
+        <AppButton variant="ghost" icon aria-label="clear selection" title="clear selection" @click="exitMultiSelect">
+          <Icon name="uil:times" class="size-5" aria-hidden="true" />
+        </AppButton>
+        <span class="mr-auto pl-1 text-body text-ink lowercase" aria-live="polite">{{ selectedIds.length }} selected</span>
+        <template v-if="!inTrashOrArchive">
+          <AppButton
+            v-if="allSelectedUnpinned && !isRemindersFolder"
+            variant="ghost"
+            icon
+            aria-label="pin"
+            title="pin"
+            @click="bulkPinSelected(selectedIds, true)"
+          >
+            <Icon name="uil:bookmark" class="size-4" aria-hidden="true" />
+          </AppButton>
+          <AppButton
+            v-if="allSelectedPinned && !isRemindersFolder"
+            variant="ghost"
+            icon
+            class="text-accent-ink"
+            aria-label="unpin"
+            title="unpin"
+            @click="bulkPinSelected(selectedIds, false)"
+          >
+            <Icon name="uil:bookmark-full" class="size-4" aria-hidden="true" />
+          </AppButton>
+          <AppButton variant="ghost" icon aria-label="move to folder" title="move to folder" @click="requestMove(selectedIds, 'bulk')">
+            <Icon name="uil:folder" class="size-4" aria-hidden="true" />
+          </AppButton>
+          <AppButton variant="ghost" icon aria-label="archive" title="archive" @click="bulkArchiveSelected(selectedIds)">
+            <Icon name="uil:archive" class="size-4" aria-hidden="true" />
+          </AppButton>
+        </template>
+        <AppButton
+          v-if="todoStore.filterType === 'deleted'"
+          variant="ghost"
+          icon
+          aria-label="restore"
+          title="restore"
+          @click="bulkRestoreSelected(selectedIds)"
+        >
+          <Icon name="uil:redo" class="size-4" aria-hidden="true" />
+        </AppButton>
+        <AppButton
+          v-if="todoStore.filterType === 'archived'"
+          variant="ghost"
+          icon
+          aria-label="unarchive"
+          title="unarchive"
+          @click="bulkUnarchiveSelected(selectedIds)"
+        >
+          <Icon name="uil:archive-alt" class="size-4" aria-hidden="true" />
+        </AppButton>
+        <AppButton
+          variant="ghost"
+          icon
+          class="hover:text-danger-ink"
+          :aria-label="allSelectedDeleted ? 'delete forever' : 'move to trash'"
+          :title="allSelectedDeleted ? 'delete forever' : 'move to trash'"
+          @click="requestBulkDelete(selectedIds)"
+        >
+          <Icon name="uil:trash-alt" class="size-4" aria-hidden="true" />
+        </AppButton>
+      </div>
+    </Transition>
+  </Teleport>
 
   <NoteEditor
     ref="noteEditorRef"
