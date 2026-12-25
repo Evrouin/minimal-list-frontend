@@ -38,7 +38,7 @@ export default defineNuxtConfig({
       ],
     },
   },
-  modules: ['@nuxt/ui', '@nuxt/icon', '@nuxt/eslint', '@pinia/nuxt', '@nuxt/fonts'],
+  modules: ['@nuxt/icon', '@nuxt/eslint', '@pinia/nuxt', '@nuxt/fonts'],
   icon: {
     clientBundle: {
       scan: true,
