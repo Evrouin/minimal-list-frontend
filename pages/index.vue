@@ -259,78 +259,7 @@ const { pulling, pullDistance, refreshing: pullRefreshing, threshold } = usePull
 
 <template>
   <!-- Landing page for unauthenticated users -->
-  <div v-if="!isLoggedIn" class="flex min-h-screen flex-col bg-gray-800">
-    <nav class="flex items-center justify-between px-6 py-4">
-      <div class="flex items-center gap-2">
-        <AppLogo :size="22" class="text-white" />
-        <span class="text-lg font-bold text-white lowercase">minimal list</span>
-      </div>
-    </nav>
-    <div class="flex flex-1 flex-col items-center justify-center px-6 pt-10 text-center sm:pt-0">
-      <h1 class="mb-4 text-2xl font-bold text-white lowercase sm:text-4xl">notes, simplified.</h1>
-      <p class="mb-8 max-w-xs text-xs leading-relaxed text-ink-subtle sm:max-w-md sm:text-sm">
-        a minimalist space for your notes and recordings. built to keep you focused.
-      </p>
-      <p class="mb-6 text-xs tracking-widest text-ink-subtle">write. record. remember.</p>
-      <div class="flex gap-3">
-        <NuxtLink
-          to="/auth/register"
-          class="rounded-lg bg-gray-600 px-6 py-2.5 text-xs font-medium text-white lowercase transition-colors hover:bg-gray-500"
-        >
-          get started
-        </NuxtLink>
-        <NuxtLink
-          to="/faq"
-          class="rounded-lg border border-white/10 px-6 py-2.5 text-xs text-ink-subtle lowercase transition-colors hover:border-white/20 hover:text-white"
-        >
-          learn more
-        </NuxtLink>
-        <NuxtLink
-          to="/auth/login"
-          class="rounded-lg border border-white/10 px-6 py-2.5 text-xs text-ink-subtle lowercase transition-colors hover:border-white/20 hover:text-white"
-        >
-          login
-        </NuxtLink>
-      </div>
-    </div>
-    <div class="px-6 pt-8 pb-20">
-      <div class="mx-auto grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div class="rounded-lg bg-gray-700 p-5">
-          <Icon name="uil:edit" class="mb-2 text-lg text-ink-faint" />
-          <p class="text-xs font-medium text-white">rich text editing</p>
-          <p class="mt-1 text-xs text-ink-subtle">bold, lists, task lists, and more with a full editor.</p>
-        </div>
-        <div class="rounded-lg bg-gray-700 p-5">
-          <Icon name="uil:microphone" class="mb-2 text-lg text-ink-faint" />
-          <p class="text-xs font-medium text-white">voice notes</p>
-          <p class="mt-1 text-xs text-ink-subtle">record audio directly in your notes with playback.</p>
-        </div>
-        <div class="rounded-lg bg-gray-700 p-5">
-          <Icon name="uil:bell" class="mb-2 text-lg text-ink-faint" />
-          <p class="text-xs font-medium text-white">reminders</p>
-          <p class="mt-1 text-xs text-ink-subtle">set date and time reminders with notifications.</p>
-        </div>
-        <div class="rounded-lg bg-gray-700 p-5">
-          <Icon name="uil:link" class="mb-2 text-lg text-ink-faint" />
-          <p class="text-xs font-medium text-white">link previews</p>
-          <p class="mt-1 text-xs text-ink-subtle">paste a url and see a preview card automatically.</p>
-        </div>
-        <div class="rounded-lg bg-gray-700 p-5">
-          <Icon name="uil:image" class="mb-2 text-lg text-ink-faint" />
-          <p class="text-xs font-medium text-white">images & colors</p>
-          <p class="mt-1 text-xs text-ink-subtle">attach images and color-code your notes.</p>
-        </div>
-        <div class="rounded-lg bg-gray-700 p-5">
-          <Icon name="uil:mobile-android" class="mb-2 text-lg text-ink-faint" />
-          <p class="text-xs font-medium text-white">android app</p>
-          <p class="mt-1 text-xs text-ink-subtle">native android app with haptics and notifications.</p>
-        </div>
-      </div>
-    </div>
-    <div class="px-6 pb-6 text-center">
-      <p class="text-xs text-ink-subtle">built by evrouin</p>
-    </div>
-  </div>
+  <LandingPage v-if="!isLoggedIn" />
 
   <!-- Notes app for authenticated users -->
   <div v-else class="flex min-h-screen w-full flex-col items-center bg-gray-800 pt-10">
