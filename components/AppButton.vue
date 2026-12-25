@@ -22,7 +22,7 @@
 -->
 <template>
   <component
-    :is="to ? NuxtLink : 'button'"
+    :is="to ? linkComponent : 'button'"
     :to="to"
     :type="to ? undefined : (type ?? 'button')"
     :disabled="to ? undefined : isDisabled"
@@ -38,7 +38,6 @@
 
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router'
-import { NuxtLink } from '#components'
 
 const props = defineProps<{
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'link'
@@ -52,6 +51,7 @@ const props = defineProps<{
   to?: RouteLocationRaw
 }>()
 
+const linkComponent = resolveComponent('NuxtLink')
 const attrs = useAttrs()
 if (import.meta.dev && props.icon && !attrs['aria-label'] && !attrs['aria-labelledby']) {
   console.warn('[AppButton] icon buttons need an aria-label')
