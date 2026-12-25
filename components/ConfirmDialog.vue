@@ -30,13 +30,13 @@ const confirm = () => {
       <h3 class="text-md mb-2 font-bold text-white lowercase">
         {{ props.title || 'confirm' }}
       </h3>
-      <p class="mb-4 text-xs text-white/70 lowercase">
+      <p class="mb-4 text-xs text-ink-muted lowercase">
         {{ props.message || 'are you sure?' }}
       </p>
       <slot />
       <div class="flex justify-end gap-2">
         <button
-          class="cursor-pointer rounded-lg px-4 py-2 text-xs text-white/60 lowercase hover:text-white"
+          class="cursor-pointer rounded-lg px-4 py-2 text-xs text-ink-subtle lowercase hover:text-white"
           :disabled="props.loading"
           @click="close"
         >

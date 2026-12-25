@@ -120,7 +120,7 @@ const cardClasses = computed(() => [
       @error="onImageError"
     >
     <ModalOverlay :show="showPreview" backdrop-class="bg-black/80" @click="showPreview = false">
-      <button class="absolute top-4 right-4 cursor-pointer text-2xl text-white/60 hover:text-white" @click.stop="showPreview = false">
+      <button class="absolute top-4 right-4 cursor-pointer text-2xl text-ink-subtle hover:text-white" @click.stop="showPreview = false">
         ✕
       </button>
       <img alt="" :src="todo.image" class="max-h-[90vh] max-w-[90vw] rounded-lg object-contain" @click.stop @error="onImageError" >
@@ -221,7 +221,7 @@ const cardClasses = computed(() => [
     </div>
     <AudioPlayer v-if="!todo.editing && todo.audio" :src="todo.audio" @audio-interact="(v: boolean) => emit('audio-interact', v)" />
     <div v-if="!todo.editing && now" class="flex items-center justify-between">
-      <span class="text-xs text-white/30">
+      <span class="text-xs text-ink-subtle">
         {{ timeAgo(todo.created_at) }}
         <template v-if="todo.reminder_at">
           ·
@@ -233,7 +233,7 @@ const cardClasses = computed(() => [
           <span :class="new Date(todo.reminder_at).getTime() <= now ? 'text-red-400' : 'text-yellow-400'">
             {{ new Date(todo.reminder_at).getTime() <= now ? 'overdue' : `in ${timeAgo(todo.reminder_at, true)}` }}
           </span>
-          <span v-if="todo.recurrence_rule && todo.recurrence_rule !== 'none'" class="text-white/30">
+          <span v-if="todo.recurrence_rule && todo.recurrence_rule !== 'none'" class="text-ink-subtle">
             ·
             <Icon name="uil:repeat" class="inline text-xs" />
             {{ todo.recurrence_rule }}
@@ -247,7 +247,7 @@ const cardClasses = computed(() => [
       </span>
       <div
         v-if="!todo.deleted && draggable !== false"
-        class="drag-handle cursor-grab px-1 text-white/20 active:cursor-grabbing lg:hidden"
+        class="drag-handle cursor-grab px-1 text-ink-faint active:cursor-grabbing lg:hidden"
         @click.stop
       >
         <Icon name="uil:draggabledots" class="text-sm" />
@@ -271,21 +271,21 @@ const cardClasses = computed(() => [
           <!-- eslint-disable vue/no-mutating-props -->
           <ReminderPicker v-model="todo.reminder_at" v-model:recurrence="todo.recurrence_rule" sm />
           <!-- eslint-enable vue/no-mutating-props -->
-          <label class="cursor-pointer rounded px-2 py-0.5 text-white/30 transition-colors hover:text-white/60">
+          <label class="cursor-pointer rounded px-2 py-0.5 text-ink-subtle transition-colors hover:text-ink-muted">
             <Icon name="uil:image" class="text-xs" />
             <input type="file" accept="image/*" class="hidden" @change="(e: Event) => emit('image-select', e)" >
           </label>
           <button
             type="button"
-            class="cursor-pointer rounded px-2 py-0.5 text-white/30 transition-colors hover:text-white/60"
+            class="cursor-pointer rounded px-2 py-0.5 text-ink-subtle transition-colors hover:text-ink-muted"
             @click="emit('expand')"
           >
             <Icon name="uil:expand-arrows-alt" class="text-xs" />
           </button>
-          <button type="button" class="cursor-pointer rounded px-2 py-0.5 text-xs text-white/40 hover:text-white" @click="emit('cancel')">
+          <button type="button" class="cursor-pointer rounded px-2 py-0.5 text-xs text-ink-subtle hover:text-white" @click="emit('cancel')">
             cancel
           </button>
-          <button type="button" class="cursor-pointer rounded px-2 py-0.5 text-xs text-white/60 hover:text-white" @click="emit('save')">
+          <button type="button" class="cursor-pointer rounded px-2 py-0.5 text-xs text-ink-subtle hover:text-white" @click="emit('save')">
             save
           </button>
         </div>

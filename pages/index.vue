@@ -321,10 +321,10 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
     </nav>
     <div class="flex flex-1 flex-col items-center justify-center px-6 pt-10 text-center sm:pt-0">
       <h1 class="mb-4 text-2xl font-bold text-white lowercase sm:text-4xl">notes, simplified.</h1>
-      <p class="mb-8 max-w-xs text-xs leading-relaxed text-white/40 sm:max-w-md sm:text-sm">
+      <p class="mb-8 max-w-xs text-xs leading-relaxed text-ink-subtle sm:max-w-md sm:text-sm">
         a minimalist space for your notes and recordings. built to keep you focused.
       </p>
-      <p class="mb-6 text-xs tracking-widest text-white/20">write. record. remember.</p>
+      <p class="mb-6 text-xs tracking-widest text-ink-subtle">write. record. remember.</p>
       <div class="flex gap-3">
         <NuxtLink
           to="/auth/register"
@@ -334,13 +334,13 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
         </NuxtLink>
         <NuxtLink
           to="/faq"
-          class="rounded-lg border border-white/10 px-6 py-2.5 text-xs text-white/60 lowercase transition-colors hover:border-white/20 hover:text-white"
+          class="rounded-lg border border-white/10 px-6 py-2.5 text-xs text-ink-subtle lowercase transition-colors hover:border-white/20 hover:text-white"
         >
           learn more
         </NuxtLink>
         <NuxtLink
           to="/auth/login"
-          class="rounded-lg border border-white/10 px-6 py-2.5 text-xs text-white/60 lowercase transition-colors hover:border-white/20 hover:text-white"
+          class="rounded-lg border border-white/10 px-6 py-2.5 text-xs text-ink-subtle lowercase transition-colors hover:border-white/20 hover:text-white"
         >
           login
         </NuxtLink>
@@ -349,39 +349,39 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
     <div class="px-6 pt-8 pb-20">
       <div class="mx-auto grid max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div class="rounded-lg bg-gray-700 p-5">
-          <Icon name="uil:edit" class="mb-2 text-lg text-white/40" />
+          <Icon name="uil:edit" class="mb-2 text-lg text-ink-faint" />
           <p class="text-xs font-medium text-white">rich text editing</p>
-          <p class="mt-1 text-xs text-white/30">bold, lists, task lists, and more with a full editor.</p>
+          <p class="mt-1 text-xs text-ink-subtle">bold, lists, task lists, and more with a full editor.</p>
         </div>
         <div class="rounded-lg bg-gray-700 p-5">
-          <Icon name="uil:microphone" class="mb-2 text-lg text-white/40" />
+          <Icon name="uil:microphone" class="mb-2 text-lg text-ink-faint" />
           <p class="text-xs font-medium text-white">voice notes</p>
-          <p class="mt-1 text-xs text-white/30">record audio directly in your notes with playback.</p>
+          <p class="mt-1 text-xs text-ink-subtle">record audio directly in your notes with playback.</p>
         </div>
         <div class="rounded-lg bg-gray-700 p-5">
-          <Icon name="uil:bell" class="mb-2 text-lg text-white/40" />
+          <Icon name="uil:bell" class="mb-2 text-lg text-ink-faint" />
           <p class="text-xs font-medium text-white">reminders</p>
-          <p class="mt-1 text-xs text-white/30">set date and time reminders with notifications.</p>
+          <p class="mt-1 text-xs text-ink-subtle">set date and time reminders with notifications.</p>
         </div>
         <div class="rounded-lg bg-gray-700 p-5">
-          <Icon name="uil:link" class="mb-2 text-lg text-white/40" />
+          <Icon name="uil:link" class="mb-2 text-lg text-ink-faint" />
           <p class="text-xs font-medium text-white">link previews</p>
-          <p class="mt-1 text-xs text-white/30">paste a url and see a preview card automatically.</p>
+          <p class="mt-1 text-xs text-ink-subtle">paste a url and see a preview card automatically.</p>
         </div>
         <div class="rounded-lg bg-gray-700 p-5">
-          <Icon name="uil:image" class="mb-2 text-lg text-white/40" />
+          <Icon name="uil:image" class="mb-2 text-lg text-ink-faint" />
           <p class="text-xs font-medium text-white">images & colors</p>
-          <p class="mt-1 text-xs text-white/30">attach images and color-code your notes.</p>
+          <p class="mt-1 text-xs text-ink-subtle">attach images and color-code your notes.</p>
         </div>
         <div class="rounded-lg bg-gray-700 p-5">
-          <Icon name="uil:mobile-android" class="mb-2 text-lg text-white/40" />
+          <Icon name="uil:mobile-android" class="mb-2 text-lg text-ink-faint" />
           <p class="text-xs font-medium text-white">android app</p>
-          <p class="mt-1 text-xs text-white/30">native android app with haptics and notifications.</p>
+          <p class="mt-1 text-xs text-ink-subtle">native android app with haptics and notifications.</p>
         </div>
       </div>
     </div>
     <div class="px-6 pb-6 text-center">
-      <p class="text-xs text-white/20">built by evrouin</p>
+      <p class="text-xs text-ink-subtle">built by evrouin</p>
     </div>
   </div>
 
@@ -389,12 +389,12 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
   <div v-else class="flex min-h-screen w-screen flex-col items-center bg-gray-800 pt-10">
     <AppSidebar />
     <Transition name="slide">
-      <div v-if="!online" class="fixed top-0 z-50 w-full bg-gray-900 py-2 text-center text-xs text-white/60 lowercase">
+      <div v-if="!online" class="fixed top-0 z-50 w-full bg-gray-900 py-2 text-center text-xs text-ink-subtle lowercase">
         you're offline — changes won't sync
       </div>
     </Transition>
     <Transition name="slide">
-      <div v-if="pulling || pullRefreshing" class="fixed top-0 z-50 w-full bg-gray-900 py-2 text-center text-xs text-white/60 lowercase">
+      <div v-if="pulling || pullRefreshing" class="fixed top-0 z-50 w-full bg-gray-900 py-2 text-center text-xs text-ink-subtle lowercase">
         <span v-if="pullRefreshing">refreshing...</span>
         <span v-else-if="pullDistance >= threshold">release to refresh</span>
         <span v-else>pull to refresh</span>
@@ -408,7 +408,7 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
         <template #prepend>
           <button
             v-if="!searchOpen"
-            class="cursor-pointer text-white/60 hover:text-white focus:outline-none focus-visible:text-white"
+            class="cursor-pointer text-ink-subtle hover:text-white focus:outline-none focus-visible:text-white"
             aria-label="Open menu"
             aria-controls="app-sidebar"
             :aria-expanded="ui.sidebarOpen"
@@ -417,12 +417,12 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
             <Icon name="uil:bars" class="mt-2.5 ml-2.5 text-xl" />
           </button>
           <div v-else class="ml-2.5 mt-1.5 flex flex-1 items-center gap-2">
-            <Icon name="uil:search" class="text-lg text-white/40" />
+            <Icon name="uil:search" class="text-lg text-ink-faint" />
             <input
               ref="searchInputRef"
               :value="searchQuery"
               type="text"
-              class="w-full bg-transparent text-sm text-white outline-none placeholder:text-white/30"
+              class="w-full bg-transparent text-sm text-white outline-none placeholder:text-ink-faint"
               placeholder="search notes..."
               aria-label="Search notes in all folders"
               @input="onInput(($event.target as HTMLInputElement).value)"
@@ -431,14 +431,14 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
             <button
               type="button"
               class="shrink-0 cursor-pointer text-xs whitespace-nowrap lowercase transition-colors"
-              :class="includeArchived ? 'text-white/70 hover:text-white' : 'text-white/30 hover:text-white/60'"
+              :class="includeArchived ? 'text-ink-muted hover:text-white' : 'text-ink-subtle hover:text-ink-muted'"
               :aria-pressed="includeArchived"
               title="Include archived notes"
               @click="toggleIncludeArchived(); searchInputRef?.focus()"
             >
               + archived
             </button>
-            <button class="cursor-pointer text-white/40 hover:text-white" aria-label="Close search" @click="exitSearch">
+            <button class="cursor-pointer text-ink-subtle hover:text-white" aria-label="Close search" @click="exitSearch">
               <Icon name="uil:times" class="text-lg" />
             </button>
           </div>
@@ -446,14 +446,14 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
         <div class="flex shrink-0 items-center">
           <button
             v-if="!searchOpen"
-            class="cursor-pointer p-2 text-white/60 hover:text-white"
+            class="cursor-pointer p-2 text-ink-subtle hover:text-white"
             title="Search"
             @click="openSearch"
           >
             <Icon name="uil:search" class="text-xl" />
           </button>
           <button
-            class="hidden cursor-pointer p-2 text-white/60 hover:text-white sm:block"
+            class="hidden cursor-pointer p-2 text-ink-subtle hover:text-white sm:block"
             title="New note"
             @click="showCreateDialog = true"
           >
@@ -465,7 +465,7 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
     <div class="w-full max-w-lg px-4 pb-10 min-[1920px]:max-w-400 sm:max-w-none md:max-w-3xl lg:max-w-4xl xl:max-w-5xl 2xl:max-w-7xl">
       <TodoList ref="todoListRef" :key="todoListKey" />
       <div v-if="todoStore.loadingMore" class="flex justify-center py-4">
-        <Icon name="uil:spinner-alt" class="text-white/40 inline-block animate-spin" />
+        <Icon name="uil:spinner-alt" class="text-ink-faint inline-block animate-spin" />
       </div>
     </div>
 
@@ -496,21 +496,21 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
         class="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-lg bg-gray-900 px-4 py-2.5 text-xs whitespace-nowrap text-white shadow-lg sm:text-sm"
       >
         <button
-          class="max-w-28 cursor-pointer truncate text-white/70 lowercase hover:text-white sm:max-w-48"
+          class="max-w-28 cursor-pointer truncate text-ink-muted lowercase hover:text-white sm:max-w-48"
           @click="navigateTo({ path: '/', query: { folder: 'reminders', open: $snoozePrompt!.uuid } }); snoozeHidden = true"
         >
           {{ $snoozePrompt.title }} · due now
         </button>
-        <span class="text-white/30 lowercase">snooze</span>
+        <span class="text-ink-subtle lowercase">snooze</span>
         <button
           v-for="opt in $snoozeOptions"
           :key="opt.key"
-          class="cursor-pointer text-white/50 lowercase hover:text-white"
+          class="cursor-pointer text-ink-subtle lowercase hover:text-white"
           @click="$handleSnooze($snoozePrompt!.uuid, opt.key)"
         >
           {{ opt.label }}
         </button>
-        <button class="cursor-pointer text-white/50 lowercase hover:text-white" @click="snoozePickerOpen = true">pick</button>
+        <button class="cursor-pointer text-ink-subtle lowercase hover:text-white" @click="snoozePickerOpen = true">pick</button>
         <button class="cursor-pointer text-blue-400 lowercase hover:text-blue-300" @click="$handleDone($snoozePrompt!.uuid)">done</button>
       </div>
     </Transition>
@@ -524,7 +524,7 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
 
     <div v-if="!searchOpen" class="fixed right-6 bottom-6 z-40 flex flex-col gap-3 sm:hidden">
       <button
-        class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gray-900 text-white/60 shadow-lg transition-colors hover:bg-gray-800 hover:text-white"
+        class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gray-900 text-ink-subtle shadow-lg transition-colors hover:bg-gray-800 hover:text-white"
         @click="showMobileAdd = true"
       >
         <Icon name="uil:plus" class="h-5 w-5" />
@@ -532,7 +532,7 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
       <Transition name="fade">
         <button
           v-if="showScrollTop"
-          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gray-900 text-white/60 shadow-lg transition-colors hover:bg-gray-800 hover:text-white"
+          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gray-900 text-ink-subtle shadow-lg transition-colors hover:bg-gray-800 hover:text-white"
           @click="scrollToTop"
         >
           <Icon name="uil:arrow-up" class="h-5 w-5" />
@@ -544,14 +544,14 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
     <Transition name="fade">
       <div v-if="showScrollTop" class="fixed right-6 bottom-6 z-40 hidden flex-col gap-3 sm:flex">
         <button
-          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gray-700 text-white/60 shadow-lg transition-colors hover:bg-gray-600 hover:text-white"
+          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gray-700 text-ink-subtle shadow-lg transition-colors hover:bg-gray-600 hover:text-white"
           title="New note"
           @click="showCreateDialog = true"
         >
           <Icon name="uil:plus" class="h-5 w-5" />
         </button>
         <button
-          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gray-700 text-white/60 shadow-lg transition-colors hover:bg-gray-600 hover:text-white"
+          class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gray-700 text-ink-subtle shadow-lg transition-colors hover:bg-gray-600 hover:text-white"
           @click="scrollToTop"
         >
           <Icon name="uil:arrow-up" class="h-5 w-5" />
@@ -569,7 +569,7 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
             <button
               type="button"
               class="mt-0.5 cursor-pointer rounded p-1.5 text-sm transition-colors"
-              :class="createPinned ? 'text-blue-400' : 'text-white/30 hover:text-white/60'"
+              :class="createPinned ? 'text-blue-400' : 'text-ink-subtle hover:text-ink-muted'"
               :title="createPinned ? 'Unpin' : 'Pin'"
               @click="createPinned = !createPinned"
             >
@@ -589,7 +589,7 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
             type="text"
             placeholder="title"
             maxlength="100"
-            class="border-b border-white/20 bg-transparent text-sm placeholder-white/60 focus:outline-none"
+            class="border-b border-white/20 bg-transparent text-sm placeholder-ink-faint focus:outline-none"
             @input="(e) => { ;(e.target as HTMLInputElement).value = (e.target as HTMLInputElement).value.toLowerCase(); createTitle = (e.target as HTMLInputElement).value }"
           >
           <div class="flex-1 overflow-y-auto" @click="mobileAddEditorRef?.focus()">
@@ -605,13 +605,13 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
                 @update:recording="(v) => (createAudioRecording = v)"
               />
               <template v-if="!createAudioRecording">
-                <label class="cursor-pointer rounded px-2 py-0.5 text-white/30 transition-colors hover:text-white/60">
+                <label class="cursor-pointer rounded px-2 py-0.5 text-ink-subtle transition-colors hover:text-ink-muted">
                   <Icon name="uil:image" class="text-xs" />
                   <input type="file" accept="image/*" class="hidden" @change="onCreateImageSelect" >
                 </label>
                 <button
                   type="button"
-                  class="cursor-pointer rounded px-2 py-0.5 text-xs text-white/40 hover:text-white"
+                  class="cursor-pointer rounded px-2 py-0.5 text-xs text-ink-subtle hover:text-white"
                   @mousedown.prevent
                   @click="cancelMobileAdd"
                 >
@@ -622,8 +622,8 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
                   class="cursor-pointer rounded px-2 py-0.5 text-xs"
                   :class="
                     createTitle.trim() && (hasCreateBody || createImageFile || createAudioFile)
-                      ? 'text-white/60 hover:text-white'
-                      : 'text-white/20'
+                      ? 'text-ink-subtle hover:text-white'
+                      : 'text-ink-faint'
                   "
                   :disabled="!createTitle.trim() || (!hasCreateBody && !createImageFile && !createAudioFile)"
                   @mousedown.prevent
@@ -650,7 +650,7 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
           type="text"
           placeholder="title"
           maxlength="100"
-          class="w-full border-b border-white/20 bg-transparent pb-2 text-sm font-bold text-white lowercase placeholder-white/60 focus:outline-none"
+          class="w-full border-b border-white/20 bg-transparent pb-2 text-sm font-bold text-white lowercase placeholder-ink-faint focus:outline-none"
         >
         <div :class="createExpanded ? 'min-h-100 flex-1 overflow-y-auto' : 'min-h-37.5'">
           <LazyTiptapEditor ref="createEditorRef" v-model="createBody" placeholder="body" @submit="createDialogSubmit" />
@@ -665,7 +665,7 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
               v-if="!createAudioRecording"
               type="button"
               class="cursor-pointer rounded px-2 py-0.5 transition-colors"
-              :class="createPinned ? 'text-blue-400' : 'text-white/30 hover:text-white/60'"
+              :class="createPinned ? 'text-blue-400' : 'text-ink-subtle hover:text-ink-muted'"
               @click="createPinned = !createPinned"
             >
               <Icon name="mdi:pin" class="text-xs" />
@@ -676,7 +676,7 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
             />
             <template v-if="!createAudioRecording">
               <label
-                class="cursor-pointer rounded px-2 py-0.5 text-white/30 transition-colors hover:text-white/60"
+                class="cursor-pointer rounded px-2 py-0.5 text-ink-subtle transition-colors hover:text-ink-muted"
                 aria-label="Upload image"
               >
                 <Icon name="uil:image" class="text-xs" aria-hidden="true" />
@@ -684,14 +684,14 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
               </label>
               <button
                 type="button"
-                class="cursor-pointer rounded px-2 py-0.5 text-white/30 transition-colors hover:text-white/60"
+                class="cursor-pointer rounded px-2 py-0.5 text-ink-subtle transition-colors hover:text-ink-muted"
                 @click="createExpanded = !createExpanded"
               >
                 <Icon :name="createExpanded ? 'uil:compress-arrows' : 'uil:expand-arrows-alt'" class="text-xs" />
               </button>
               <button
                 type="button"
-                class="cursor-pointer rounded px-2 py-0.5 text-xs text-white/60 lowercase hover:text-white"
+                class="cursor-pointer rounded px-2 py-0.5 text-xs text-ink-subtle lowercase hover:text-white"
                 @click="cancelCreate"
               >
                 cancel
@@ -701,8 +701,8 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
                 class="cursor-pointer rounded px-2 py-0.5 text-xs lowercase"
                 :class="
                   createTitle.trim() && (hasCreateBody || createImageFile || createAudioFile)
-                    ? 'text-white/60 hover:text-white'
-                    : 'text-white/20'
+                    ? 'text-ink-subtle hover:text-white'
+                    : 'text-ink-faint'
                 "
                 :disabled="!createTitle.trim() || (!hasCreateBody && !createImageFile && !createAudioFile)"
               >

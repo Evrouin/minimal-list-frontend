@@ -48,7 +48,7 @@ const toggleFolder = async (folder: Folder) => {
       <template v-if="expandedFolder">
         <PageHeader class="mx-2.5" :title="expandedFolder.name">
           <template #prepend>
-            <button class="cursor-pointer text-white/60 hover:text-white" @click="toggleFolder(expandedFolder)">
+            <button class="cursor-pointer text-ink-subtle hover:text-white" @click="toggleFolder(expandedFolder)">
               <Icon name="uil:arrow-left" class="mt-2.5 text-xl" />
             </button>
           </template>
@@ -61,7 +61,7 @@ const toggleFolder = async (folder: Folder) => {
         <PageHeader class="mx-2.5" title="archive">
           <template #prepend>
             <button
-              class="cursor-pointer text-white/60 hover:text-white focus:outline-none focus-visible:text-white"
+              class="cursor-pointer text-ink-subtle hover:text-white focus:outline-none focus-visible:text-white"
               aria-label="Open menu"
               aria-controls="app-sidebar"
               :aria-expanded="ui.sidebarOpen"
@@ -73,7 +73,7 @@ const toggleFolder = async (folder: Folder) => {
         </PageHeader>
 
         <div v-if="folderStore.archivedFolders.length" class="mx-2.5 mt-4 mb-2">
-          <p class="mb-3 text-xs text-white/40 lowercase">folders</p>
+          <p class="mb-3 text-xs text-ink-subtle lowercase">folders</p>
           <div class="mb-6 columns-1 gap-3 sm:columns-2 lg:columns-3 xl:columns-4 2xl:columns-5">
             <div
               v-for="folder in folderStore.archivedFolders"
@@ -82,11 +82,11 @@ const toggleFolder = async (folder: Folder) => {
               @click="toggleFolder(folder)"
             >
               <div class="min-w-0 flex-1">
-                <p class="truncate text-sm font-bold text-white/80 lowercase">{{ folder.name }}</p>
-                <p class="text-xs text-white/30 lowercase">{{ folder.note_count }} notes</p>
+                <p class="truncate text-sm font-bold text-ink-muted lowercase">{{ folder.name }}</p>
+                <p class="text-xs text-ink-subtle lowercase">{{ folder.note_count }} notes</p>
               </div>
               <button
-                class="ml-3 shrink-0 cursor-pointer text-xs text-white/40 lowercase hover:text-white"
+                class="ml-3 shrink-0 cursor-pointer text-xs text-ink-subtle lowercase hover:text-white"
                 @click.stop="handleUnarchiveFolder(folder.uuid)"
               >
                 unarchive
@@ -97,7 +97,7 @@ const toggleFolder = async (folder: Folder) => {
 
         <TodoList />
         <div v-if="todoStore.loadingMore" class="flex justify-center py-4">
-          <Icon name="uil:spinner-alt" class="text-white/40 inline-block animate-spin" />
+          <Icon name="uil:spinner-alt" class="text-ink-faint inline-block animate-spin" />
         </div>
       </template>
     </div>

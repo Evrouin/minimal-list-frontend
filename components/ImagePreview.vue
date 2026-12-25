@@ -11,7 +11,7 @@ const pad = computed(() => `${(props.padding ?? 5) * 0.25}rem`)
     <button
       v-if="removable"
       type="button"
-      class="absolute top-1 right-1 cursor-pointer text-xs text-white/60 hover:text-white"
+      class="absolute top-1 right-1 cursor-pointer text-xs text-ink-subtle hover:text-white"
       @click="$emit('remove')"
     >
       <Icon name="uil:times" class="text-xs" />

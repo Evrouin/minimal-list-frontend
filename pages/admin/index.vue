@@ -17,7 +17,7 @@ onMounted(async () => {
 <template>
   <div>
     <PageHeader title="admin dashboard" class="px-2.5">
-      <NuxtLink to="/" class="text-sm text-white/60 lowercase hover:text-white">back</NuxtLink>
+      <NuxtLink to="/" class="text-sm text-ink-subtle lowercase hover:text-white">back</NuxtLink>
     </PageHeader>
 
     <div class="mx-2.5">
@@ -45,37 +45,37 @@ onMounted(async () => {
         <div class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div class="rounded-lg bg-gray-700 p-4 text-center">
             <p class="text-2xl font-bold text-white">{{ stats.users.total }}</p>
-            <p class="text-xs text-white/50">total users</p>
+            <p class="text-xs text-ink-subtle">total users</p>
           </div>
           <div class="rounded-lg bg-gray-700 p-4 text-center">
             <p class="text-2xl font-bold text-green-300">{{ stats.users.verified }}</p>
-            <p class="text-xs text-white/50">verified</p>
+            <p class="text-xs text-ink-subtle">verified</p>
           </div>
           <div class="rounded-lg bg-gray-700 p-4 text-center">
             <p class="text-2xl font-bold text-blue-300">{{ stats.users.joined_today }}</p>
-            <p class="text-xs text-white/50">joined today</p>
+            <p class="text-xs text-ink-subtle">joined today</p>
           </div>
           <div class="rounded-lg bg-gray-700 p-4 text-center">
             <p class="text-2xl font-bold text-white">{{ stats.notes.total }}</p>
-            <p class="text-xs text-white/50">total notes</p>
+            <p class="text-xs text-ink-subtle">total notes</p>
           </div>
         </div>
 
         <!-- notes breakdown -->
         <div class="mb-6 rounded-lg bg-gray-700 p-4">
-          <p class="mb-3 text-xs font-bold tracking-wider text-white/50 lowercase">notes breakdown</p>
+          <p class="mb-3 text-xs font-bold tracking-wider text-ink-subtle lowercase">notes breakdown</p>
           <div class="grid grid-cols-3 gap-3 text-center">
             <div>
               <p class="text-lg font-bold text-blue-300">{{ stats.notes.active }}</p>
-              <p class="text-xs text-white/50">active</p>
+              <p class="text-xs text-ink-subtle">active</p>
             </div>
             <div>
               <p class="text-lg font-bold text-green-300">{{ stats.notes.completed }}</p>
-              <p class="text-xs text-white/50">completed</p>
+              <p class="text-xs text-ink-subtle">completed</p>
             </div>
             <div>
               <p class="text-lg font-bold text-red-300">{{ stats.notes.deleted }}</p>
-              <p class="text-xs text-white/50">deleted</p>
+              <p class="text-xs text-ink-subtle">deleted</p>
             </div>
           </div>
         </div>
@@ -88,14 +88,14 @@ onMounted(async () => {
           class="flex items-center justify-between rounded-lg bg-gray-700 px-4 py-3 text-sm text-white lowercase transition-colors hover:bg-gray-600"
         >
           <span>manage users</span>
-          <Icon name="uil:arrow-right" class="text-white/40" />
+          <Icon name="uil:arrow-right" class="text-ink-faint" />
         </NuxtLink>
         <NuxtLink
           to="/admin/todos"
           class="flex items-center justify-between rounded-lg bg-gray-700 px-4 py-3 text-sm text-white lowercase transition-colors hover:bg-gray-600"
         >
           <span>manage notes</span>
-          <Icon name="uil:arrow-right" class="text-white/40" />
+          <Icon name="uil:arrow-right" class="text-ink-faint" />
         </NuxtLink>
       </div>
     </div>

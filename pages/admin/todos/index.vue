@@ -111,16 +111,16 @@ const confirmDelete = async () => {
         v-model="search"
         type="text"
         placeholder="search..."
-        class="w-40 rounded-lg bg-gray-700 px-3 py-1.5 text-xs text-white placeholder-white/40 focus:outline-none"
+        class="w-40 rounded-lg bg-gray-700 px-3 py-1.5 text-xs text-white placeholder-ink-faint focus:outline-none"
         @input="onSearch"
       >
-      <NuxtLink to="/admin" class="text-sm text-white/60 lowercase hover:text-white">back</NuxtLink>
+      <NuxtLink to="/admin" class="text-sm text-ink-subtle lowercase hover:text-white">back</NuxtLink>
     </PageHeader>
 
     <div v-if="loading" class="flex justify-center items-center w-full py-4">
       <Icon
         name="uil:spinner-alt"
-        class="animate-spin text-white/40 h-5 w-5"
+        class="animate-spin text-ink-subtle h-5 w-5"
       />
     </div>
     <div v-else-if="error" class="p-4 text-sm text-red-400">{{ error }}</div>
@@ -138,7 +138,7 @@ const confirmDelete = async () => {
             <div class="mb-2 flex items-start justify-between">
               <div class="min-w-0 flex-1">
                 <p class="truncate text-xs font-medium text-white lowercase">{{ todo.title }}</p>
-                <p class="text-xs text-white/50">{{ todo.user_email }}</p>
+                <p class="text-xs text-ink-subtle">{{ todo.user_email }}</p>
               </div>
               <button class="ml-2 cursor-pointer text-red-400 hover:text-red-300" @click="requestDelete(todo, $event)">
                 <Icon name="uil:trash" class="text-sm" />
@@ -146,18 +146,18 @@ const confirmDelete = async () => {
             </div>
             <div class="flex items-center gap-3 text-xs">
               <PillBadge :color="statusColor(todo)" :label="statusLabel(todo)" />
-              <span class="ml-auto text-white/40">
+              <span class="ml-auto text-ink-subtle">
                 {{ todo.created_at ? new Date(todo.created_at).toLocaleDateString() : '—' }}
               </span>
             </div>
           </div>
-          <div v-if="todos.length === 0" class="p-4 text-center text-sm text-white/40">no notes</div>
+          <div v-if="todos.length === 0" class="p-4 text-center text-sm text-ink-subtle">no notes</div>
         </div>
 
         <!-- desktop: table layout -->
         <div class="hidden min-h-130 overflow-hidden rounded-lg bg-gray-800 md:block">
           <table class="w-full text-left text-xs text-white">
-            <thead class="border-b border-white/10 text-xs text-white/50 lowercase">
+            <thead class="border-b border-white/10 text-xs text-ink-subtle lowercase">
               <tr>
                 <th class="w-64 cursor-pointer px-4 py-3 select-none hover:text-white" @click="toggleSort('title')">
                   title
@@ -186,11 +186,11 @@ const confirmDelete = async () => {
                 @click="navigateTo(`/admin/todos/${todo.uuid}`)"
               >
                 <td class="max-w-64 truncate px-4 py-3 lowercase">{{ todo.title }}</td>
-                <td class="max-w-48 truncate px-4 py-3 text-white/70">{{ todo.user_email }}</td>
+                <td class="max-w-48 truncate px-4 py-3 text-ink-muted">{{ todo.user_email }}</td>
                 <td class="px-4 py-3 text-center">
                   <PillBadge :color="statusColor(todo)" :label="statusLabel(todo)" />
                 </td>
-                <td class="px-4 py-3 text-center text-xs text-white/50">
+                <td class="px-4 py-3 text-center text-xs text-ink-subtle">
                   {{ todo.created_at ? new Date(todo.created_at).toLocaleDateString() : '—' }}
                 </td>
                 <td class="px-4 py-3">
@@ -208,7 +208,7 @@ const confirmDelete = async () => {
               </tr>
             </tbody>
           </table>
-          <div v-if="todos.length === 0" class="p-4 text-center text-sm text-white/40">no notes</div>
+          <div v-if="todos.length === 0" class="p-4 text-center text-sm text-ink-subtle">no notes</div>
         </div>
       </div>
 

@@ -214,7 +214,7 @@ const onMinuteBlur = () => {
         class="cursor-pointer rounded transition-colors"
         :class="[
           props.sm ? 'px-2 py-0.5' : 'p-1.5',
-          hasReminder ? (isOverdue ? 'text-red-400' : 'text-yellow-400') : 'text-white/30 hover:text-white/60',
+          hasReminder ? (isOverdue ? 'text-red-400' : 'text-yellow-400') : 'text-ink-subtle hover:text-ink-muted',
         ]"
         @click.stop="open = !open"
       >
@@ -225,26 +225,26 @@ const onMinuteBlur = () => {
     <Teleport to="body">
       <div v-if="open" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60" @click.self="open = false">
         <div class="w-72 rounded-lg bg-gray-700 p-4 shadow-xl" @click.stop>
-          <p v-if="props.snooze" class="mb-2 text-center text-xs text-white/40 lowercase">snooze until</p>
+          <p v-if="props.snooze" class="mb-2 text-center text-xs text-ink-subtle lowercase">snooze until</p>
 
           <!-- Month nav -->
           <div class="mb-3 flex items-center justify-between">
             <button
               type="button"
               class="cursor-pointer p-1 hover:text-white"
-              :class="canGoPrev ? 'text-white/40' : 'pointer-events-none text-white/10'"
+              :class="canGoPrev ? 'text-ink-subtle' : 'pointer-events-none text-ink/10'"
               @click="prevMonth"
             >
               <Icon name="uil:angle-left" />
             </button>
-            <span class="text-sm text-white/70">{{ months[viewMonth] }} {{ viewYear }}</span>
-            <button type="button" class="cursor-pointer p-1 text-white/40 hover:text-white" @click="nextMonth">
+            <span class="text-sm text-ink-muted">{{ months[viewMonth] }} {{ viewYear }}</span>
+            <button type="button" class="cursor-pointer p-1 text-ink-subtle hover:text-white" @click="nextMonth">
               <Icon name="uil:angle-right" />
             </button>
           </div>
 
           <!-- Day headers -->
-          <div class="mb-1 grid grid-cols-7 text-center text-xs text-white/30">
+          <div class="mb-1 grid grid-cols-7 text-center text-xs text-ink-subtle">
             <span v-for="d in days" :key="d">{{ d }}</span>
           </div>
 
@@ -262,8 +262,8 @@ const onMinuteBlur = () => {
                   : isToday(day)
                     ? 'text-blue-400'
                     : isPast(day)
-                      ? 'cursor-not-allowed text-white/15'
-                      : 'text-white/60 hover:bg-gray-600',
+                      ? 'cursor-not-allowed text-ink/15'
+                      : 'text-ink-subtle hover:bg-gray-600',
               ]"
               :disabled="isPast(day)"
               @click="selectDay(day)"
@@ -290,7 +290,7 @@ const onMinuteBlur = () => {
                   v-for="h in 12"
                   :key="h"
                   type="button"
-                  class="w-full px-2 py-1 text-center text-sm text-white/60 hover:bg-gray-500 hover:text-white"
+                  class="w-full px-2 py-1 text-center text-sm text-ink-subtle hover:bg-gray-500 hover:text-white"
                   :class="displayHour === h && 'bg-gray-500 text-white'"
                   @mousedown.prevent="selectHour(h)"
                 >
@@ -298,7 +298,7 @@ const onMinuteBlur = () => {
                 </button>
               </div>
             </div>
-            <span class="text-white/40">:</span>
+            <span class="text-ink-subtle">:</span>
             <div class="relative">
               <input
                 v-model="minuteDisplay"
@@ -315,7 +315,7 @@ const onMinuteBlur = () => {
                   v-for="m in [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]"
                   :key="m"
                   type="button"
-                  class="w-full px-2 py-1 text-center text-sm text-white/60 hover:bg-gray-500 hover:text-white"
+                  class="w-full px-2 py-1 text-center text-sm text-ink-subtle hover:bg-gray-500 hover:text-white"
                   :class="selectedMinute === m && 'bg-gray-500 text-white'"
                   @mousedown.prevent="selectMinute(m)"
                 >
@@ -332,7 +332,7 @@ const onMinuteBlur = () => {
           <!-- Recurrence -->
           <div v-if="!props.snooze" class="mt-3 flex justify-center">
             <div class="flex w-full max-w-46 items-center justify-between">
-              <span class="ml-1 text-xs text-white/40">repeat</span>
+              <span class="ml-1 text-xs text-ink-subtle">repeat</span>
               <div class="relative mr-1">
                 <button
                   type="button"
@@ -346,7 +346,7 @@ const onMinuteBlur = () => {
                     v-for="opt in ['none', 'daily', 'weekly', 'monthly'] as const"
                     :key="opt"
                     type="button"
-                    class="w-full px-2 py-1 text-left text-sm text-white/60 hover:bg-gray-500 hover:text-white"
+                    class="w-full px-2 py-1 text-left text-sm text-ink-subtle hover:bg-gray-500 hover:text-white"
                     :class="recurrence === opt && 'bg-gray-500 text-white'"
                     @mousedown.prevent="recurrence = opt; showRecurrenceList = false"
                   >
@@ -370,7 +370,7 @@ const onMinuteBlur = () => {
             <button
               v-else-if="props.snooze"
               type="button"
-              class="cursor-pointer text-xs text-white/40 hover:text-white"
+              class="cursor-pointer text-xs text-ink-subtle hover:text-white"
               @click="open = false"
             >
               cancel

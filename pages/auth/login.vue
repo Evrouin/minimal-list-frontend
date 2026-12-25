@@ -131,34 +131,34 @@ const handleGoogleLogin = async () => {
     <form @submit.prevent="handleLogin">
       <div class="space-y-5">
         <div>
-          <label for="login-email" class="mb-1 block text-xs text-white/40">email</label>
+          <label for="login-email" class="mb-1 block text-xs text-ink-subtle">email</label>
           <input
             id="login-email"
             v-model="form.email"
             type="email"
             placeholder="user@example.com"
-            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-white/30 focus:outline-none md:py-2.5"
+            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2.5"
           >
         </div>
         <div>
-          <label for="login-password" class="mb-1 block text-xs text-white/40">password</label>
+          <label for="login-password" class="mb-1 block text-xs text-ink-subtle">password</label>
           <div class="relative">
             <input
               id="login-password"
               v-model="form.password"
               :type="showPassword ? 'text' : 'password'"
               placeholder="password"
-              class="w-full rounded-lg bg-gray-600 px-3 py-4 pr-9 text-xs text-white placeholder-white/30 focus:outline-none md:py-2.5"
+              class="w-full rounded-lg bg-gray-600 px-3 py-4 pr-9 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2.5"
             >
             <button
               type="button"
-              class="absolute top-1/2 right-2 -translate-y-1/2 text-white/30 hover:text-white/60"
+              class="absolute top-1/2 right-2 -translate-y-1/2 text-ink-subtle hover:text-ink-muted"
               tabindex="-1"
               @click="showPassword = !showPassword"
             >
               <Icon
                 :name="showPassword ? 'uil:eye-slash' : 'uil:eye'"
-                class="mt-2 text-base text-white/40 hover:text-white/60 md:text-sm"
+                class="mt-2 text-base text-ink-subtle hover:text-ink-muted md:text-sm"
               />
             </button>
           </div>
@@ -210,7 +210,7 @@ const handleGoogleLogin = async () => {
 
       <div class="my-4 flex items-center gap-3">
         <div class="h-px flex-1 bg-white/10" />
-        <span class="text-xs text-white/30 lowercase">or</span>
+        <span class="text-xs text-ink-subtle lowercase">or</span>
         <div class="h-px flex-1 bg-white/10" />
       </div>
 
@@ -225,7 +225,7 @@ const handleGoogleLogin = async () => {
     </form>
 
     <div class="mt-4 flex justify-center">
-      <NuxtLink to="/auth/forgot-password" class="text-xs text-white/40 lowercase hover:text-white/60">forgot password?</NuxtLink>
+      <NuxtLink to="/auth/forgot-password" class="text-xs text-ink-subtle lowercase hover:text-ink-muted">forgot password?</NuxtLink>
     </div>
   </AuthFormCard>
 </template>

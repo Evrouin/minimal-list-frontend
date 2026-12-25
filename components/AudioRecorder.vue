@@ -81,7 +81,7 @@ const formatTime = (s: number) => {
     type="button"
     class="cursor-pointer rounded px-2 py-0.5 transition-colors"
     :class="[
-      loading ? 'text-white/20' : recording ? 'text-red-400' : 'text-white/30 hover:text-white/60',
+      loading ? 'text-ink-faint' : recording ? 'text-red-400' : 'text-ink-subtle hover:text-ink-muted',
       recording && 'inline-flex items-center',
     ]"
     :disabled="loading"

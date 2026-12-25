@@ -24,7 +24,7 @@ const handleRetry = () => clearError({ redirect: '/' })
     <div class="w-full max-w-lg px-4">
       <div class="flex flex-col gap-3 rounded-lg bg-gray-500 p-5 text-sm text-white shadow-md">
         <span class="text-2xl font-bold lowercase">{{ title }}</span>
-        <span class="text-white/60 lowercase">
+        <span class="text-ink-subtle lowercase">
           {{ props.error.message || 'an unexpected error occurred.' }}
         </span>
         <button

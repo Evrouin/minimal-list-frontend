@@ -45,13 +45,13 @@ const statusColor = (t: AdminTodo): 'green' | 'red' | 'blue' => {
 <template>
   <div>
     <PageHeader title="note detail">
-      <NuxtLink to="/admin/todos" class="text-xs text-white/60 lowercase hover:text-white">back</NuxtLink>
+      <NuxtLink to="/admin/todos" class="text-xs text-ink-subtle lowercase hover:text-white">back</NuxtLink>
     </PageHeader>
 
     <div v-if="!todo && !loadError" class="flex justify-center items-center w-full py-4">
       <Icon
         name="uil:spinner-alt"
-        class="animate-spin text-white/40 h-5 w-5"
+        class="animate-spin text-ink-subtle h-5 w-5"
       />
     </div>
     <div v-if="loadError" class="p-4 text-xs text-red-400">{{ loadError }}</div>
@@ -64,29 +64,29 @@ const statusColor = (t: AdminTodo): 'green' | 'red' | 'blue' => {
           <PillBadge class="ml-3 shrink-0" :color="statusColor(todo)" :label="statusLabel(todo)" />
         </div>
         <!-- eslint-disable-next-line vue/no-v-html -->
-        <div v-if="todo.body" class="todo-body text-xs text-white/80 lowercase" v-html="todo.body" />
-        <p v-else class="text-xs text-white/30 italic">no content</p>
+        <div v-if="todo.body" class="todo-body text-xs text-ink-muted lowercase" v-html="todo.body" />
+        <p v-else class="text-xs text-ink-subtle italic">no content</p>
       </div>
 
       <!-- metadata -->
       <div class="mb-3 rounded-lg bg-gray-700 p-5">
-        <p class="mb-3 text-xs font-bold tracking-wider text-white/40 lowercase">details</p>
+        <p class="mb-3 text-xs font-bold tracking-wider text-ink-subtle lowercase">details</p>
         <div class="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
           <div>
-            <p class="text-xs text-white/40">user</p>
+            <p class="text-xs text-ink-subtle">user</p>
             <p class="text-white">{{ todo.user_email }}</p>
-            <p class="text-xs text-white/50">{{ todo.username }}</p>
+            <p class="text-xs text-ink-subtle">{{ todo.username }}</p>
           </div>
           <div>
-            <p class="text-xs text-white/40">pinned</p>
-            <p :class="todo.pinned ? 'text-yellow-300' : 'text-white/50'">{{ todo.pinned ? 'yes' : 'no' }}</p>
+            <p class="text-xs text-ink-subtle">pinned</p>
+            <p :class="todo.pinned ? 'text-yellow-300' : 'text-ink-subtle'">{{ todo.pinned ? 'yes' : 'no' }}</p>
           </div>
           <div>
-            <p class="text-xs text-white/40">created</p>
+            <p class="text-xs text-ink-subtle">created</p>
             <p class="text-white">{{ formatDate(todo.created_at) }}</p>
           </div>
           <div>
-            <p class="text-xs text-white/40">updated</p>
+            <p class="text-xs text-ink-subtle">updated</p>
             <p class="text-white">{{ formatDate(todo.updated_at) }}</p>
           </div>
         </div>
@@ -97,7 +97,7 @@ const statusColor = (t: AdminTodo): 'green' | 'red' | 'blue' => {
         <div class="flex items-center justify-between">
           <div>
             <p class="text-xs font-medium text-red-300">delete note</p>
-            <p class="text-xs text-white/40">this action cannot be undone</p>
+            <p class="text-xs text-ink-subtle">this action cannot be undone</p>
           </div>
           <button
             class="cursor-pointer rounded-lg bg-red-500/20 px-4 py-2 text-xs text-red-300 lowercase hover:bg-red-500/30"

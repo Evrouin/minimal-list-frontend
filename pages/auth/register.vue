@@ -57,36 +57,36 @@ const handleGoogleSignUp = async () => {
     <form @submit.prevent="handleRegister">
       <div class="space-y-5">
         <div>
-          <label for="reg-email" class="mb-1 block text-xs text-white/40">email</label>
+          <label for="reg-email" class="mb-1 block text-xs text-ink-subtle">email</label>
           <input
             id="reg-email"
             v-model="form.email"
             type="email"
             placeholder="user@example.com"
-            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-white/30 focus:outline-none md:py-2.5"
+            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2.5"
           >
         </div>
       </div>
 
       <div class="mt-4 space-y-4">
         <div>
-          <label for="reg-password" class="mb-1 block text-xs text-white/40">password</label>
+          <label for="reg-password" class="mb-1 block text-xs text-ink-subtle">password</label>
           <input
             id="reg-password"
             v-model="form.password"
             type="password"
             placeholder="min 8 characters"
-            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-white/30 focus:outline-none md:py-2.5"
+            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2.5"
           >
         </div>
         <div>
-          <label for="reg-password2" class="mb-1 block text-xs text-white/40">confirm password</label>
+          <label for="reg-password2" class="mb-1 block text-xs text-ink-subtle">confirm password</label>
           <input
             id="reg-password2"
             v-model="form.password2"
             type="password"
             placeholder="confirm password"
-            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-white/30 focus:outline-none md:py-2.5"
+            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2.5"
           >
         </div>
       </div>
@@ -105,7 +105,7 @@ const handleGoogleSignUp = async () => {
 
       <div class="my-4 flex items-center gap-3">
         <div class="h-px flex-1 bg-white/10" />
-        <span class="text-xs text-white/30 lowercase">or</span>
+        <span class="text-xs text-ink-subtle lowercase">or</span>
         <div class="h-px flex-1 bg-white/10" />
       </div>
 

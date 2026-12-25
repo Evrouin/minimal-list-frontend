@@ -347,14 +347,14 @@ const handleLogout = () => {
   <div class="flex min-h-screen w-screen flex-col items-center bg-gray-800 pt-10">
     <div class="w-full max-w-lg px-4 min-[1920px]:max-w-400 sm:max-w-none md:max-w-3xl lg:max-w-4xl xl:max-w-5xl 2xl:max-w-7xl">
       <PageHeader title="profile" class="px-2.5">
-        <NuxtLink to="/" class="text-sm text-white/60 lowercase hover:text-white">back</NuxtLink>
-        <button class="cursor-pointer text-sm text-white/60 lowercase hover:text-white" @click="handleLogout">logout</button>
+        <NuxtLink to="/" class="text-sm text-ink-subtle lowercase hover:text-white">back</NuxtLink>
+        <button class="cursor-pointer text-sm text-ink-subtle lowercase hover:text-white" @click="handleLogout">logout</button>
       </PageHeader>
     </div>
 
     <div class="w-full max-w-lg px-4 pb-10 min-[1920px]:max-w-400 sm:max-w-none md:max-w-3xl lg:max-w-4xl xl:max-w-5xl 2xl:max-w-7xl">
       <div v-if="!user">
-        <Icon name="uil:spinner-alt" class="inline-block animate-spin p-4 text-white/40" />
+        <Icon name="uil:spinner-alt" class="inline-block animate-spin p-4 text-ink-faint" />
       </div>
 
       <template v-if="user">
@@ -373,7 +373,7 @@ const handleLogout = () => {
                     class="h-12 w-12 rounded-full object-cover"
                     @error="avatarError = true"
                   >
-                  <div v-else class="flex h-12 w-12 items-center justify-center rounded-full bg-gray-600 text-lg font-bold text-white/70">
+                  <div v-else class="flex h-12 w-12 items-center justify-center rounded-full bg-gray-600 text-lg font-bold text-ink-muted">
                     {{ (user?.username || user?.email || '?')[0]?.toUpperCase() }}
                   </div>
                   <div
@@ -385,7 +385,7 @@ const handleLogout = () => {
                 <input ref="avatarInput" type="file" accept="image/*" class="hidden" @change="onAvatarSelect" >
                 <div class="min-w-0 flex-1">
                   <p class="truncate text-lg font-medium text-white">{{ user.username || 'no username' }}</p>
-                  <p class="text-sm text-white/50">{{ user.email }}</p>
+                  <p class="text-sm text-ink-subtle">{{ user.email }}</p>
                 </div>
               </div>
               <div class="mt-4 flex flex-wrap gap-2">
@@ -398,22 +398,22 @@ const handleLogout = () => {
               <template v-if="!isEditing">
                 <div class="space-y-3 text-sm">
                   <div class="flex items-center justify-between">
-                    <p class="text-xs font-bold tracking-wider text-white/40">user details</p>
+                    <p class="text-xs font-bold tracking-wider text-ink-subtle">user details</p>
                     <button class="cursor-pointer text-xs text-blue-300 lowercase hover:text-blue-200" @click="isEditing = true">
                       edit
                     </button>
                   </div>
                   <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <p class="text-xs text-white/40">username</p>
+                      <p class="text-xs text-ink-subtle">username</p>
                       <p class="text-white">{{ user.username || '—' }}</p>
                     </div>
                     <div>
-                      <p class="text-xs text-white/40">phone</p>
+                      <p class="text-xs text-ink-subtle">phone</p>
                       <p class="text-white">{{ user.phone || '—' }}</p>
                     </div>
                     <div class="sm:col-span-2">
-                      <p class="text-xs text-white/40">bio</p>
+                      <p class="text-xs text-ink-subtle">bio</p>
                       <p class="text-white">{{ user.bio || '—' }}</p>
                     </div>
                   </div>
@@ -424,30 +424,30 @@ const handleLogout = () => {
                 <p class="mb-3 text-sm font-bold text-white lowercase">edit profile</p>
                 <div class="space-y-3">
                   <div>
-                    <label for="edit-username" class="mb-1 block text-xs text-white/40">username</label>
+                    <label for="edit-username" class="mb-1 block text-xs text-ink-subtle">username</label>
                     <input
                       id="edit-username"
                       v-model="editForm.username"
-                      class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-white/30 focus:outline-none md:py-2"
+                      class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2"
                       placeholder="username"
                     >
                   </div>
                   <div>
-                    <label for="edit-phone" class="mb-1 block text-xs text-white/40">phone</label>
+                    <label for="edit-phone" class="mb-1 block text-xs text-ink-subtle">phone</label>
                     <input
                       id="edit-phone"
                       v-model="editForm.phone"
                       type="tel"
-                      class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-white/30 focus:outline-none md:py-2"
+                      class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2"
                       placeholder="phone"
                     >
                   </div>
                   <div>
-                    <label for="edit-bio" class="mb-1 block text-xs text-white/40">bio</label>
+                    <label for="edit-bio" class="mb-1 block text-xs text-ink-subtle">bio</label>
                     <textarea
                       id="edit-bio"
                       v-model="editForm.bio"
-                      class="w-full resize-none rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-white/30 focus:outline-none md:py-2"
+                      class="w-full resize-none rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2"
                       placeholder="bio"
                       rows="3"
                     />
@@ -466,7 +466,7 @@ const handleLogout = () => {
                     save
                   </button>
                   <button
-                    class="cursor-pointer rounded-lg px-4 py-4 text-xs text-white/60 lowercase hover:text-white md:py-2"
+                    class="cursor-pointer rounded-lg px-4 py-4 text-xs text-ink-subtle lowercase hover:text-white md:py-2"
                     @click="isEditing = false"
                   >
                     cancel
@@ -482,32 +482,32 @@ const handleLogout = () => {
               </p>
               <div class="space-y-3">
                 <div v-if="user.has_password">
-                  <label for="current-password" class="mb-1 block text-xs text-white/40">current password</label>
+                  <label for="current-password" class="mb-1 block text-xs text-ink-subtle">current password</label>
                   <input
                     id="current-password"
                     v-model="passwordForm.current_password"
                     type="password"
-                    class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-white/30 focus:outline-none md:py-2"
+                    class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2"
                     placeholder="current password"
                   >
                 </div>
                 <div>
-                  <label for="new-password" class="mb-1 block text-xs text-white/40">new password</label>
+                  <label for="new-password" class="mb-1 block text-xs text-ink-subtle">new password</label>
                   <input
                     id="new-password"
                     v-model="passwordForm.new_password"
                     type="password"
-                    class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-white/30 focus:outline-none md:py-2"
+                    class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2"
                     placeholder="new password"
                   >
                 </div>
                 <div>
-                  <label for="confirm-password" class="mb-1 block text-xs text-white/40">confirm new password</label>
+                  <label for="confirm-password" class="mb-1 block text-xs text-ink-subtle">confirm new password</label>
                   <input
                     id="confirm-password"
                     v-model="passwordForm.confirm_password"
                     type="password"
-                    class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-white/30 focus:outline-none md:py-2"
+                    class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2"
                     placeholder="confirm new password"
                   >
                 </div>
@@ -534,16 +534,16 @@ const handleLogout = () => {
               <p class="mb-3 text-sm font-bold text-white lowercase">preferences</p>
               <div class="space-y-3">
                 <div class="flex items-center justify-between">
-                  <p class="text-xs text-white/40">theme</p>
+                  <p class="text-xs text-ink-subtle">theme</p>
                   <button
-                    class="inline-block min-w-18.5 cursor-pointer rounded-lg bg-gray-800 px-4 py-2 text-center text-xs text-white/60"
+                    class="inline-block min-w-18.5 cursor-pointer rounded-lg bg-gray-800 px-4 py-2 text-center text-xs text-ink-subtle"
                     @click="toggle()"
                   >
                     {{ theme }}
                   </button>
                 </div>
                 <div class="flex items-center justify-between">
-                  <p class="text-xs text-white/40">default note color</p>
+                  <p class="text-xs text-ink-subtle">default note color</p>
                   <div class="flex items-center gap-1">
                     <Transition name="fade">
                       <div v-if="showColorPicker" class="flex items-center gap-1">
@@ -557,7 +557,7 @@ const handleLogout = () => {
                       </div>
                     </Transition>
                     <button
-                      class="min-w-18.5 cursor-pointer rounded-lg border border-white/10 px-4 py-2 text-center text-xs text-white/60"
+                      class="min-w-18.5 cursor-pointer rounded-lg border border-white/10 px-4 py-2 text-center text-xs text-ink-subtle"
                       :class="noteColors[defaultNoteColor]?.bg || 'bg-gray-800'"
                       @click="showColorPicker = !showColorPicker"
                     >
@@ -566,11 +566,11 @@ const handleLogout = () => {
                   </div>
                 </div>
                 <div class="flex items-center justify-between">
-                  <p class="text-xs text-white/40">haptic feedback</p>
+                  <p class="text-xs text-ink-subtle">haptic feedback</p>
                   <button
                     class="min-w-18.5 cursor-pointer rounded-lg px-4 py-2 text-center text-xs lowercase"
                     :class="
-                      hapticsEnabled ? 'bg-blue-500/20 text-blue-300 hover:bg-blue-500/30' : 'bg-gray-600 text-white/40 hover:text-white'
+                      hapticsEnabled ? 'bg-blue-500/20 text-blue-300 hover:bg-blue-500/30' : 'bg-gray-600 text-ink-subtle hover:text-white'
                     "
                     @click="toggleHaptics"
                   >
@@ -578,11 +578,11 @@ const handleLogout = () => {
                   </button>
                 </div>
                 <div class="flex items-center justify-between">
-                  <p class="text-xs text-white/40">show note count</p>
+                  <p class="text-xs text-ink-subtle">show note count</p>
                   <button
                     class="min-w-18.5 cursor-pointer rounded-lg px-4 py-2 text-center text-xs lowercase"
                     :class="
-                      showNoteCount ? 'bg-blue-500/20 text-blue-300 hover:bg-blue-500/30' : 'bg-gray-600 text-white/40 hover:text-white'
+                      showNoteCount ? 'bg-blue-500/20 text-blue-300 hover:bg-blue-500/30' : 'bg-gray-600 text-ink-subtle hover:text-white'
                     "
                     @click="toggleNoteCount"
                   >
@@ -596,13 +596,13 @@ const handleLogout = () => {
               <p class="mb-3 text-sm font-bold text-white lowercase">notifications</p>
               <div class="space-y-3">
                 <div class="flex items-center justify-between">
-                  <p class="text-xs text-white/40">browser reminders</p>
+                  <p class="text-xs text-ink-subtle">browser reminders</p>
                   <button
                     class="min-w-18.5 cursor-pointer rounded-lg px-4 py-2 text-center text-xs lowercase"
                     :class="
                       notificationsEnabled
                         ? 'bg-blue-500/20 text-blue-300 hover:bg-blue-500/30'
-                        : 'bg-gray-600 text-white/40 hover:text-white'
+                        : 'bg-gray-600 text-ink-subtle hover:text-white'
                     "
                     @click="toggleNotifications"
                   >
@@ -616,13 +616,13 @@ const handleLogout = () => {
               <p class="mb-3 text-sm font-bold text-white lowercase">security</p>
               <div class="space-y-3">
                 <div class="flex items-center justify-between">
-                  <p class="text-xs text-white/40">biometric unlock</p>
+                  <p class="text-xs text-ink-subtle">biometric unlock</p>
                   <button
                     class="min-w-18.5 cursor-pointer rounded-lg px-4 py-2 text-center text-xs lowercase"
                     :class="
                       authStore.biometricEnabled
                         ? 'bg-blue-500/20 text-blue-300 hover:bg-blue-500/30'
-                        : 'bg-gray-600 text-white/40 hover:text-white'
+                        : 'bg-gray-600 text-ink-subtle hover:text-white'
                     "
                     @click="toggleBiometrics"
                   >
@@ -637,16 +637,16 @@ const handleLogout = () => {
               <p class="mb-3 text-sm font-bold text-white lowercase">account</p>
               <div class="space-y-3">
                 <div class="flex items-center justify-between">
-                  <p class="text-xs text-white/40">connected accounts</p>
+                  <p class="text-xs text-ink-subtle">connected accounts</p>
                   <div class="flex items-center gap-2">
-                    <Icon v-if="user.has_password" name="uil:envelope" class="h-5 w-5 text-white/60" />
+                    <Icon v-if="user.has_password" name="uil:envelope" class="h-5 w-5 text-ink-subtle" />
                     <Icon name="logos:google-icon" class="h-4 w-4" />
                   </div>
                 </div>
                 <div class="flex items-center justify-between">
-                  <p class="text-xs text-white/40">active sessions</p>
+                  <p class="text-xs text-ink-subtle">active sessions</p>
                   <button
-                    class="min-w-18.5 cursor-pointer rounded-lg bg-gray-600 px-4 py-2 text-center text-xs text-white/60 lowercase hover:text-white"
+                    class="min-w-18.5 cursor-pointer rounded-lg bg-gray-600 px-4 py-2 text-center text-xs text-ink-subtle lowercase hover:text-white"
                     @click="openSessions"
                   >
                     manage
@@ -659,9 +659,9 @@ const handleLogout = () => {
               <p class="mb-3 text-sm font-bold text-white lowercase">privacy</p>
               <div class="space-y-3">
                 <div class="flex items-center justify-between">
-                  <p class="text-xs text-white/40">export notes</p>
+                  <p class="text-xs text-ink-subtle">export notes</p>
                   <button
-                    class="min-w-18.5 cursor-pointer rounded-lg bg-gray-600 px-4 py-2 text-center text-xs text-white/60 lowercase hover:text-white"
+                    class="min-w-18.5 cursor-pointer rounded-lg bg-gray-600 px-4 py-2 text-center text-xs text-ink-subtle lowercase hover:text-white"
                     @click="exportNotes"
                   >
                     export
@@ -675,7 +675,7 @@ const handleLogout = () => {
               <div class="mb-4 flex items-center justify-between">
                 <div>
                   <p class="text-sm font-medium text-red-300">clear notes</p>
-                  <p class="text-xs text-white/40">permanently delete all your notes</p>
+                  <p class="text-xs text-ink-subtle">permanently delete all your notes</p>
                 </div>
                 <button
                   class="min-w-18.5 cursor-pointer rounded-lg bg-red-500/20 px-4 py-2 text-xs text-red-300 lowercase hover:bg-red-500/30"
@@ -687,7 +687,7 @@ const handleLogout = () => {
               <div class="mb-4 flex items-center justify-between">
                 <div>
                   <p class="text-sm font-medium text-red-300">deactivate account</p>
-                  <p class="text-xs text-white/40">suspend access, keep your data</p>
+                  <p class="text-xs text-ink-subtle">suspend access, keep your data</p>
                 </div>
                 <button
                   class="cursor-pointer rounded-lg bg-red-500/20 px-4 py-2 text-xs text-red-300 lowercase hover:bg-red-500/30"
@@ -699,7 +699,7 @@ const handleLogout = () => {
               <div class="flex items-center justify-between">
                 <div>
                   <p class="text-sm font-medium text-red-300">delete account</p>
-                  <p class="text-xs text-white/40">scheduled for deletion in 30 days</p>
+                  <p class="text-xs text-ink-subtle">scheduled for deletion in 30 days</p>
                 </div>
                 <button
                   class="cursor-pointer rounded-lg bg-red-500/20 px-4 py-2 text-xs text-red-300 lowercase hover:bg-red-500/30"
@@ -727,7 +727,7 @@ const handleLogout = () => {
           v-model="deleteAccountPassword"
           type="password"
           placeholder="your password"
-          class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-white/40 focus:outline-none md:py-2"
+          class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2"
           @keydown.enter="handleDeleteAccount"
         >
         <p v-if="deleteAccountError" class="mt-1 text-xs text-red-400">{{ deleteAccountError }}</p>
@@ -756,7 +756,7 @@ const handleLogout = () => {
           v-model="clearPassword"
           type="password"
           placeholder="your password"
-          class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-white/40 focus:outline-none md:py-2"
+          class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2"
           @keydown.enter="onClearNotesConfirm"
         >
         <p v-if="clearPasswordError" class="mt-1 text-xs text-red-400">{{ clearPasswordError }}</p>
@@ -768,23 +768,23 @@ const handleLogout = () => {
       <div class="mx-4 min-h-75 w-full max-w-md min-w-xs rounded-lg bg-gray-700 p-5">
         <div class="mb-4 flex items-center justify-between">
           <p class="text-sm font-bold text-white lowercase">active sessions</p>
-          <button class="cursor-pointer text-xs text-white/30 hover:text-white/60" @click="showSessions = false">✕</button>
+          <button class="cursor-pointer text-xs text-ink-subtle hover:text-ink-muted" @click="showSessions = false">✕</button>
         </div>
 
         <div v-if="sessionsLoading">
-          <Icon name="uil:spinner-alt" class="inline-block animate-spin py-4 text-center text-white/40" />
+          <Icon name="uil:spinner-alt" class="inline-block animate-spin py-4 text-center text-ink-faint" />
         </div>
 
-        <div v-else-if="sessions.length === 0" class="py-4 text-center text-xs text-white/40">no sessions found</div>
+        <div v-else-if="sessions.length === 0" class="py-4 text-center text-xs text-ink-subtle">no sessions found</div>
 
         <div v-else class="space-y-3">
           <div v-for="session in sessions" :key="session.id" class="flex items-center gap-3 rounded-lg bg-gray-600/50 p-3">
-            <Icon :name="deviceIcon(session.device_type)" class="shrink-0 text-lg text-white/40" />
+            <Icon :name="deviceIcon(session.device_type)" class="shrink-0 text-lg text-ink-faint" />
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
                 <p class="truncate text-xs text-white">{{ session.device_name }}</p>
               </div>
-              <p class="text-xs text-white/30">
+              <p class="text-xs text-ink-subtle">
                 <span class="truncate">{{ session.ip_address }}</span>
                 ·
                 <span v-if="session.is_current" class="text-green-400">active now</span>
@@ -825,7 +825,7 @@ const handleLogout = () => {
           <img ref="cropImgEl" alt="" :src="cropImageSrc" class="max-w-full" >
         </div>
         <div class="flex justify-end gap-2">
-          <button class="cursor-pointer rounded px-3 py-1 text-xs text-white/60 hover:text-white" @click="cancelCrop">cancel</button>
+          <button class="cursor-pointer rounded px-3 py-1 text-xs text-ink-subtle hover:text-white" @click="cancelCrop">cancel</button>
           <button class="cursor-pointer rounded bg-white/10 px-3 py-1 text-xs text-white hover:bg-white/20" @click="confirmCrop">
             save
           </button>

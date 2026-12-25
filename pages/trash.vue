@@ -25,7 +25,7 @@ onUnmounted(() => {
       <PageHeader class="mx-2.5" title="trash">
         <template #prepend>
           <button
-            class="cursor-pointer text-white/60 hover:text-white focus:outline-none focus-visible:text-white"
+            class="cursor-pointer text-ink-subtle hover:text-white focus:outline-none focus-visible:text-white"
             aria-label="Open menu"
             aria-controls="app-sidebar"
             :aria-expanded="ui.sidebarOpen"
@@ -34,13 +34,13 @@ onUnmounted(() => {
             <Icon name="uil:bars" class="mt-2.5 text-xl" />
           </button>
         </template>
-        <button class="mt-2.5 cursor-pointer text-xs text-white/30 lowercase hover:text-red-400" @click="todoListRef?.openEmptyTrash()">
+        <button class="mt-2.5 cursor-pointer text-xs text-ink-subtle lowercase hover:text-red-400" @click="todoListRef?.openEmptyTrash()">
           empty trash
         </button>
       </PageHeader>
       <TodoList ref="todoListRef" />
       <div v-if="todoStore.loadingMore" class="flex justify-center py-4">
-        <Icon name="uil:spinner-alt" class="text-white/40 inline-block animate-spin" />
+        <Icon name="uil:spinner-alt" class="text-ink-faint inline-block animate-spin" />
       </div>
     </div>
   </div>

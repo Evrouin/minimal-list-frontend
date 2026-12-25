@@ -106,17 +106,17 @@ const confirmDelete = async () => {
         v-model="search"
         type="text"
         placeholder="search..."
-        class="w-40 rounded-lg bg-gray-700 px-3 py-1.5 text-xs text-white placeholder-white/40 focus:outline-none"
+        class="w-40 rounded-lg bg-gray-700 px-3 py-1.5 text-xs text-white placeholder-ink-faint focus:outline-none"
         @input="onSearch"
       >
-      <NuxtLink to="/admin/users/create" class="text-sm text-white/60 lowercase hover:text-white">create</NuxtLink>
-      <NuxtLink to="/admin" class="text-sm text-white/60 lowercase hover:text-white">back</NuxtLink>
+      <NuxtLink to="/admin/users/create" class="text-sm text-ink-subtle lowercase hover:text-white">create</NuxtLink>
+      <NuxtLink to="/admin" class="text-sm text-ink-subtle lowercase hover:text-white">back</NuxtLink>
     </PageHeader>
 
     <div v-if="loading" class="flex justify-center items-center w-full py-4">
       <Icon
         name="uil:spinner-alt"
-        class="animate-spin text-white/40 h-5 w-5"
+        class="animate-spin text-ink-subtle h-5 w-5"
       />
     </div>
     <div v-else-if="error" class="p-4 text-sm text-red-400">{{ error }}</div>
@@ -134,7 +134,7 @@ const confirmDelete = async () => {
             <div class="mb-2 flex items-start justify-between">
               <div class="min-w-0 flex-1">
                 <p class="truncate text-xs font-medium text-white">{{ u.email }}</p>
-                <p class="text-xs text-white/50">{{ u.username || '—' }}</p>
+                <p class="text-xs text-ink-subtle">{{ u.username || '—' }}</p>
               </div>
               <button class="ml-2 cursor-pointer text-red-400 hover:text-red-300" @click="requestDelete(u, $event)">
                 <Icon name="uil:trash" class="text-sm" />
@@ -151,16 +151,16 @@ const confirmDelete = async () => {
                 {{ u.is_verified ? 'verified' : 'unverified' }}
               </span>
               <span v-if="u.role === 1" class="text-yellow-300">admin</span>
-              <span class="ml-auto text-white/40">{{ formatDate(u.created_at) }}</span>
+              <span class="ml-auto text-ink-subtle">{{ formatDate(u.created_at) }}</span>
             </div>
           </div>
-          <div v-if="users.length === 0" class="p-4 text-center text-sm text-white/40">no users</div>
+          <div v-if="users.length === 0" class="p-4 text-center text-sm text-ink-subtle">no users</div>
         </div>
 
         <!-- desktop: table layout -->
         <div class="hidden min-h-130 overflow-hidden rounded-lg bg-gray-800 md:block">
           <table class="w-full text-left text-xs text-white">
-            <thead class="border-b border-white/10 text-xs text-white/50 lowercase">
+            <thead class="border-b border-white/10 text-xs text-ink-subtle lowercase">
               <tr>
                 <th class="w-64 cursor-pointer px-4 py-3 select-none hover:text-white" @click="toggleSort('email')">
                   email
@@ -197,7 +197,7 @@ const confirmDelete = async () => {
                 @click="navigateTo(`/admin/users/${u.uuid}`)"
               >
                 <td class="w-64 truncate px-4 py-3">{{ u.email }}</td>
-                <td class="px-4 py-3 text-white/70">{{ u.username || '—' }}</td>
+                <td class="px-4 py-3 text-ink-muted">{{ u.username || '—' }}</td>
                 <td class="px-4 py-3 text-center">
                   <PillBadge :color="u.is_active ? 'green' : 'red'" :label="u.is_active ? 'yes' : 'no'" />
                 </td>
@@ -207,7 +207,7 @@ const confirmDelete = async () => {
                 <td class="px-4 py-3 text-center">
                   <PillBadge :color="u.role === 1 ? 'green' : 'muted'" :label="u.role === 1 ? 'yes' : 'no'" />
                 </td>
-                <td class="px-4 py-3 text-center text-white/50">{{ formatDate(u.created_at) }}</td>
+                <td class="px-4 py-3 text-center text-ink-subtle">{{ formatDate(u.created_at) }}</td>
                 <td class="px-4 py-3">
                   <button class="cursor-pointer text-red-400 hover:text-red-300" @click="requestDelete(u, $event)">
                     <Icon name="uil:trash" />
@@ -223,7 +223,7 @@ const confirmDelete = async () => {
               </tr>
             </tbody>
           </table>
-          <div v-if="users.length === 0" class="p-4 text-center text-sm text-white/40">no users</div>
+          <div v-if="users.length === 0" class="p-4 text-center text-sm text-ink-subtle">no users</div>
         </div>
       </div>
 

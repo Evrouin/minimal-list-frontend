@@ -49,23 +49,23 @@ const handleSubmit = async () => {
     <form @submit.prevent="handleSubmit">
       <div class="space-y-4">
         <div>
-          <label for="reset-password" class="mb-1 block text-xs text-white/40">new password</label>
+          <label for="reset-password" class="mb-1 block text-xs text-ink-subtle">new password</label>
           <input
             id="reset-password"
             v-model="form.new_password"
             type="password"
             placeholder="min 8 characters"
-            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-white/30 focus:outline-none md:py-2"
+            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2"
           >
         </div>
         <div>
-          <label for="reset-password2" class="mb-1 block text-xs text-white/40">confirm password</label>
+          <label for="reset-password2" class="mb-1 block text-xs text-ink-subtle">confirm password</label>
           <input
             id="reset-password2"
             v-model="form.new_password2"
             type="password"
             placeholder="confirm password"
-            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-white/30 focus:outline-none md:py-2"
+            class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-ink-faint focus:outline-none md:py-2"
           >
         </div>
       </div>

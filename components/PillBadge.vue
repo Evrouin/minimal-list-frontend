@@ -9,7 +9,7 @@ const colors = {
   red: 'bg-red-500/20 text-red-300',
   yellow: 'bg-yellow-500/20 text-yellow-300',
   blue: 'bg-blue-500/20 text-blue-300',
-  muted: 'bg-white/5 text-white/30',
+  muted: 'bg-white/5 text-ink-subtle',
   orange: 'bg-orange-500/20 text-orange-300',
 }
 </script>

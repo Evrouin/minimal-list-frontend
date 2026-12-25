@@ -129,7 +129,7 @@ defineExpose({ focus: () => editor.value?.commands.focus() })
         :class="[
           'cursor-pointer rounded px-1.5 py-0.5 text-xs transition-colors',
           btn.class,
-          isActive(btn.type) ? 'bg-white/20 text-white' : 'text-white/40 hover:text-white/70',
+          isActive(btn.type) ? 'bg-white/20 text-white' : 'text-ink-subtle hover:text-ink-muted',
         ]"
         @mousedown.prevent="toggle(btn.type)"
       >

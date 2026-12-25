@@ -506,10 +506,10 @@ defineExpose({
 
 <template>
   <div v-if="loading && todoStore.initialLoad" class="flex items-center justify-center py-20">
-    <Icon name="uil:spinner-alt" class="text-white/30 inline-block animate-spin" />
+    <Icon name="uil:spinner-alt" class="text-ink-faint inline-block animate-spin" />
   </div>
   <div v-else-if="!loading && filteredTodos.length === 0" class="flex items-center justify-center py-20">
-    <span class="text-sm text-white/30 lowercase">{{ isTodoEmptyMessage }}</span>
+    <span class="text-sm text-ink-subtle lowercase">{{ isTodoEmptyMessage }}</span>
   </div>
 
   <div v-else class="pt-2 transition-opacity duration-200" :class="loading ? 'pointer-events-none animate-pulse' : ''">
@@ -568,8 +568,8 @@ defineExpose({
         <Icon name="uil:trash" class="h-3 w-3" />
       </button>
       <div class="inline-flex items-center gap-1 rounded-full bg-gray-900 px-3 py-1">
-        <span class="text-xs leading-none text-white/70">{{ selectedIds.length }} selected</span>
-        <button class="flex h-4 w-4 cursor-pointer items-center justify-center text-white/60 hover:text-white" @click="exitMultiSelect">
+        <span class="text-xs leading-none text-ink-muted">{{ selectedIds.length }} selected</span>
+        <button class="flex h-4 w-4 cursor-pointer items-center justify-center text-ink-subtle hover:text-white" @click="exitMultiSelect">
           <Icon name="uil:times" class="h-3 w-3" />
         </button>
       </div>
@@ -578,7 +578,7 @@ defineExpose({
     <!-- Deleted/Archived sections (grouped by date) -->
     <template v-if="todoStore.filterType === 'deleted' || todoStore.filterType === 'archived'">
       <div v-for="section in deletedSections" :key="section.label" class="mb-6">
-        <p class="mb-3 ml-2.5 text-xs text-white/40 lowercase">{{ section.label }}</p>
+        <p class="mb-3 ml-2.5 text-xs text-ink-subtle lowercase">{{ section.label }}</p>
         <MasonryGrid :key="section.label + '-' + gridKey" :items="section.todos" key-field="uuid" :drag-enabled="false">
           <template #default="{ item: todo }">
             <TodoCard
@@ -625,7 +625,7 @@ defineExpose({
     <!-- Reminders timeline -->
     <template v-else-if="isRemindersFolder && !isSearching">
       <div v-for="section in reminderSections" :key="section.label" class="mb-6">
-        <p class="mb-3 ml-2.5 text-xs text-white/40 lowercase">{{ section.label }}</p>
+        <p class="mb-3 ml-2.5 text-xs text-ink-subtle lowercase">{{ section.label }}</p>
         <MasonryGrid :key="section.label + '-' + gridKey" :items="section.todos" key-field="uuid" :drag-enabled="false">
           <template #default="{ item: todo }">
             <TodoCard
@@ -674,14 +674,14 @@ defineExpose({
       <div v-if="isTasksFolder && !isSearching" class="mb-4 flex justify-end pr-2.5">
         <button
           class="text-xs lowercase transition-colors"
-          :class="hideCompleted ? 'text-white/60' : 'text-white/30 hover:text-white/60'"
+          :class="hideCompleted ? 'text-ink-subtle' : 'text-ink-subtle hover:text-ink-muted'"
           @click="hideCompleted = !hideCompleted"
         >
           {{ hideCompleted ? 'show completed' : 'hide completed' }}
         </button>
       </div>
       <div v-if="visiblePinned.length > 0" class="mb-6">
-        <p v-if="pinnedListRef?.ready" class="mb-3 ml-2.5 text-xs text-white/40 lowercase">pinned</p>
+        <p v-if="pinnedListRef?.ready" class="mb-3 ml-2.5 text-xs text-ink-subtle lowercase">pinned</p>
         <MasonryGrid
           :key="'pinned-' + gridKey"
           ref="pinnedListRef"
@@ -735,7 +735,7 @@ defineExpose({
 
       <!-- Others section -->
       <div v-if="visibleUnpinned.length > 0">
-        <p v-if="visiblePinned.length > 0 && unpinnedListRef?.ready" class="mb-3 ml-2.5 text-xs text-white/40 lowercase">others</p>
+        <p v-if="visiblePinned.length > 0 && unpinnedListRef?.ready" class="mb-3 ml-2.5 text-xs text-ink-subtle lowercase">others</p>
         <MasonryGrid
           :key="'unpinned-' + gridKey"
           ref="unpinnedListRef"
@@ -854,21 +854,21 @@ defineExpose({
             @update:recording="(v) => (dialogAudioRecording = v)"
           />
           <template v-if="!dialogAudioRecording">
-            <label class="cursor-pointer rounded px-2 py-0.5 text-white/30 transition-colors hover:text-white/60" aria-label="Upload image">
+            <label class="cursor-pointer rounded px-2 py-0.5 text-ink-subtle transition-colors hover:text-ink-muted" aria-label="Upload image">
               <Icon name="uil:image" class="text-xs" aria-hidden="true" />
               <input type="file" accept="image/*" class="hidden" @change="onDialogImageSelect" >
             </label>
             <button
               type="button"
-              class="cursor-pointer rounded px-2 py-0.5 text-white/30 transition-colors hover:text-white/60"
+              class="cursor-pointer rounded px-2 py-0.5 text-ink-subtle transition-colors hover:text-ink-muted"
               @click="dialogExpanded = !dialogExpanded"
             >
               <Icon :name="dialogExpanded ? 'uil:compress-arrows' : 'uil:expand-arrows-alt'" class="text-xs" />
             </button>
-            <button class="cursor-pointer rounded px-2 py-0.5 text-xs text-white/40 lowercase hover:text-white" @click="cancelDialogTodo">
+            <button class="cursor-pointer rounded px-2 py-0.5 text-xs text-ink-subtle lowercase hover:text-white" @click="cancelDialogTodo">
               cancel
             </button>
-            <button class="cursor-pointer rounded px-2 py-0.5 text-xs text-white/60 lowercase hover:text-white" @click="saveDialogTodo">
+            <button class="cursor-pointer rounded px-2 py-0.5 text-xs text-ink-subtle lowercase hover:text-white" @click="saveDialogTodo">
               save
             </button>
           </template>
@@ -920,7 +920,7 @@ defineExpose({
       </div>
       <AudioPlayer v-if="viewTodo.audio" :src="viewTodo.audio" />
       <div class="flex justify-end">
-        <button class="cursor-pointer rounded px-2 py-0.5 text-xs text-white/40 lowercase hover:text-white" @click="viewTodo = null">
+        <button class="cursor-pointer rounded px-2 py-0.5 text-xs text-ink-subtle lowercase hover:text-white" @click="viewTodo = null">
           exit
         </button>
       </div>
@@ -936,7 +936,7 @@ defineExpose({
           <button
             type="button"
             class="cursor-pointer rounded p-1.5 text-sm transition-colors"
-            :class="expandedTodo.pinned ? 'text-blue-400 hover:text-blue-300' : 'text-white/30 hover:text-white/60'"
+            :class="expandedTodo.pinned ? 'text-blue-400 hover:text-blue-300' : 'text-ink-subtle hover:text-ink-muted'"
             :title="expandedTodo.pinned ? 'Unpin' : 'Pin'"
             @click="togglePin(expandedTodo)"
           >
@@ -945,7 +945,7 @@ defineExpose({
           <button
             v-if="!expandedTodo.deleted"
             type="button"
-            class="cursor-pointer rounded p-1.5 text-sm text-white/30 transition-colors hover:text-white/60"
+            class="cursor-pointer rounded p-1.5 text-sm text-ink-subtle transition-colors hover:text-ink-muted"
             :title="expandedTodo.completed ? 'Mark as incomplete' : 'Mark as complete'"
             @click="toggleCompletion(expandedTodo)"
           >
@@ -954,7 +954,7 @@ defineExpose({
           <button
             v-if="expandedTodo.deleted"
             type="button"
-            class="cursor-pointer rounded p-1.5 text-sm text-white/30 transition-colors hover:text-white/60"
+            class="cursor-pointer rounded p-1.5 text-sm text-ink-subtle transition-colors hover:text-ink-muted"
             title="Restore"
             @click="restoreTodo(expandedTodo); expandedEditId = null"
           >
@@ -963,7 +963,7 @@ defineExpose({
           <button
             v-if="!expandedTodo.deleted && !expandedTodo.is_archived"
             type="button"
-            class="cursor-pointer rounded p-1.5 text-sm text-white/30 transition-colors hover:text-white/60"
+            class="cursor-pointer rounded p-1.5 text-sm text-ink-subtle transition-colors hover:text-ink-muted"
             title="Move to folder"
             aria-label="Move to folder"
             @click="requestMove([expandedTodo.uuid], 'expanded')"
@@ -972,7 +972,7 @@ defineExpose({
           </button>
           <button
             type="button"
-            class="cursor-pointer rounded p-1.5 text-sm text-white/30 transition-colors hover:text-red-400"
+            class="cursor-pointer rounded p-1.5 text-sm text-ink-subtle transition-colors hover:text-red-400"
             title="Delete"
             @click="requestDelete(expandedTodo); expandedEditId = null"
           >
@@ -1014,7 +1014,7 @@ defineExpose({
             />
             <template v-if="!expandedAudioRecording">
               <label
-                class="cursor-pointer rounded px-2 py-0.5 text-white/30 transition-colors hover:text-white/60"
+                class="cursor-pointer rounded px-2 py-0.5 text-ink-subtle transition-colors hover:text-ink-muted"
                 aria-label="Upload image"
               >
                 <Icon name="uil:image" class="text-xs" aria-hidden="true" />
@@ -1027,7 +1027,7 @@ defineExpose({
               </label>
               <button
                 type="button"
-                class="cursor-pointer rounded px-2 py-0.5 text-white/30 transition-colors hover:text-white/60"
+                class="cursor-pointer rounded px-2 py-0.5 text-ink-subtle transition-colors hover:text-ink-muted"
                 @mousedown.prevent
                 @click="expandedEditId = null"
               >
@@ -1035,7 +1035,7 @@ defineExpose({
               </button>
               <button
                 type="button"
-                class="cursor-pointer rounded px-2 py-0.5 text-xs text-white/40 hover:text-white"
+                class="cursor-pointer rounded px-2 py-0.5 text-xs text-ink-subtle hover:text-white"
                 @mousedown.prevent
                 @click="cancelExpandedEdit"
               >
@@ -1043,7 +1043,7 @@ defineExpose({
               </button>
               <button
                 type="button"
-                class="cursor-pointer rounded px-2 py-0.5 text-xs text-white/60 hover:text-white"
+                class="cursor-pointer rounded px-2 py-0.5 text-xs text-ink-subtle hover:text-white"
                 @mousedown.prevent
                 @click="saveExpandedEdit"
               >
@@ -1067,16 +1067,16 @@ defineExpose({
         <button
           v-for="folder in moveFolderOptions"
           :key="folder.uuid"
-          class="block w-full cursor-pointer truncate rounded-lg px-3 py-2 text-left text-xs text-white/70 lowercase hover:bg-white/5 hover:text-white focus:bg-white/5 focus:outline-none"
+          class="block w-full cursor-pointer truncate rounded-lg px-3 py-2 text-left text-xs text-ink-muted lowercase hover:bg-white/5 hover:text-white focus:bg-white/5 focus:outline-none"
           :title="folder.name"
           @click="confirmMove(folder)"
         >
           {{ folder.name }}
         </button>
       </div>
-      <p v-else class="text-xs text-white/40 lowercase">no other folders</p>
+      <p v-else class="text-xs text-ink-subtle lowercase">no other folders</p>
       <div class="mt-3 flex justify-end">
-        <button class="cursor-pointer rounded-lg px-3 py-1.5 text-xs text-white/60 lowercase hover:text-white" @click="cancelMove">cancel</button>
+        <button class="cursor-pointer rounded-lg px-3 py-1.5 text-xs text-ink-subtle lowercase hover:text-white" @click="cancelMove">cancel</button>
       </div>
     </div>
   </ModalOverlay>

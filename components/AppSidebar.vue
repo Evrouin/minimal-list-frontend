@@ -108,7 +108,7 @@ const isFolderActive = (name: string) => route.path === '/' && route.query.folde
 const isNotesActive = computed(() => route.path === '/' && !route.query.folder)
 const linkClass = (active: boolean) =>
   `flex items-center justify-between rounded-lg px-3 py-2 text-xs lowercase transition-colors group ${
-    active ? 'bg-white/10 text-white' : 'text-white/60 hover:bg-white/5 hover:text-white'
+    active ? 'bg-white/10 text-white' : 'text-ink-subtle hover:bg-white/5 hover:text-white'
   }`
 
 // --- Create folder ---
@@ -300,7 +300,7 @@ const onDrop = async (targetIndex: number) => {
                 @click="close"
               >
                 <span class="truncate">{{ folder.name }}</span>
-                <span v-if="showNoteCount && folder.note_count" :aria-label="`${folder.note_count} notes`" class="ml-auto rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-white/40">{{ folder.note_count }}</span>
+                <span v-if="showNoteCount && folder.note_count" :aria-label="`${folder.note_count} notes`" class="ml-auto rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-ink-subtle">{{ folder.note_count }}</span>
               </NuxtLink>
             </template>
             <template v-else>
@@ -364,7 +364,7 @@ const onDrop = async (targetIndex: number) => {
               <div v-else :class="linkClass(route.query.folder === folder.uuid)">
                 <span
                   v-if="folderStore.isPendingFolder(folder.uuid)"
-                  class="min-w-0 flex-1 truncate text-white/40"
+                  class="min-w-0 flex-1 truncate text-ink-subtle"
                   :title="`${folder.name} (waiting to sync)`"
                 >
                   {{ folder.name }}
@@ -382,7 +382,7 @@ const onDrop = async (targetIndex: number) => {
                 </NuxtLink>
                 <span
                   v-if="folderStore.isPendingFolder(folder.uuid) || folderStore.hasPendingRename(folder.uuid)"
-                  class="ml-1 shrink-0 text-[10px] text-white/30"
+                  class="ml-1 shrink-0 text-[10px] text-ink-subtle"
                   title="waiting to sync"
                 >
                   pending
@@ -390,7 +390,7 @@ const onDrop = async (targetIndex: number) => {
                 <span
                   v-if="showNoteCount && folder.note_count && !isDraggingFolder"
                   :aria-label="`${folder.note_count} notes`"
-                  class="shrink-0 rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-white/40 group-focus-within:hidden group-hover:hidden"
+                  class="shrink-0 rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-ink-subtle group-focus-within:hidden group-hover:hidden"
                 >{{ folder.note_count }}</span>
                 <div class="ml-1 hidden shrink-0 items-center gap-0.5 group-focus-within:flex group-hover:flex" @click.prevent>
                   <button
@@ -433,11 +433,11 @@ const onDrop = async (targetIndex: number) => {
                 placeholder="new folder"
                 aria-label="New folder name"
                 maxlength="50"
-                class="min-w-0 flex-1 rounded bg-white/5 px-2 py-1.5 text-xs text-white/60 placeholder-white/20 focus:text-white focus:outline-none"
+                class="min-w-0 flex-1 rounded bg-white/5 px-2 py-1.5 text-xs text-ink-subtle placeholder-ink-faint focus:text-white focus:outline-none"
               >
               <button
                 type="submit"
-                class="cursor-pointer rounded px-2 py-1.5 text-xs text-white/30 hover:text-white"
+                class="cursor-pointer rounded px-2 py-1.5 text-xs text-ink-subtle hover:text-white"
                 :disabled="!newFolderName.trim() || creating"
                 aria-label="Create folder"
               >
@@ -457,7 +457,7 @@ const onDrop = async (targetIndex: number) => {
               @click="close"
             >
               <span>trash</span>
-              <span v-if="showNoteCount && folderStore.trashCount" :aria-label="`${folderStore.trashCount} notes`" class="ml-auto rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-white/40">{{ folderStore.trashCount }}</span>
+              <span v-if="showNoteCount && folderStore.trashCount" :aria-label="`${folderStore.trashCount} notes`" class="ml-auto rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-ink-subtle">{{ folderStore.trashCount }}</span>
             </NuxtLink>
             <NuxtLink
               to="/archive"
@@ -466,7 +466,7 @@ const onDrop = async (targetIndex: number) => {
               @click="close"
             >
               <span>archive</span>
-              <span v-if="showNoteCount && folderStore.archiveCount" :aria-label="`${folderStore.archiveCount} notes`" class="ml-auto rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-white/40">{{ folderStore.archiveCount }}</span>
+              <span v-if="showNoteCount && folderStore.archiveCount" :aria-label="`${folderStore.archiveCount} notes`" class="ml-auto rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-ink-subtle">{{ folderStore.archiveCount }}</span>
             </NuxtLink>
           </div>
         </nav>

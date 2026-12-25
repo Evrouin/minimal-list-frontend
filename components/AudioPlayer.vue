@@ -86,7 +86,7 @@ const seek = (e: MouseEvent | TouchEvent) => {
       @ended="onEnded"
       @error="onAudioError"
     />
-    <button type="button" class="cursor-pointer text-white/60 hover:text-white" @mousedown.prevent @click.stop.prevent="toggle">
+    <button type="button" class="cursor-pointer text-ink-subtle hover:text-white" @mousedown.prevent @click.stop.prevent="toggle">
       <Icon :name="playing ? 'uil:pause' : 'uil:play'" class="text-sm" />
     </button>
     <div class="flex flex-1 cursor-pointer items-center gap-2" @click="seek" @touchstart.passive="seek">
@@ -94,7 +94,7 @@ const seek = (e: MouseEvent | TouchEvent) => {
         <div class="absolute top-0 left-0 h-full rounded-full bg-blue-400" :style="{ width: `${progress}%` }" />
       </div>
     </div>
-    <span class="shrink-0 text-xs text-white/30">{{ formatTime(currentTime) }} / {{ formatTime(totalDuration) }}</span>
+    <span class="shrink-0 text-xs text-ink-subtle">{{ formatTime(currentTime) }} / {{ formatTime(totalDuration) }}</span>
     <button
       v-if="props.removable"
       type="button"

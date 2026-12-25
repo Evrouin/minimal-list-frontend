@@ -13,15 +13,15 @@ const emit = defineEmits<{ 'update:page': [page: number] }>()
     <div class="flex items-center gap-2">
       <button
         :disabled="page === 1"
-        class="rounded px-3 py-1 text-white/60 transition-colors hover:bg-gray-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+        class="rounded px-3 py-1 text-ink-subtle transition-colors hover:bg-gray-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
         @click="emit('update:page', page - 1)"
       >
         prev
       </button>
-      <span class="text-white/60">{{ page }} / {{ totalPages }}</span>
+      <span class="text-ink-subtle">{{ page }} / {{ totalPages }}</span>
       <button
         :disabled="page === totalPages"
-        class="rounded px-3 py-1 text-white/60 transition-colors hover:bg-gray-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+        class="rounded px-3 py-1 text-ink-subtle transition-colors hover:bg-gray-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
         @click="emit('update:page', page + 1)"
       >
         next

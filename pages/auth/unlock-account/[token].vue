@@ -22,14 +22,14 @@ onMounted(async () => {
   <div class="flex h-screen w-screen flex-col items-center justify-center bg-gray-800">
     <div class="w-full max-w-sm px-4">
       <div class="rounded-lg bg-gray-700 p-6 text-center">
-        <div v-if="status === 'loading'" class="text-sm text-white/40">unlocking account...</div>
+        <div v-if="status === 'loading'" class="text-sm text-ink-subtle">unlocking account...</div>
         <template v-else>
           <Icon
             :name="status === 'success' ? 'uil:check-circle' : 'uil:exclamation-triangle'"
             class="mb-3 text-3xl"
             :class="status === 'success' ? 'text-green-400' : 'text-red-400'"
           />
-          <p class="mb-4 text-sm text-white/70">{{ message }}</p>
+          <p class="mb-4 text-sm text-ink-muted">{{ message }}</p>
           <NuxtLink
             to="/auth/login"
             class="inline-block rounded-lg bg-gray-600 px-4 py-4 text-xs text-white lowercase hover:bg-gray-500 md:py-2"

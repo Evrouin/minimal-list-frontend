@@ -239,7 +239,7 @@ const faqs = [
         >
           get started
         </NuxtLink>
-        <NuxtLink to="/auth/login" class="text-xs text-white/40 lowercase hover:text-white/70">login</NuxtLink>
+        <NuxtLink to="/auth/login" class="text-xs text-ink-subtle lowercase hover:text-ink-muted">login</NuxtLink>
       </div>
     </nav>
 
@@ -247,20 +247,20 @@ const faqs = [
       <div class="w-full max-w-5xl">
         <div class="mb-12 text-center">
           <h1 class="mb-2 text-2xl font-bold text-white lowercase sm:text-3xl">frequently asked questions</h1>
-          <p class="text-xs text-white/30">everything you need to know about minimal list.</p>
+          <p class="text-xs text-ink-subtle">everything you need to know about minimal list.</p>
         </div>
 
         <!-- desktop: two-column layout -->
         <div class="columns-1 gap-8 sm:columns-2 lg:columns-3">
           <div v-for="section in faqs" :key="section.category" class="mb-8 break-inside-avoid space-y-2">
-            <p class="mb-4 text-xs tracking-widest text-white/20 lowercase">{{ section.category }}</p>
+            <p class="mb-4 text-xs tracking-widest text-ink-subtle lowercase">{{ section.category }}</p>
             <details v-for="item in section.items" :key="item.q" class="mb-2 rounded-lg bg-gray-700">
               <summary class="cursor-pointer list-none px-5 py-4 text-xs font-medium text-white lowercase">
                 {{ item.q }}
               </summary>
-              <p class="px-5 pb-1 text-xs leading-relaxed text-white/40">{{ item.a }}</p>
+              <p class="px-5 pb-1 text-xs leading-relaxed text-ink-subtle">{{ item.a }}</p>
               <div v-if="item.link" class="px-5 pb-4">
-                <NuxtLink :to="item.link.to" class="text-xs text-white/40 underline underline-offset-2 hover:text-white/70">
+                <NuxtLink :to="item.link.to" class="text-xs text-ink-subtle underline underline-offset-2 hover:text-ink-muted">
                   {{ item.link.text }} →
                 </NuxtLink>
               </div>
@@ -273,7 +273,7 @@ const faqs = [
     <Transition name="fade">
       <button
         v-if="showScrollTop"
-        class="fixed right-6 bottom-6 z-40 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gray-700 text-white/60 shadow-lg transition-colors hover:bg-gray-600 hover:text-white"
+        class="fixed right-6 bottom-6 z-40 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gray-700 text-ink-subtle shadow-lg transition-colors hover:bg-gray-600 hover:text-white"
         @click="scrollToTop"
       >
         <Icon name="uil:arrow-up" class="h-5 w-5" />
@@ -281,7 +281,7 @@ const faqs = [
     </Transition>
 
     <div class="px-6 pb-6 text-center">
-      <p class="text-xs text-white/20">built by evrouin</p>
+      <p class="text-xs text-ink-subtle">built by evrouin</p>
     </div>
   </div>
 </template>

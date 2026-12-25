@@ -84,13 +84,13 @@ const toggleField = async (field: 'is_active' | 'is_verified' | 'role', value: b
 <template>
   <div>
     <PageHeader title="user detail">
-      <NuxtLink to="/admin/users" class="text-xs text-white/60 lowercase hover:text-white">back</NuxtLink>
+      <NuxtLink to="/admin/users" class="text-xs text-ink-subtle lowercase hover:text-white">back</NuxtLink>
     </PageHeader>
 
     <div v-if="!user && !errorMsg" class="flex justify-center items-center w-full py-4">
       <Icon
         name="uil:spinner-alt"
-        class="animate-spin text-white/40 h-5 w-5"
+        class="animate-spin text-ink-subtle h-5 w-5"
       />
     </div>
     <div v-if="errorMsg && !user" class="p-4 text-xs text-red-400">{{ errorMsg }}</div>
@@ -106,12 +106,12 @@ const toggleField = async (field: 'is_active' | 'is_verified' | 'role', value: b
             class="h-12 w-12 rounded-full object-cover"
             @error="avatarError = true"
           >
-          <div v-else class="flex h-12 w-12 items-center justify-center rounded-full bg-gray-600 text-sm font-bold text-white/70">
+          <div v-else class="flex h-12 w-12 items-center justify-center rounded-full bg-gray-600 text-sm font-bold text-ink-muted">
             {{ (user.username || user.email)[0]?.toUpperCase() }}
           </div>
           <div class="min-w-0 flex-1">
             <p class="truncate text-sm font-medium text-white">{{ user.email }}</p>
-            <p class="text-xs text-white/50">{{ user.username || 'no username' }}</p>
+            <p class="text-xs text-ink-subtle">{{ user.username || 'no username' }}</p>
           </div>
         </div>
         <div class="mt-4 flex flex-wrap gap-2">
@@ -131,20 +131,20 @@ const toggleField = async (field: 'is_active' | 'is_verified' | 'role', value: b
         <template v-if="!isEditing">
           <div class="space-y-3 text-xs">
             <div class="flex items-center justify-between">
-              <p class="text-xs font-bold tracking-wider text-white/40 lowercase">profile</p>
+              <p class="text-xs font-bold tracking-wider text-ink-subtle lowercase">profile</p>
               <button class="cursor-pointer text-xs text-blue-300 lowercase hover:text-blue-200" @click="isEditing = true">edit</button>
             </div>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <p class="text-xs text-white/40">username</p>
+                <p class="text-xs text-ink-subtle">username</p>
                 <p class="text-white">{{ user.username || '—' }}</p>
               </div>
               <div>
-                <p class="text-xs text-white/40">phone</p>
+                <p class="text-xs text-ink-subtle">phone</p>
                 <p class="text-white">{{ user.phone || '—' }}</p>
               </div>
               <div class="sm:col-span-2">
-                <p class="text-xs text-white/40">bio</p>
+                <p class="text-xs text-ink-subtle">bio</p>
                 <p class="text-white">{{ user.bio || '—' }}</p>
               </div>
             </div>
@@ -152,32 +152,32 @@ const toggleField = async (field: 'is_active' | 'is_verified' | 'role', value: b
         </template>
 
         <template v-if="isEditing">
-          <p class="mb-3 text-xs font-bold tracking-wider text-white/40 lowercase">edit profile</p>
+          <p class="mb-3 text-xs font-bold tracking-wider text-ink-subtle lowercase">edit profile</p>
           <div class="space-y-3">
             <div>
-              <label for="admin-username" class="mb-1 block text-xs text-white/40">username</label>
+              <label for="admin-username" class="mb-1 block text-xs text-ink-subtle">username</label>
               <input
                 id="admin-username"
                 v-model="editForm.username"
-                class="w-full rounded-lg bg-gray-600 px-3 py-2 text-xs text-white placeholder-white/40 focus:outline-none"
+                class="w-full rounded-lg bg-gray-600 px-3 py-2 text-xs text-white placeholder-ink-faint focus:outline-none"
                 placeholder="username"
               >
             </div>
             <div>
-              <label for="admin-phone" class="mb-1 block text-xs text-white/40">phone</label>
+              <label for="admin-phone" class="mb-1 block text-xs text-ink-subtle">phone</label>
               <input
                 id="admin-phone"
                 v-model="editForm.phone"
-                class="w-full rounded-lg bg-gray-600 px-3 py-2 text-xs text-white placeholder-white/40 focus:outline-none"
+                class="w-full rounded-lg bg-gray-600 px-3 py-2 text-xs text-white placeholder-ink-faint focus:outline-none"
                 placeholder="phone"
               >
             </div>
             <div>
-              <label for="admin-bio" class="mb-1 block text-xs text-white/40">bio</label>
+              <label for="admin-bio" class="mb-1 block text-xs text-ink-subtle">bio</label>
               <textarea
                 id="admin-bio"
                 v-model="editForm.bio"
-                class="w-full resize-none rounded-lg bg-gray-600 px-3 py-2 text-xs text-white placeholder-white/40 focus:outline-none"
+                class="w-full resize-none rounded-lg bg-gray-600 px-3 py-2 text-xs text-white placeholder-ink-faint focus:outline-none"
                 placeholder="bio"
                 rows="3"
               />
@@ -191,7 +191,7 @@ const toggleField = async (field: 'is_active' | 'is_verified' | 'role', value: b
             <button class="cursor-pointer rounded-lg bg-gray-600 px-4 py-2 text-xs text-white lowercase hover:bg-gray-500" @click="save">
               save
             </button>
-            <button class="cursor-pointer rounded-lg px-4 py-2 text-xs text-white/60 lowercase hover:text-white" @click="isEditing = false">
+            <button class="cursor-pointer rounded-lg px-4 py-2 text-xs text-ink-subtle lowercase hover:text-white" @click="isEditing = false">
               cancel
             </button>
           </div>
@@ -200,7 +200,7 @@ const toggleField = async (field: 'is_active' | 'is_verified' | 'role', value: b
 
       <!-- account settings -->
       <div class="mb-3 rounded-lg bg-gray-700 p-5">
-        <p class="mb-3 text-xs font-bold tracking-wider text-white/40 lowercase">account settings</p>
+        <p class="mb-3 text-xs font-bold tracking-wider text-ink-subtle lowercase">account settings</p>
         <div class="space-y-3">
           <div class="flex items-center justify-between">
             <span class="text-xs text-white">active</span>
@@ -223,7 +223,7 @@ const toggleField = async (field: 'is_active' | 'is_verified' | 'role', value: b
         <div class="flex items-center justify-between">
           <div>
             <p class="text-xs font-medium text-red-300">delete user</p>
-            <p class="text-xs text-white/40">this action cannot be undone</p>
+            <p class="text-xs text-ink-subtle">this action cannot be undone</p>
           </div>
           <button
             class="cursor-pointer rounded-lg bg-red-500/20 px-4 py-2 text-xs text-red-300 lowercase hover:bg-red-500/30"
@@ -248,7 +248,7 @@ const toggleField = async (field: 'is_active' | 'is_verified' | 'role', value: b
           v-model="deletePassword"
           type="password"
           placeholder="your password"
-          class="w-full rounded-lg bg-gray-600 px-3 py-2 text-xs text-white placeholder-white/40 focus:outline-none"
+          class="w-full rounded-lg bg-gray-600 px-3 py-2 text-xs text-white placeholder-ink-faint focus:outline-none"
           @keydown.enter="confirmDelete"
         >
         <p v-if="deletePasswordError" class="mt-1 text-xs text-red-400">{{ deletePasswordError }}</p>
