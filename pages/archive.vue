@@ -43,42 +43,46 @@ const toggleFolder = async (folder: Folder) => {
   <div class="flex min-h-screen w-full flex-col items-center pt-10">
     <div class="w-full max-w-lg px-4 min-[1920px]:max-w-400 sm:max-w-none md:max-w-3xl lg:max-w-4xl xl:max-w-5xl 2xl:max-w-7xl">
       <template v-if="expandedFolder">
-        <PageHeader class="mx-2.5" :title="expandedFolder.name">
+        <PageHeader class="mx-2.5" :title="expandedFolder.name" menu>
           <template #prepend>
-            <button class="cursor-pointer text-ink-subtle hover:text-white" @click="toggleFolder(expandedFolder)">
-              <Icon name="uil:arrow-left" class="mt-2.5 text-xl" />
-            </button>
+            <AppButton variant="ghost" icon aria-label="back to archive" title="back to archive" @click="toggleFolder(expandedFolder)">
+              <Icon name="uil:arrow-left" class="text-xl" />
+            </AppButton>
           </template>
+          <AppButton variant="ghost" size="sm" @click="handleUnarchiveFolder(expandedFolder.uuid)">
+            <Icon name="uil:folder-upload" class="text-sm" aria-hidden="true" />
+            unarchive folder
+          </AppButton>
         </PageHeader>
         <TodoList />
       </template>
 
       <!-- Default archive view -->
       <template v-else>
-        <PageHeader class="mx-2.5" title="archive"/>
+        <PageHeader class="mx-2.5" title="archive" />
 
-        <div v-if="folderStore.archivedFolders.length" class="mx-2.5 mt-4 mb-2">
-          <p class="mb-3 text-xs text-ink-subtle lowercase">folders</p>
-          <div class="mb-6 columns-1 gap-3 sm:columns-2 lg:columns-3 xl:columns-4 2xl:columns-5">
-            <div
+        <section v-if="folderStore.archivedFolders.length" class="mx-2.5 mb-6" aria-labelledby="archived-folders-label">
+          <h2 id="archived-folders-label" class="mb-3 text-meta text-ink-subtle lowercase">folders</h2>
+          <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <li
               v-for="folder in folderStore.archivedFolders"
               :key="folder.uuid"
-              class="mb-3 flex border cursor-pointer break-inside-avoid items-center justify-between rounded-lg border-line bg-gray-700 px-5 py-4 shadow-md"
-              @click="toggleFolder(folder)"
+              class="group relative flex items-center gap-3 rounded-lg border border-line bg-surface px-4 py-3 transition-shadow duration-fast has-focus-visible:ring-2 has-focus-visible:ring-accent hover:shadow-md hover:ring-1 hover:ring-ink/15"
             >
-              <div class="min-w-0 flex-1">
-                <p class="truncate text-sm font-bold text-ink-muted lowercase">{{ folder.name }}</p>
-                <p class="text-xs text-ink-subtle lowercase">{{ folder.note_count }} notes</p>
-              </div>
+              <Icon name="uil:folder" class="shrink-0 text-lg text-ink-subtle" aria-hidden="true" />
               <button
-                class="ml-3 shrink-0 cursor-pointer text-xs text-ink-subtle lowercase hover:text-white"
-                @click.stop="handleUnarchiveFolder(folder.uuid)"
+                type="button"
+                class="min-w-0 flex-1 cursor-pointer text-left outline-none after:absolute after:inset-0 after:content-['']"
+                :aria-label="`open ${folder.name}`"
+                @click="toggleFolder(folder)"
               >
-                unarchive
+                <span class="block truncate text-title font-bold text-ink">{{ folder.name }}</span>
+                <span class="block text-meta text-ink-subtle lowercase">{{ folder.note_count }} note{{ folder.note_count === 1 ? '' : 's' }}</span>
               </button>
-            </div>
-          </div>
-        </div>
+              <AppButton variant="ghost" size="sm" class="relative z-1" @click="handleUnarchiveFolder(folder.uuid)">unarchive</AppButton>
+            </li>
+          </ul>
+        </section>
 
         <TodoList />
         <div v-if="todoStore.loadingMore" class="flex justify-center py-4">
