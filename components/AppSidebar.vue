@@ -28,8 +28,36 @@ const router = useRouter()
 const { showNoteCount } = useSettings()
 
 const close = () => ui.closeSidebar()
+
+// --- Keyboard access: focus moves into the panel on open, Tab cycles inside it, focus returns on close ---
+const panelRef = ref<HTMLElement | null>(null)
+let returnFocusEl: HTMLElement | null = null
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+const focusables = () =>
+  Array.from(panelRef.value?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []).filter((el) => el.offsetParent !== null || el === document.activeElement)
+
 const onKeydown = (e: KeyboardEvent) => {
-  if (e.key === 'Escape') close()
+  if (e.key === 'Escape') {
+    // Esc in the rename input only cancels the rename.
+    if (renamingUuid.value) return
+    close()
+    return
+  }
+  if (e.key !== 'Tab' || !panelRef.value) return
+  const items = focusables()
+  if (!items.length) return
+  const first = items[0]!
+  const last = items[items.length - 1]!
+  const active = document.activeElement as HTMLElement | null
+  const inside = !!active && panelRef.value.contains(active)
+  if (e.shiftKey && (active === first || !inside)) {
+    e.preventDefault()
+    last.focus()
+  } else if (!e.shiftKey && (active === last || !inside)) {
+    e.preventDefault()
+    first.focus()
+  }
 }
 
 watch(
@@ -38,9 +66,17 @@ watch(
     if (val) {
       useBackHandler().push(close)
       document.addEventListener('keydown', onKeydown)
+      returnFocusEl = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      nextTick(() => {
+        const current = panelRef.value?.querySelector<HTMLElement>('[aria-current="page"]')
+        ;(current ?? focusables()[0])?.focus()
+      })
     } else {
       useBackHandler().pop()
       document.removeEventListener('keydown', onKeydown)
+      const el = returnFocusEl
+      returnFocusEl = null
+      if (el && document.contains(el)) nextTick(() => el.focus())
     }
   },
 )
@@ -234,16 +270,24 @@ const onDrop = async (targetIndex: number) => {
 <template>
   <Teleport to="body">
     <Transition name="fade">
-      <div v-if="ui.sidebarOpen" class="fixed inset-0 z-40 bg-black/50" @click="close" />
+      <div v-if="ui.sidebarOpen" class="fixed inset-0 z-40 bg-black/50" aria-hidden="true" @click="close" />
     </Transition>
 
     <Transition name="slide-left">
-      <div v-if="ui.sidebarOpen" class="fixed top-0 left-0 z-50 flex h-full w-64 flex-col bg-gray-800 py-6">
+      <div
+        v-if="ui.sidebarOpen"
+        id="app-sidebar"
+        ref="panelRef"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Menu"
+        class="fixed top-0 left-0 z-50 flex h-full w-64 flex-col bg-gray-800 py-6"
+      >
         <div class="mb-6 px-5">
           <span class="text-lg font-bold text-white lowercase">minimal list</span>
         </div>
 
-        <nav class="flex-1 overflow-y-auto px-3">
+        <nav class="flex-1 overflow-y-auto px-3" aria-label="Folders">
           <!-- Default folders -->
           <div class="space-y-0.5">
             <template v-if="folderStore.defaultFolders.length">
@@ -252,16 +296,31 @@ const onDrop = async (targetIndex: number) => {
                 :key="folder.uuid"
                 :to="folder.name === 'notes' ? '/' : `/?folder=${folder.name}`"
                 :class="linkClass(folder.name === 'notes' ? isNotesActive : isFolderActive(folder.name))"
+                :aria-current="(folder.name === 'notes' ? isNotesActive : isFolderActive(folder.name)) ? 'page' : undefined"
                 @click="close"
               >
                 <span class="truncate">{{ folder.name }}</span>
-                <span v-if="showNoteCount && folder.note_count" class="ml-auto rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-white/40">{{ folder.note_count }}</span>
+                <span v-if="showNoteCount && folder.note_count" :aria-label="`${folder.note_count} notes`" class="ml-auto rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-white/40">{{ folder.note_count }}</span>
               </NuxtLink>
             </template>
             <template v-else>
-              <NuxtLink to="/" :class="linkClass(isNotesActive)" @click="close"><span>notes</span></NuxtLink>
-              <NuxtLink to="/?folder=tasks" :class="linkClass(isFolderActive('tasks'))" @click="close"><span>tasks</span></NuxtLink>
-              <NuxtLink to="/?folder=reminders" :class="linkClass(isFolderActive('reminders'))" @click="close">
+              <NuxtLink to="/" :class="linkClass(isNotesActive)" :aria-current="isNotesActive ? 'page' : undefined" @click="close">
+                <span>notes</span>
+              </NuxtLink>
+              <NuxtLink
+                to="/?folder=tasks"
+                :class="linkClass(isFolderActive('tasks'))"
+                :aria-current="isFolderActive('tasks') ? 'page' : undefined"
+                @click="close"
+              >
+                <span>tasks</span>
+              </NuxtLink>
+              <NuxtLink
+                to="/?folder=reminders"
+                :class="linkClass(isFolderActive('reminders'))"
+                :aria-current="isFolderActive('reminders') ? 'page' : undefined"
+                @click="close"
+              >
                 <span>reminders</span>
               </NuxtLink>
             </template>
@@ -291,13 +350,14 @@ const onDrop = async (targetIndex: number) => {
                 <input
                   :id="`rename-${folder.uuid}`"
                   v-model="renameValue"
+                  :aria-label="`Rename folder ${folder.name}`"
                   class="w-full rounded bg-white/10 px-2 py-1 text-xs text-white focus:outline-none"
                   maxlength="50"
                   @keydown.enter="submitRename(folder.uuid)"
                   @keydown.esc="cancelRename"
                   @blur="submitRename(folder.uuid)"
                 >
-                <p v-if="renameError" class="mt-1 text-xs text-red-400 lowercase">{{ renameError }}</p>
+                <p v-if="renameError" class="mt-1 text-xs text-red-400 lowercase" role="alert">{{ renameError }}</p>
               </div>
 
               <!-- Normal mode -->
@@ -315,6 +375,7 @@ const onDrop = async (targetIndex: number) => {
                   draggable="false"
                   class="min-w-0 flex-1 truncate"
                   :title="folder.name"
+                  :aria-current="route.query.folder === folder.uuid ? 'page' : undefined"
                   @click="isDraggingFolder ? $event.preventDefault() : close()"
                 >
                   {{ folder.name }}
@@ -326,15 +387,25 @@ const onDrop = async (targetIndex: number) => {
                 >
                   pending
                 </span>
-                <span v-if="showNoteCount && folder.note_count && !isDraggingFolder" class="shrink-0 rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-white/40 group-hover:hidden">{{ folder.note_count }}</span>
-                <div class="ml-1 hidden shrink-0 items-center gap-0.5 group-hover:flex" @click.prevent>
-                  <button class="cursor-pointer rounded p-0.5 hover:text-white" title="Rename" @click="startRename(folder)">
+                <span
+                  v-if="showNoteCount && folder.note_count && !isDraggingFolder"
+                  :aria-label="`${folder.note_count} notes`"
+                  class="shrink-0 rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-white/40 group-focus-within:hidden group-hover:hidden"
+                >{{ folder.note_count }}</span>
+                <div class="ml-1 hidden shrink-0 items-center gap-0.5 group-focus-within:flex group-hover:flex" @click.prevent>
+                  <button
+                    class="cursor-pointer rounded p-0.5 hover:text-white"
+                    title="Rename"
+                    :aria-label="`Rename folder ${folder.name}`"
+                    @click="startRename(folder)"
+                  >
                     <Icon name="uil:pen" class="text-xs" />
                   </button>
                   <button
                     v-if="!folderStore.isPendingFolder(folder.uuid)"
                     class="cursor-pointer rounded p-0.5 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                     :title="online ? 'Archive' : 'go online to archive'"
+                    :aria-label="online ? `Archive folder ${folder.name}` : 'Go online to archive'"
                     :disabled="!online"
                     @click="archivingFolder = folder"
                   >
@@ -343,6 +414,7 @@ const onDrop = async (targetIndex: number) => {
                   <button
                     class="cursor-pointer rounded p-0.5 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-40"
                     :title="online || folderStore.isPendingFolder(folder.uuid) ? 'Delete' : OFFLINE_DELETE_MESSAGE"
+                    :aria-label="online || folderStore.isPendingFolder(folder.uuid) ? `Delete folder ${folder.name}` : 'Go online to delete'"
                     :disabled="!online && !folderStore.isPendingFolder(folder.uuid)"
                     @click="deletingFolder = folder"
                   >
@@ -359,6 +431,7 @@ const onDrop = async (targetIndex: number) => {
               <input
                 v-model="newFolderName"
                 placeholder="new folder"
+                aria-label="New folder name"
                 maxlength="50"
                 class="min-w-0 flex-1 rounded bg-white/5 px-2 py-1.5 text-xs text-white/60 placeholder-white/20 focus:text-white focus:outline-none"
               >
@@ -366,23 +439,34 @@ const onDrop = async (targetIndex: number) => {
                 type="submit"
                 class="cursor-pointer rounded px-2 py-1.5 text-xs text-white/30 hover:text-white"
                 :disabled="!newFolderName.trim() || creating"
+                aria-label="Create folder"
               >
                 <Icon name="uil:plus" />
               </button>
             </form>
-            <p v-if="createError" class="mt-1 px-1 text-xs text-red-400 lowercase">{{ createError }}</p>
+            <p v-if="createError" class="mt-1 px-1 text-xs text-red-400 lowercase" role="alert">{{ createError }}</p>
           </div>
 
           <div class="my-3 border-t border-white/10" />
 
           <div class="space-y-0.5">
-            <NuxtLink to="/trash" :class="linkClass(route.path === '/trash')" @click="close">
+            <NuxtLink
+              to="/trash"
+              :class="linkClass(route.path === '/trash')"
+              :aria-current="route.path === '/trash' ? 'page' : undefined"
+              @click="close"
+            >
               <span>trash</span>
-              <span v-if="showNoteCount && folderStore.trashCount" class="ml-auto rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-white/40">{{ folderStore.trashCount }}</span>
+              <span v-if="showNoteCount && folderStore.trashCount" :aria-label="`${folderStore.trashCount} notes`" class="ml-auto rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-white/40">{{ folderStore.trashCount }}</span>
             </NuxtLink>
-            <NuxtLink to="/archive" :class="linkClass(route.path === '/archive')" @click="close">
+            <NuxtLink
+              to="/archive"
+              :class="linkClass(route.path === '/archive')"
+              :aria-current="route.path === '/archive' ? 'page' : undefined"
+              @click="close"
+            >
               <span>archive</span>
-              <span v-if="showNoteCount && folderStore.archiveCount" class="ml-auto rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-white/40">{{ folderStore.archiveCount }}</span>
+              <span v-if="showNoteCount && folderStore.archiveCount" :aria-label="`${folderStore.archiveCount} notes`" class="ml-auto rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-white/40">{{ folderStore.archiveCount }}</span>
             </NuxtLink>
           </div>
         </nav>

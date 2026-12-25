@@ -60,7 +60,13 @@ const toggleFolder = async (folder: Folder) => {
       <template v-else>
         <PageHeader class="mx-2.5" title="archive">
           <template #prepend>
-            <button class="cursor-pointer text-white/60 hover:text-white focus:outline-none" @click="ui.openSidebar()">
+            <button
+              class="cursor-pointer text-white/60 hover:text-white focus:outline-none focus-visible:text-white"
+              aria-label="Open menu"
+              aria-controls="app-sidebar"
+              :aria-expanded="ui.sidebarOpen"
+              @click="ui.openSidebar()"
+            >
               <Icon name="uil:bars" class="mt-2.5 text-xl" />
             </button>
           </template>
