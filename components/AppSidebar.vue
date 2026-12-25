@@ -2,14 +2,27 @@
 import { useAuthStore } from '~/stores/auth'
 import { useUiStore } from '~/stores/ui'
 import { useFolderStore } from '~/stores/folders'
-import { useFolders } from '~/composables/useFolders'
+import { useFolders, folderErrorMessage, OFFLINE_DELETE_MESSAGE } from '~/composables/useFolders'
 import { useBackHandler } from '~/composables/useBackHandler'
 import type { Folder } from '~/types/folder'
 
 const authStore = useAuthStore()
 const ui = useUiStore()
 const folderStore = useFolderStore()
-const { createFolder, renameFolder, deleteFolder, reorderFolders, archiveFolder } = useFolders()
+const { online } = useOnline()
+const { notify } = useUndoToast()
+const { createFolder, renameFolder, deleteFolder, reorderFolders, archiveFolder, flushPendingFolders } = useFolders({
+  online,
+  onSyncError: (message) => notify(message, 4000),
+})
+
+// Replay folder create/rename queued while offline.
+watch(online, (isOnline) => {
+  if (isOnline && folderStore.pendingOps.length) flushPendingFolders()
+})
+onMounted(() => {
+  if (folderStore.pendingOps.length && navigator.onLine) flushPendingFolders()
+})
 const route = useRoute()
 const router = useRouter()
 const { showNoteCount } = useSettings()
@@ -80,10 +93,7 @@ const submitCreate = async () => {
     await createFolder(name)
     newFolderName.value = ''
   } catch (e: unknown) {
-    const msg = (e as { message?: string })?.message?.toLowerCase() ?? ''
-    if (msg.includes('duplicate') || msg.includes('already')) createError.value = 'name already exists'
-    else if (msg.includes('limit') || msg.includes('20')) createError.value = 'folder limit reached (20)'
-    else createError.value = 'failed to create'
+    createError.value = folderErrorMessage(e, 'failed to create')
   } finally {
     creating.value = false
   }
@@ -116,8 +126,7 @@ const submitRename = async (uuid: string) => {
     await renameFolder(uuid, name)
     renamingUuid.value = null
   } catch (e: unknown) {
-    const msg = (e as { message?: string })?.message?.toLowerCase() ?? ''
-    renameError.value = msg.includes('duplicate') || msg.includes('already') ? 'name already exists' : 'failed to rename'
+    renameError.value = folderErrorMessage(e, 'failed to rename')
   }
 }
 
@@ -134,7 +143,12 @@ const confirmDelete = async () => {
   const uuid = deletingFolder.value.uuid
   const wasActive = folderStore.activeFolder?.uuid === uuid
   deletingFolder.value = null
-  await deleteFolder(uuid)
+  try {
+    await deleteFolder(uuid)
+  } catch (e: unknown) {
+    notify((e as { message?: string })?.message === OFFLINE_DELETE_MESSAGE ? OFFLINE_DELETE_MESSAGE : 'failed to delete folder')
+    return
+  }
   if (wasActive) router.push('/')
 }
 
@@ -146,7 +160,12 @@ const confirmArchive = async () => {
   const uuid = archivingFolder.value.uuid
   const wasActive = folderStore.activeFolder?.uuid === uuid
   archivingFolder.value = null
-  await archiveFolder(uuid)
+  try {
+    await archiveFolder(uuid)
+  } catch {
+    notify(online.value ? 'failed to archive folder' : 'go online to archive')
+    return
+  }
   if (wasActive) router.push('/')
 }
 
@@ -283,23 +302,50 @@ const onDrop = async (targetIndex: number) => {
 
               <!-- Normal mode -->
               <div v-else :class="linkClass(route.query.folder === folder.uuid)">
+                <span
+                  v-if="folderStore.isPendingFolder(folder.uuid)"
+                  class="min-w-0 flex-1 truncate text-white/40"
+                  :title="`${folder.name} (waiting to sync)`"
+                >
+                  {{ folder.name }}
+                </span>
                 <NuxtLink
+                  v-else
                   :to="`/?folder=${folder.uuid}`"
                   draggable="false"
                   class="min-w-0 flex-1 truncate"
+                  :title="folder.name"
                   @click="isDraggingFolder ? $event.preventDefault() : close()"
                 >
                   {{ folder.name }}
                 </NuxtLink>
+                <span
+                  v-if="folderStore.isPendingFolder(folder.uuid) || folderStore.hasPendingRename(folder.uuid)"
+                  class="ml-1 shrink-0 text-[10px] text-white/30"
+                  title="waiting to sync"
+                >
+                  pending
+                </span>
                 <span v-if="showNoteCount && folder.note_count && !isDraggingFolder" class="shrink-0 rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-white/40 group-hover:hidden">{{ folder.note_count }}</span>
                 <div class="ml-1 hidden shrink-0 items-center gap-0.5 group-hover:flex" @click.prevent>
                   <button class="cursor-pointer rounded p-0.5 hover:text-white" title="Rename" @click="startRename(folder)">
                     <Icon name="uil:pen" class="text-xs" />
                   </button>
-                  <button class="cursor-pointer rounded p-0.5 hover:text-white" title="Archive" @click="archivingFolder = folder">
+                  <button
+                    v-if="!folderStore.isPendingFolder(folder.uuid)"
+                    class="cursor-pointer rounded p-0.5 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                    :title="online ? 'Archive' : 'go online to archive'"
+                    :disabled="!online"
+                    @click="archivingFolder = folder"
+                  >
                     <Icon name="uil:archive" class="text-xs" />
                   </button>
-                  <button class="cursor-pointer rounded p-0.5 hover:text-red-400" title="Delete" @click="deletingFolder = folder">
+                  <button
+                    class="cursor-pointer rounded p-0.5 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-40"
+                    :title="online || folderStore.isPendingFolder(folder.uuid) ? 'Delete' : OFFLINE_DELETE_MESSAGE"
+                    :disabled="!online && !folderStore.isPendingFolder(folder.uuid)"
+                    @click="deletingFolder = folder"
+                  >
                     <Icon name="uil:trash" class="text-xs" />
                   </button>
                 </div>

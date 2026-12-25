@@ -382,7 +382,7 @@ const moveCurrentFolder = computed(() => {
 // Non-archived folders except the note's current one and the reminders view (cross-folder by reminder).
 const moveFolderOptions = computed(() =>
   [...folderStore.defaultFolders, ...folderStore.customFolders].filter(
-    (f) => f && !f.is_archived && !(f.is_default && f.name === 'reminders') && f.uuid !== moveCurrentFolder.value,
+    (f) => f && !f.is_archived && !(f.is_default && f.name === 'reminders') && f.uuid !== moveCurrentFolder.value && !folderStore.isPendingFolder(f.uuid),
   ),
 )
 
