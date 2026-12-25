@@ -512,11 +512,11 @@ defineExpose({
     <span class="text-sm text-ink-subtle lowercase">{{ isTodoEmptyMessage }}</span>
   </div>
 
-  <div v-else class="pt-2 transition-opacity duration-200" :class="loading ? 'pointer-events-none animate-pulse' : ''">
+  <div v-else class="pt-2 transition-opacity duration-base" :class="loading ? 'pointer-events-none animate-pulse' : ''">
     <!-- Multi-select bar -->
     <div
       v-if="multiSelectMode"
-      class="sticky top-0 z-20 mb-4 flex items-center justify-end gap-1.5 bg-gray-800 pr-2.5 transition-[padding]"
+      class="sticky top-0 z-sticky mb-4 flex items-center justify-end gap-1.5 bg-gray-800 pr-2.5 transition-[padding]"
       :class="isScrolledDown ? 'py-3' : 'py-1.5'"
     >
       <button
@@ -793,7 +793,7 @@ defineExpose({
   <ModalOverlay :show="!!dialogTodo" tabindex="0" @keydown.esc="cancelDialogTodo">
     <div
       v-if="dialogTodo"
-      class="mx-4 flex w-full flex-col gap-3 rounded-lg p-6 shadow-xl transition-all duration-200"
+      class="mx-4 flex w-full flex-col gap-3 rounded-lg p-6 shadow-xl transition-[max-width,max-height] duration-base"
       :class="[noteColors[dialogColor]?.bg || 'bg-gray-800', dialogExpanded ? 'max-h-[85vh] max-w-4xl' : 'max-w-xl']"
     >
       <ImagePreview
@@ -929,7 +929,7 @@ defineExpose({
 
   <!-- Expanded inline edit (mobile) -->
   <Teleport to="body">
-    <div v-if="expandedTodo" class="fixed inset-x-0 top-0 z-50 flex flex-col bg-gray-800 p-3" style="height: 100dvh">
+    <div v-if="expandedTodo" class="fixed inset-x-0 top-0 z-modal flex flex-col bg-gray-800 p-3" style="height: 100dvh">
       <div class="mb-3 flex items-center justify-between px-2">
         <span class="text-lg font-bold text-white lowercase">minimal list</span>
         <div class="flex items-center gap-1">
@@ -1058,7 +1058,7 @@ defineExpose({
   </Teleport>
 
   <!-- Move to folder picker -->
-  <ModalOverlay :show="moveIds.length > 0" class="z-60" @click.self="cancelMove" @keydown.esc="cancelMove">
+  <ModalOverlay :show="moveIds.length > 0" raised @click.self="cancelMove" @keydown.esc="cancelMove">
     <div ref="moveDialogRef" class="mx-4 w-full max-w-xs rounded-lg bg-gray-700 p-5 shadow-md" role="dialog" aria-label="Move to folder">
       <h3 class="mb-3 text-sm font-bold text-white lowercase">
         {{ moveIds.length > 1 ? `move ${moveIds.length} notes to` : 'move to' }}
@@ -1110,17 +1110,6 @@ defineExpose({
     @confirm="confirmEmptyTrash"
   />
 </template>
-
-<style scoped>
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.15s ease;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-</style>
 
 <style>
 .view-body ul {

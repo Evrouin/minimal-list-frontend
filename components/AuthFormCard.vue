@@ -14,7 +14,7 @@ defineProps<{
         <div class="hidden flex-col items-center justify-center sm:flex sm:flex-1">
           <img src="~/assets/logo.png" alt="minimal list" class="w-full opacity-60" >
           <p class="mt-4 text-center text-white">
-            <span class="text-md font-bold">notes, simplified.</span>
+            <span class="text-base font-bold">notes, simplified.</span>
             <br >
             <span class="text-xs text-ink-subtle">write, record, remember.</span>
           </p>

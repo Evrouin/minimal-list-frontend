@@ -273,7 +273,7 @@ const faqs = [
     <Transition name="fade">
       <button
         v-if="showScrollTop"
-        class="fixed right-6 bottom-6 z-40 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gray-700 text-ink-subtle shadow-lg transition-colors hover:bg-gray-600 hover:text-white"
+        class="fixed right-6 bottom-6 z-fab flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gray-700 text-ink-subtle shadow-lg transition-colors hover:bg-gray-600 hover:text-white"
         @click="scrollToTop"
       >
         <Icon name="uil:arrow-up" class="h-5 w-5" />
@@ -287,15 +287,6 @@ const faqs = [
 </template>
 
 <style scoped>
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.2s;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-
 .pulse-cta {
   animation: pulse-cta 0.8s ease-in-out infinite;
 }

@@ -27,7 +27,7 @@ const confirm = () => {
 <template>
   <ModalOverlay :show="props.modelValue" @click.self="!props.loading && close()">
     <div class="mx-4 w-full max-w-sm rounded-lg bg-gray-700 p-5 shadow-md">
-      <h3 class="text-md mb-2 font-bold text-white lowercase">
+      <h3 class="mb-2 text-base font-bold text-white lowercase">
         {{ props.title || 'confirm' }}
       </h3>
       <p class="mb-4 text-xs text-ink-muted lowercase">
@@ -43,7 +43,7 @@ const confirm = () => {
           {{ props.cancelText || 'cancel' }}
         </button>
         <button
-          class="cursor-pointer rounded-lg bg-red-500/20 px-4 py-2 text-xs text-red-300 lowercase transition-all duration-200 hover:bg-red-500/30 disabled:opacity-50"
+          class="cursor-pointer rounded-lg bg-red-500/20 px-4 py-2 text-xs text-red-300 lowercase transition-colors hover:bg-red-500/30 disabled:opacity-50"
           :disabled="props.loading"
           @click="confirm"
         >
@@ -53,14 +53,3 @@ const confirm = () => {
     </div>
   </ModalOverlay>
 </template>
-
-<style scoped>
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.15s ease;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-</style>

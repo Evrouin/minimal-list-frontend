@@ -40,6 +40,43 @@
   --color-brand: #4f6082; /* logo slate */
 }
 
+/*
+ * Scales. Utilities: text-2xs/meta/body/title/h1/display, rounded-sm (4px) / rounded-md (8px, = rounded-lg),
+ * z-sticky/fab/drawer/modal/toast/banner, duration-fast/base/slow, ease-standard.
+ * Stacking: sticky < fab < drawer < modal < toast < banner. A modal opened from another modal uses
+ * ModalOverlay's `raised` prop (z-modal-raised).
+ */
+@theme static {
+  --text-2xs: 0.6875rem; /* 11px: count badges */
+  --text-2xs--line-height: 1rem;
+  --text-meta: 0.75rem; /* 12px: timestamps, labels, pills */
+  --text-meta--line-height: 1rem;
+  --text-body: 0.8125rem; /* 13px: body, buttons, inputs, toasts */
+  --text-body--line-height: 1.25rem;
+  --text-title: 0.875rem; /* 14px: card titles, dialog headings (use with font-bold) */
+  --text-title--line-height: 1.25rem;
+  --text-h1: 1.25rem; /* 20px: page headings */
+  --text-h1--line-height: 1.75rem;
+  --text-display: 2.25rem; /* 36px: landing, faq, error (use text-[1.75rem] sm:text-display on mobile) */
+  --text-display--line-height: 1.15;
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+
+  --z-index-sticky: 10;
+  --z-index-fab: 30;
+  --z-index-drawer: 40;
+  --z-index-modal: 50;
+  --z-index-modal-raised: 55;
+  --z-index-toast: 60;
+  --z-index-banner: 70;
+
+  --transition-duration-fast: 120ms;
+  --transition-duration-base: 200ms;
+  --transition-duration-slow: 300ms;
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
 [data-theme='light'] {
   --color-bg: #f1f3f4;
   --color-surface: #ffffff;
@@ -97,28 +134,79 @@ body {
   background-color: var(--color-bg);
 }
 
-/* Prevent horizontal scroll on main containers */
-.flex.min-h-screen {
-  overflow-x: hidden;
+body {
+  overflow-x: clip;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Shared <Transition> names. Do not redefine these in scoped styles.
+ *   fade       opacity (dialogs, scrims)
+ *   slide      from the top (banners, full-screen sheets)
+ *   slide-up   small drop-in from above (inline panels)
+ *   slide-left from the left edge (sidebar drawer)
+ *   toast      from below (toasts)
+ */
 .fade-enter-active,
 .fade-leave-active {
-  transition: opacity 0.2s ease;
+  transition: opacity var(--transition-duration-base) var(--ease-standard);
 }
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
 }
 
+.slide-enter-active,
+.slide-leave-active {
+  transition:
+    transform var(--transition-duration-base) var(--ease-standard),
+    opacity var(--transition-duration-base) var(--ease-standard);
+}
+.slide-enter-from,
+.slide-leave-to {
+  transform: translateY(-100%);
+  opacity: 0;
+}
+
 .slide-up-enter-active,
 .slide-up-leave-active {
   transition:
-    transform 0.25s ease,
-    opacity 0.25s ease;
+    transform var(--transition-duration-base) var(--ease-standard),
+    opacity var(--transition-duration-base) var(--ease-standard);
 }
 .slide-up-enter-from,
 .slide-up-leave-to {
   transform: translateY(-1rem);
+  opacity: 0;
+}
+
+.slide-left-enter-active,
+.slide-left-leave-active {
+  transition: transform var(--transition-duration-slow) var(--ease-standard);
+}
+.slide-left-enter-from,
+.slide-left-leave-to {
+  transform: translateX(-100%);
+}
+
+.toast-enter-active,
+.toast-leave-active {
+  transition:
+    transform var(--transition-duration-base) var(--ease-standard),
+    opacity var(--transition-duration-base) var(--ease-standard);
+}
+.toast-enter-from,
+.toast-leave-to {
+  transform: translateY(1rem);
   opacity: 0;
 }

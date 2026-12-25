@@ -78,7 +78,7 @@ const toggleFolder = async (folder: Folder) => {
             <div
               v-for="folder in folderStore.archivedFolders"
               :key="folder.uuid"
-              class="border-0.5 mb-3 flex cursor-pointer break-inside-avoid items-center justify-between rounded-lg border-white/10 bg-gray-700 px-5 py-4 shadow-md"
+              class="mb-3 flex border cursor-pointer break-inside-avoid items-center justify-between rounded-lg border-line bg-gray-700 px-5 py-4 shadow-md"
               @click="toggleFolder(folder)"
             >
               <div class="min-w-0 flex-1">

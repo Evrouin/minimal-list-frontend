@@ -389,12 +389,12 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
   <div v-else class="flex min-h-screen w-screen flex-col items-center bg-gray-800 pt-10">
     <AppSidebar />
     <Transition name="slide">
-      <div v-if="!online" class="fixed top-0 z-50 w-full bg-gray-900 py-2 text-center text-xs text-ink-subtle lowercase">
+      <div v-if="!online" class="fixed top-0 z-banner w-full bg-gray-900 py-2 text-center text-xs text-ink-subtle lowercase">
         you're offline — changes won't sync
       </div>
     </Transition>
     <Transition name="slide">
-      <div v-if="pulling || pullRefreshing" class="fixed top-0 z-50 w-full bg-gray-900 py-2 text-center text-xs text-ink-subtle lowercase">
+      <div v-if="pulling || pullRefreshing" class="fixed top-0 z-banner w-full bg-gray-900 py-2 text-center text-xs text-ink-subtle lowercase">
         <span v-if="pullRefreshing">refreshing...</span>
         <span v-else-if="pullDistance >= threshold">release to refresh</span>
         <span v-else>pull to refresh</span>
@@ -470,7 +470,7 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
     </div>
 
     <!-- Toasts -->
-    <div class="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 flex-col gap-2">
+    <div class="fixed bottom-6 left-1/2 z-toast flex -translate-x-1/2 flex-col gap-2">
       <TransitionGroup name="toast">
         <div
           v-for="toast in toasts"
@@ -493,7 +493,7 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
     <Transition name="toast">
       <div
         v-if="$snoozePrompt && !snoozeHidden"
-        class="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-lg bg-gray-900 px-4 py-2.5 text-xs whitespace-nowrap text-white shadow-lg sm:text-sm"
+        class="fixed bottom-6 left-1/2 z-toast flex -translate-x-1/2 items-center gap-3 rounded-lg bg-gray-900 px-4 py-2.5 text-xs whitespace-nowrap text-white shadow-lg sm:text-sm"
       >
         <button
           class="max-w-28 cursor-pointer truncate text-ink-muted lowercase hover:text-white sm:max-w-48"
@@ -522,7 +522,7 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
       @pick="(at: string) => $handleSnooze($snoozePrompt!.uuid, { at })"
     />
 
-    <div v-if="!searchOpen" class="fixed right-6 bottom-6 z-40 flex flex-col gap-3 sm:hidden">
+    <div v-if="!searchOpen" class="fixed right-6 bottom-6 z-fab flex flex-col gap-3 sm:hidden">
       <button
         class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gray-900 text-ink-subtle shadow-lg transition-colors hover:bg-gray-800 hover:text-white"
         @click="showMobileAdd = true"
@@ -542,7 +542,7 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
 
     <!-- Scroll to top (desktop) -->
     <Transition name="fade">
-      <div v-if="showScrollTop" class="fixed right-6 bottom-6 z-40 hidden flex-col gap-3 sm:flex">
+      <div v-if="showScrollTop" class="fixed right-6 bottom-6 z-fab hidden flex-col gap-3 sm:flex">
         <button
           class="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gray-700 text-ink-subtle shadow-lg transition-colors hover:bg-gray-600 hover:text-white"
           title="New note"
@@ -561,7 +561,7 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
 
     <!-- Mobile add dialog -->
     <Teleport to="body">
-      <div v-if="showMobileAdd" class="fixed inset-x-0 top-0 z-50 flex h-dvh flex-col bg-gray-800 p-3">
+      <div v-if="showMobileAdd" class="fixed inset-x-0 top-0 z-modal flex h-dvh flex-col bg-gray-800 p-3">
         <div class="mb-3 flex items-center justify-between px-2">
           <span class="text-lg font-bold text-white lowercase">minimal list</span>
           <div class="flex items-center gap-1">
@@ -640,7 +640,7 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
     <!-- Create dialog (lg+ screens) -->
     <ModalOverlay :show="showCreateDialog" tabindex="0" @keydown.esc="cancelCreate">
       <form
-        class="mx-4 flex w-full flex-col gap-4 rounded-lg p-8 shadow-xl transition-all duration-200"
+        class="mx-4 flex w-full flex-col gap-4 rounded-lg p-8 shadow-xl transition-[max-width,max-height] duration-base"
         :class="[noteColors[createColor]?.bg || 'bg-gray-800', createExpanded ? 'max-h-[85vh] max-w-4xl' : 'max-w-xl']"
         @submit.prevent="createDialogSubmit"
       >
@@ -725,38 +725,5 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
   -ms-overflow-style: none;
   scrollbar-width: none;
   scroll-behavior: smooth;
-}
-
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.15s ease;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-
-.slide-enter-active,
-.slide-leave-active {
-  transition:
-    transform 0.2s ease,
-    opacity 0.2s ease;
-}
-.slide-enter-from,
-.slide-leave-to {
-  transform: translateY(-100%);
-  opacity: 0;
-}
-
-.toast-enter-active,
-.toast-leave-active {
-  transition:
-    transform 0.2s ease,
-    opacity 0.2s ease;
-}
-.toast-enter-from,
-.toast-leave-to {
-  transform: translateY(1rem);
-  opacity: 0;
 }
 </style>

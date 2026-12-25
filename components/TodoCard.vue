@@ -70,11 +70,11 @@ const showComplete = computed(() => props.isTaskFolder || !!props.todo.reminder_
 
 const cardClasses = computed(() => [
   props.todo.editing
-    ? 'p-5 border-0.5 rounded-lg shadow-md flex flex-col gap-2 w-full'
-    : 'p-5 border-0.5 rounded-lg shadow-md flex flex-col gap-2 w-full min-h-30 max-h-75 lg:min-h-0 lg:max-h-100',
+    ? 'p-5 rounded-lg shadow-md flex flex-col gap-2 w-full'
+    : 'p-5 rounded-lg shadow-md flex flex-col gap-2 w-full min-h-30 max-h-75 lg:min-h-0 lg:max-h-100',
   colors.value.bg,
   colors.value.hover,
-  'transition-colors duration-200',
+  'transition-colors duration-base',
   (props.todo.completed || props.todo.deleted || props.todo.is_archived) && 'opacity-50',
   isOverdue.value && !props.todo.editing && 'ring-1 ring-red-500/30',
 ])

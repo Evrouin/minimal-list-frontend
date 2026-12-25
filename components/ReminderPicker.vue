@@ -223,7 +223,7 @@ const onMinuteBlur = () => {
     </template>
 
     <Teleport to="body">
-      <div v-if="open" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60" @click.self="open = false">
+      <div v-if="open" class="fixed inset-0 z-modal flex items-center justify-center bg-black/60" @click.self="open = false">
         <div class="w-72 rounded-lg bg-gray-700 p-4 shadow-xl" @click.stop>
           <p v-if="props.snooze" class="mb-2 text-center text-xs text-ink-subtle lowercase">snooze until</p>
 

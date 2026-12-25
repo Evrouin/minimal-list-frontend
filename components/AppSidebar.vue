@@ -270,7 +270,7 @@ const onDrop = async (targetIndex: number) => {
 <template>
   <Teleport to="body">
     <Transition name="fade">
-      <div v-if="ui.sidebarOpen" class="fixed inset-0 z-40 bg-black/50" aria-hidden="true" @click="close" />
+      <div v-if="ui.sidebarOpen" class="fixed inset-0 z-drawer bg-black/50" aria-hidden="true" @click="close" />
     </Transition>
 
     <Transition name="slide-left">
@@ -281,7 +281,7 @@ const onDrop = async (targetIndex: number) => {
         role="dialog"
         aria-modal="true"
         aria-label="Menu"
-        class="fixed top-0 left-0 z-50 flex h-full w-64 flex-col bg-gray-800 py-6"
+        class="fixed top-0 left-0 z-drawer flex h-full w-64 flex-col bg-gray-800 py-6"
       >
         <div class="mb-6 px-5">
           <span class="text-lg font-bold text-white lowercase">minimal list</span>
@@ -503,22 +503,3 @@ const onDrop = async (targetIndex: number) => {
     />
   </Teleport>
 </template>
-
-<style scoped>
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.2s;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-.slide-left-enter-active,
-.slide-left-leave-active {
-  transition: transform 0.25s ease;
-}
-.slide-left-enter-from,
-.slide-left-leave-to {
-  transform: translateX(-100%);
-}
-</style>
