@@ -40,15 +40,18 @@ const getColumnCount = () => {
   return 1
 }
 
-const gap = 20
+/** Gutter between cards: 12px in a single column (mobile), 20px otherwise. */
+const getGap = () => (columnCount === 1 ? 12 : 20)
 
 const getItemWidth = () => {
   const w = wrapperRef.value?.offsetWidth ?? 300
-  return Math.floor(w / columnCount - gap)
+  return Math.floor(w / columnCount - getGap())
 }
 
 const applyItemWidths = () => {
   const w = getItemWidth()
+  // Exposed as a CSS var so content inside the wrapper (e.g. the #header slot) can align with the cards
+  wrapperRef.value?.style.setProperty('--masonry-gap', `${getGap()}px`)
   containerRef.value?.querySelectorAll<HTMLElement>('.muuri-item').forEach((el) => {
     el.style.width = w + 'px'
   })
@@ -300,7 +303,7 @@ defineExpose({ containerRef, refreshLayout, reinit: initGrid, ready })
 }
 .muuri-item {
   position: absolute;
-  margin: 10px;
+  margin: calc(var(--masonry-gap, 20px) / 2);
   z-index: auto;
 }
 .muuri-fade > .muuri-item {
