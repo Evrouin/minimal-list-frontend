@@ -333,8 +333,7 @@ const { pulling, pullDistance, refreshing: pullRefreshing, threshold } = usePull
   </div>
 
   <!-- Notes app for authenticated users -->
-  <div v-else class="flex min-h-screen w-screen flex-col items-center bg-gray-800 pt-10">
-    <AppSidebar />
+  <div v-else class="flex min-h-screen w-full flex-col items-center bg-gray-800 pt-10">
     <Transition name="slide">
       <div v-if="!online" class="fixed top-0 z-banner w-full bg-gray-900 py-2 text-center text-xs text-ink-subtle lowercase">
         you're offline — changes won't sync

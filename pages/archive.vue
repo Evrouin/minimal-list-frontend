@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { useTodoStore } from '~/stores/todos'
-import { useUiStore } from '~/stores/ui'
 import { useFolders } from '~/composables/useFolders'
 import type { Folder } from '~/types/folder'
 
 const todoStore = useTodoStore()
-const ui = useUiStore()
 const folderStore = useFolderStore()
 const { unarchiveFolder } = useFolders()
 
@@ -42,8 +40,7 @@ const toggleFolder = async (folder: Folder) => {
 </script>
 
 <template>
-  <div class="flex min-h-screen w-screen flex-col items-center bg-gray-800 pt-10">
-    <AppSidebar />
+  <div class="flex min-h-screen w-full flex-col items-center pt-10">
     <div class="w-full max-w-lg px-4 min-[1920px]:max-w-400 sm:max-w-none md:max-w-3xl lg:max-w-4xl xl:max-w-5xl 2xl:max-w-7xl">
       <template v-if="expandedFolder">
         <PageHeader class="mx-2.5" :title="expandedFolder.name">
@@ -58,19 +55,7 @@ const toggleFolder = async (folder: Folder) => {
 
       <!-- Default archive view -->
       <template v-else>
-        <PageHeader class="mx-2.5" title="archive">
-          <template #prepend>
-            <button
-              class="cursor-pointer text-ink-subtle hover:text-white mt-2.5 flex focus-ring rounded-sm focus-visible:text-white"
-              aria-label="Open menu"
-              aria-controls="app-sidebar"
-              :aria-expanded="ui.sidebarOpen"
-              @click="ui.openSidebar()"
-            >
-              <Icon name="uil:bars" class="text-xl" />
-            </button>
-          </template>
-        </PageHeader>
+        <PageHeader class="mx-2.5" title="archive"/>
 
         <div v-if="folderStore.archivedFolders.length" class="mx-2.5 mt-4 mb-2">
           <p class="mb-3 text-xs text-ink-subtle lowercase">folders</p>

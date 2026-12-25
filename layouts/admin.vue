@@ -1,9 +1,21 @@
+<!--
+  Admin layout: the same shell as layouts/default.vue (sidebar with admin sub-items) plus the
+  admin content column.
+-->
 <template>
-  <div class="flex min-h-screen w-screen flex-col items-center bg-gray-800 pt-10">
-    <div
-      class="flex w-full max-w-lg flex-1 flex-col px-4 pb-6 min-[1920px]:max-w-400 sm:max-w-none md:max-w-3xl lg:max-w-4xl xl:max-w-5xl 2xl:max-w-7xl"
-    >
-      <slot />
+  <div class="min-h-screen bg-bg">
+    <AppSidebar v-if="showShell" />
+    <div class="min-w-0 transition-[padding] duration-slow ease-standard" :class="showShell && ui.sidebarPinned ? 'lg:pl-56' : ''">
+      <div class="mx-auto flex min-h-screen w-full max-w-5xl flex-col px-4 pt-6 pb-6 sm:px-6 lg:pt-8">
+        <slot />
+      </div>
     </div>
   </div>
 </template>
+
+<script setup lang="ts">
+const ui = useUiStore()
+const showShell = useShowAppShell()
+useSidebarShortcut()
+</script>
+
