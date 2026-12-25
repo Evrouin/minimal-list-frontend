@@ -27,7 +27,7 @@
         <Icon name="uil:bars" class="text-xl" />
       </AppButton>
       <slot name="prepend" />
-      <h1 v-if="title" class="truncate text-h1 font-bold text-ink lowercase">{{ title }}</h1>
+      <h1 v-if="title" class="truncate text-h1 font-bold text-ink">{{ title }}</h1>
     </div>
     <div class="flex shrink-0 items-center gap-2">
       <slot />

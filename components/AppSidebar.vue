@@ -593,7 +593,7 @@ const moveFolder = async (from: number, to: number) => {
                   </span>
                   <span
                     v-if="folderStore.isPendingFolder(folder.uuid)"
-                    class="min-w-0 flex-1 truncate text-ink-subtle"
+                    class="min-w-0 flex-1 truncate text-ink-subtle normal-case"
                     :title="`${folder.name} (waiting to sync)`"
                   >
                     {{ folder.name }}
@@ -602,7 +602,7 @@ const moveFolder = async (from: number, to: number) => {
                     v-else
                     :to="`/?folder=${folder.uuid}`"
                     draggable="false"
-                    class="min-w-0 flex-1 truncate rounded-sm py-2 focus-ring-inset after:absolute after:inset-0 after:content-['']"
+                    class="min-w-0 flex-1 truncate rounded-sm py-2 normal-case focus-ring-inset after:absolute after:inset-0 after:content-['']"
                     :title="folder.name"
                     :aria-current="route.query.folder === folder.uuid ? 'page' : undefined"
                     @click="onFolderLinkClick"
@@ -779,7 +779,7 @@ const moveFolder = async (from: number, to: number) => {
     <ConfirmDialog
       v-if="deletingFolder"
       :model-value="!!deletingFolder"
-      :title="`delete “${deletingFolder.name}”?`"
+      title="delete this folder?"
       :message="
         deletingFolder.note_count
           ? `its ${noteCountLabel(deletingFolder.note_count)} move to notes. the folder is removed.`
@@ -794,7 +794,7 @@ const moveFolder = async (from: number, to: number) => {
     <ConfirmDialog
       v-if="archivingFolder"
       :model-value="!!archivingFolder"
-      :title="`archive “${archivingFolder.name}”?`"
+      title="archive this folder?"
       :message="`the folder and its ${noteCountLabel(archivingFolder.note_count)} move to archive. you can unarchive them there.`"
       confirm-text="archive"
       tone="default"
