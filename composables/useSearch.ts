@@ -4,6 +4,10 @@ const isSearching = ref(false)
 const includeArchived = ref(false)
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 
+/** FE-10: wait for a pause in typing, and skip queries too short to be useful. */
+export const SEARCH_DEBOUNCE_MS = 400
+export const SEARCH_MIN_LENGTH = 3
+
 export const useSearch = () => {
   const todoStore = useTodoStore()
 
@@ -15,26 +19,26 @@ export const useSearch = () => {
   const onInput = (query: string) => {
     searchQuery.value = query
     if (debounceTimer) clearTimeout(debounceTimer)
-    if (query.length < 2) {
+    if (query.trim().length < SEARCH_MIN_LENGTH) {
       if (isSearching.value) {
         isSearching.value = false
         todoStore.restoreFromSearch()
       }
       return
     }
-    debounceTimer = setTimeout(() => runSearch(query), 300)
+    debounceTimer = setTimeout(() => runSearch(query), SEARCH_DEBOUNCE_MS)
   }
 
   // Re-runs the current search right away so the toggle feels immediate.
   const toggleIncludeArchived = () => {
     includeArchived.value = !includeArchived.value
-    if (searchQuery.value.length < 2) return
+    if (searchQuery.value.trim().length < SEARCH_MIN_LENGTH) return
     if (debounceTimer) clearTimeout(debounceTimer)
     runSearch(searchQuery.value)
   }
 
   const refresh = () => {
-    if (isSearching.value && searchQuery.value.length >= 2) runSearch(searchQuery.value)
+    if (isSearching.value && searchQuery.value.trim().length >= SEARCH_MIN_LENGTH) runSearch(searchQuery.value)
   }
 
   const open = () => {

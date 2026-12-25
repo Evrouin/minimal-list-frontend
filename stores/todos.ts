@@ -5,6 +5,7 @@ import { needsAdvance } from '../utils/reminders'
 import { allTasksChecked } from '../utils/checklist'
 import { isRateLimited } from '../composables/useRateLimit'
 import { isAbortError } from '../utils/retryPolicy'
+import { createLru } from '../utils/lru'
 
 export const useTodoStore = defineStore('todo', () => {
   const todos = ref<Todo[]>([])
@@ -222,6 +223,7 @@ export const useTodoStore = defineStore('todo', () => {
       nextCursor.value = cursorOf(response.next)
       // Search pages are not a folder view; keep them out of the folder cache.
       if (!searching) cache.set(key, { todos: [...todos.value], cursor: nextCursor.value })
+      else if (currentSearchKey) searchCache.update(currentSearchKey, { todos: [...todos.value], cursor: nextCursor.value })
     } catch {
       // The loaded pages stay; scrolling again retries. Aborts land here too and are ignored.
     } finally {
@@ -608,6 +610,11 @@ export const useTodoStore = defineStore('todo', () => {
   // Archived results are only kept in the list while a search with include_archived is active.
   const searchIncludesArchived = ref(false)
 
+  /** FE-10: recent search results, so retyping or reopening a query within 60 s costs no request. */
+  const searchCache = createLru<{ todos: Todo[]; cursor: string | null }>({ max: 20, ttlMs: 60_000 })
+  let currentSearchKey: string | null = null
+  const searchKeyOf = (query: string, includeArchived: boolean) => `${query.trim().toLowerCase()}\u0000${includeArchived ? 1 : 0}`
+
   // Search is cross-folder (BR-17): never send `folder`; the backend excludes deleted notes and,
   // unless include_archived=true, archived notes. A newer search (or leaving search) aborts this one.
   const searchTodos = async (query: string, options: { includeArchived?: boolean } = {}) => {
@@ -616,6 +623,18 @@ export const useTodoStore = defineStore('todo', () => {
       preSearchSnapshot = { todos: [...todos.value], cursor: nextCursor.value, filter: filterType.value, incomplete: loading.value }
     }
     const { seq, signal } = beginList()
+    const key = searchKeyOf(query, !!options.includeArchived)
+    currentSearchKey = key
+    const cached = searchCache.get(key)
+    if (cached) {
+      searchIncludesArchived.value = !!options.includeArchived
+      todos.value = cached.todos.map((t) => ({ ...t }))
+      nextCursor.value = cached.cursor
+      loading.value = false
+      initialLoad.value = false
+      gridVersion.value++
+      return
+    }
     loading.value = true
     try {
       const params = new URLSearchParams({ search: query })
@@ -625,6 +644,7 @@ export const useTodoStore = defineStore('todo', () => {
       searchIncludesArchived.value = !!options.includeArchived
       todos.value = response.data.map((t: Todo) => ({ ...t, editing: false }))
       nextCursor.value = cursorOf(response.next)
+      searchCache.set(key, { todos: [...todos.value], cursor: nextCursor.value })
     } catch {
       // Aborted, superseded, or failed (a 429 shows its own toast): keep the current results.
     } finally {
@@ -639,6 +659,7 @@ export const useTodoStore = defineStore('todo', () => {
   const restoreFromSearch = () => {
     // Cancels an in-flight search so its response cannot replace the restored list.
     beginList()
+    currentSearchKey = null
     searchIncludesArchived.value = false
     if (preSearchSnapshot) {
       const { incomplete } = preSearchSnapshot
@@ -723,6 +744,8 @@ export const useTodoStore = defineStore('todo', () => {
   }
 
   const invalidateOtherCaches = () => {
+    // Any write can change which notes match a query; cached search results are cheap to drop.
+    searchCache.clear()
     for (const key of cache.keys()) {
       if (key !== cacheKey.value) cache.delete(key)
     }

@@ -217,4 +217,35 @@ describe('todo list loading', () => {
       expect(store.todos.map((t) => t.uuid)).toEqual(['a'])
     })
   })
+
+  describe('search cache (FE-10)', () => {
+    it('serves a repeated query from the LRU for 60 s, keyed by include-archived', async () => {
+      vi.useFakeTimers()
+      const store = useTodoStore()
+      mockApi.fetchTodos.mockResolvedValue(page([makeTodo('hit')]))
+
+      await store.searchTodos('milk')
+      store.restoreFromSearch()
+      await store.searchTodos('milk')
+      expect(mockApi.fetchTodos).toHaveBeenCalledTimes(1)
+      expect(store.todos.map((t) => t.uuid)).toEqual(['hit'])
+
+      await store.searchTodos('milk', { includeArchived: true })
+      expect(mockApi.fetchTodos).toHaveBeenCalledTimes(2)
+
+      vi.advanceTimersByTime(61_000)
+      await store.searchTodos('milk')
+      expect(mockApi.fetchTodos).toHaveBeenCalledTimes(3)
+    })
+
+    it('drops cached results after a write', async () => {
+      const store = useTodoStore()
+      mockApi.fetchTodos.mockResolvedValue(page([makeTodo('hit')]))
+      mockApi.createTodo.mockResolvedValue({ data: makeTodo('new') })
+      await store.searchTodos('milk')
+      await store.addTodo({ title: 'milk' })
+      await store.searchTodos('milk')
+      expect(mockApi.fetchTodos).toHaveBeenCalledTimes(2)
+    })
+  })
 })

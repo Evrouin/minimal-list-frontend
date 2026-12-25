@@ -23,7 +23,9 @@ describe('useSearch', () => {
     const search = useSearch()
     search.onInput('mi')
     search.onInput('milk')
-    vi.advanceTimersByTime(300)
+    vi.advanceTimersByTime(399)
+    expect(mockStore.searchTodos).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
     expect(mockStore.searchTodos).toHaveBeenCalledTimes(1)
     expect(mockStore.searchTodos).toHaveBeenCalledWith('milk', { includeArchived: false })
   })
@@ -31,7 +33,7 @@ describe('useSearch', () => {
   it('re-runs the current search immediately when include archived is toggled', () => {
     const search = useSearch()
     search.onInput('milk')
-    vi.advanceTimersByTime(300)
+    vi.advanceTimersByTime(400)
     search.toggleIncludeArchived()
     expect(search.includeArchived.value).toBe(true)
     expect(mockStore.searchTodos).toHaveBeenLastCalledWith('milk', { includeArchived: true })
@@ -43,5 +45,28 @@ describe('useSearch', () => {
     expect(mockStore.searchTodos).not.toHaveBeenCalled()
     search.exitSearch()
     expect(search.includeArchived.value).toBe(false)
+  })
+
+  it('slow typing (350 ms per key) sends one search for the final query', () => {
+    const search = useSearch()
+    let q = ''
+    for (const ch of 'groceries') {
+      q += ch
+      search.onInput(q)
+      vi.advanceTimersByTime(350)
+    }
+    vi.advanceTimersByTime(400)
+    expect(mockStore.searchTodos).toHaveBeenCalledTimes(1)
+    expect(mockStore.searchTodos).toHaveBeenCalledWith('groceries', { includeArchived: false })
+  })
+
+  it('needs at least 3 characters', () => {
+    const search = useSearch()
+    search.onInput('ab')
+    vi.advanceTimersByTime(1000)
+    expect(mockStore.searchTodos).not.toHaveBeenCalled()
+    search.onInput('abc')
+    vi.advanceTimersByTime(400)
+    expect(mockStore.searchTodos).toHaveBeenCalledWith('abc', { includeArchived: false })
   })
 })
