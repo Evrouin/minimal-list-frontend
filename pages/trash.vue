@@ -31,9 +31,6 @@ onUnmounted(() => {
         deleted notes stay here until you empty the trash.
       </p>
       <TodoList ref="todoListRef" />
-      <div v-if="todoStore.loadingMore" class="flex justify-center py-4">
-        <AppSpinner class="text-ink-faint" />
-      </div>
     </div>
   </div>
 </template>

@@ -22,13 +22,7 @@ watch(
   () => todoStore.filterType,
   () => {
     exitMultiSelect()
-    const scrollY = window.scrollY
-    gridKey.value++
-    requestAnimationFrame(() => {
-      window.scrollTo(0, scrollY)
-      setTimeout(() => window.scrollTo(0, scrollY), 100)
-      setTimeout(() => window.scrollTo(0, scrollY), 500)
-    })
+    remountGrids()
   },
 )
 
@@ -150,15 +144,45 @@ const closeEditor = () => {
   refreshGrids()
 }
 
-const remountGrids = () => {
-  const scrollY = window.scrollY
-  gridKey.value++
-  requestAnimationFrame(() => {
-    window.scrollTo(0, scrollY)
-    setTimeout(() => window.scrollTo(0, scrollY), 100)
-    setTimeout(() => window.scrollTo(0, scrollY), 500)
-  })
+// Remounting the grids briefly empties them. Hold the list's current height until the new grids
+// have laid out, so the document never shrinks and the browser never moves the scroll position.
+const listRootRef = ref<HTMLElement>()
+let heightHoldTimer: ReturnType<typeof setTimeout> | null = null
+const releaseHeight = () => {
+  if (heightHoldTimer) clearTimeout(heightHoldTimer)
+  heightHoldTimer = null
+  if (listRootRef.value) listRootRef.value.style.minHeight = ''
 }
+const holdHeight = () => {
+  const el = listRootRef.value
+  if (!el) return
+  el.style.minHeight = `${el.offsetHeight}px`
+  if (heightHoldTimer) clearTimeout(heightHoldTimer)
+  // Released when the grids report ready (watch below); this is the safety net.
+  heightHoldTimer = setTimeout(releaseHeight, 1500)
+}
+const remountGrids = () => {
+  holdHeight()
+  gridKey.value++
+}
+watch(
+  () => [pinnedListRef.value?.ready, unpinnedListRef.value?.ready] as const,
+  ([pinnedReady, unpinnedReady]) => {
+    if (!heightHoldTimer) return
+    const pinnedDone = !pinnedListRef.value || pinnedReady
+    const unpinnedDone = !unpinnedListRef.value || unpinnedReady
+    if (pinnedDone && unpinnedDone) requestAnimationFrame(releaseHeight)
+  },
+)
+onUnmounted(releaseHeight)
+
+// Infinite scroll for every list (notes, trash, archive, search): load the next page about a
+// screen before the end, and keep space for the spinner so the page height doesn't jump.
+const sentinelRef = ref<HTMLElement>()
+useInfiniteScroll(sentinelRef, () => todoStore.loadMore(), {
+  enabled: () => todoStore.hasMore && !todoStore.loading,
+  busy: () => todoStore.loadingMore,
+})
 
 const {
   multiSelectMode,
@@ -605,7 +629,7 @@ defineExpose({
     </AppButton>
   </div>
 
-  <div v-else class="pt-2">
+  <div v-else ref="listRootRef" class="pt-2">
     <!-- Deleted/Archived sections (grouped by date) -->
     <template v-if="todoStore.filterType === 'deleted' || todoStore.filterType === 'archived'">
       <section v-for="section in deletedSections" :key="section.label" class="mb-8">
@@ -678,6 +702,9 @@ defineExpose({
         </MasonryGrid>
       </section>
     </template>
+    <div v-if="todoStore.hasMore" ref="sentinelRef" class="flex h-16 items-center justify-center" aria-hidden="true">
+      <AppSpinner v-if="todoStore.loadingMore" class="text-ink-faint" />
+    </div>
   </div>
 
   <!-- Multi-select bar: overlays the top of the page so the grid never moves -->

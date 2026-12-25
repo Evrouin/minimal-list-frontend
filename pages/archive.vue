@@ -85,9 +85,6 @@ const toggleFolder = async (folder: Folder) => {
         </section>
 
         <TodoList />
-        <div v-if="todoStore.loadingMore" class="flex justify-center py-4">
-          <AppSpinner class="text-ink-faint" />
-        </div>
       </template>
     </div>
   </div>

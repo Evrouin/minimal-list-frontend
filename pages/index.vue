@@ -66,7 +66,7 @@ onMounted(async () => {
     }
     await todoStore.loadTodos()
   }
-  window.addEventListener('scroll', onScroll)
+  window.addEventListener('scroll', onScroll, { passive: true })
 })
 
 onUnmounted(() => {
@@ -81,10 +81,6 @@ const ui = useUiStore()
 const onScroll = () => {
   const top = window.scrollY
   showScrollTop.value = top > 1000
-  if (!todoStore.hasMore || todoStore.loadingMore) return
-  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 100) {
-    todoStore.loadMore()
-  }
 }
 const scrollToTop = () => {
   window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -173,9 +169,6 @@ const { pulling, pullDistance, refreshing: pullRefreshing, threshold } = usePull
     </div>
     <div class="w-full max-w-lg px-4 pb-10 min-[1920px]:max-w-400 sm:max-w-none md:max-w-3xl lg:max-w-4xl xl:max-w-5xl 2xl:max-w-7xl">
       <TodoList ref="todoListRef" />
-      <div v-if="todoStore.loadingMore" class="flex justify-center py-4">
-        <AppSpinner class="text-ink-faint" />
-      </div>
     </div>
 
     <div
