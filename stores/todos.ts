@@ -420,6 +420,7 @@ export const useTodoStore = defineStore('todo', () => {
   }
   const bulkDeleteCommit = async (ids: string[]) => {
     await api.bulkDelete(ids)
+    ids.forEach(dismissReminder)
   }
   const bulkDeleteRollback = (snapshot: Todo[]) => {
     todos.value = snapshot
@@ -451,6 +452,7 @@ export const useTodoStore = defineStore('todo', () => {
   }
   const deleteTodoCommit = async (id: string) => {
     await api.deleteTodo(id)
+    dismissReminder(id)
   }
   const deleteTodoRollback = (snapshot: Todo[]) => {
     todos.value = snapshot
