@@ -12,7 +12,7 @@ defineProps<{
       <div class="flex w-full max-w-md items-center justify-center sm:max-w-3xl sm:gap-12">
         <!-- Logo (hidden on mobile) -->
         <div class="hidden flex-col items-center justify-center sm:flex sm:flex-1">
-          <img src="~/assets/logo.png" alt="minimal list" class="w-full opacity-60" >
+          <AppLogo :size="160" class="text-brand" />
           <p class="mt-4 text-center text-white">
             <span class="text-base font-bold">notes, simplified.</span>
             <br >
@@ -23,7 +23,7 @@ defineProps<{
         <div class="w-full max-w-md">
           <div class="mb-4 grid grid-cols-2 items-center px-1">
             <NuxtLink to="/" class="flex items-center gap-2">
-              <img src="~/assets/logo.png" alt="minimal list" class="h-6 w-6 sm:hidden" >
+              <AppLogo :size="22" class="sm:hidden" />
               <span class="text-lg font-bold text-white lowercase hover:text-ink-muted">minimal list</span>
             </NuxtLink>
             <NuxtLink :to="linkTo" class="text-right text-xs text-ink-subtle lowercase hover:text-ink-muted">{{ linkLabel }}</NuxtLink>

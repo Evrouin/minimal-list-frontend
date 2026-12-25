@@ -228,7 +228,7 @@ const faqs = [
   <div class="flex min-h-screen flex-col bg-gray-800">
     <nav class="flex items-center justify-between px-6 py-4">
       <NuxtLink to="/" class="flex items-center gap-2">
-        <img src="~/assets/logo.png" alt="minimal list" class="h-7 w-7" />
+        <AppLogo :size="22" class="text-white" />
         <span class="text-lg font-bold text-white lowercase">minimal list</span>
       </NuxtLink>
       <div class="flex items-center gap-4">

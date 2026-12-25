@@ -16,13 +16,21 @@ export default defineNuxtConfig({
         { property: 'og:description', content: 'a minimalist note-taking app with rich text editing, voice recording and reminders' },
         { property: 'og:type', content: 'website' },
         { property: 'og:url', content: 'https://minimal-list.evrouin.com' },
-        { name: 'twitter:card', content: 'summary' },
+        { property: 'og:image', content: 'https://minimal-list.evrouin.com/og.png' },
+        { property: 'og:image:width', content: '1200' },
+        { property: 'og:image:height', content: '630' },
+        { property: 'og:image:alt', content: 'minimal list' },
+        { name: 'twitter:card', content: 'summary_large_image' },
+        { name: 'twitter:image', content: 'https://minimal-list.evrouin.com/og.png' },
         { name: 'twitter:title', content: 'minimal list' },
         { name: 'twitter:description', content: 'a minimalist note-taking app with rich text editing, voice recording and reminders' },
       ],
       link: [
         { rel: 'canonical', href: 'https://minimal-list.evrouin.com' },
-        { rel: 'icon', type: 'image/png', href: '/favicon.png' },
+        { rel: 'icon', href: '/favicon.ico', sizes: '16x16 32x32 48x48' },
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/favicon-32.png' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
       ],
       script: [
         {
@@ -87,12 +95,42 @@ export default defineNuxtConfig({
         'Cache-Control': 'public, max-age=31536000, immutable',
       },
     },
-    '/favicon.png': {
+    '/favicon.ico': {
       headers: {
         'Cache-Control': 'public, max-age=604800',
       },
     },
-    '/favicon.ico': {
+    '/favicon.svg': {
+      headers: {
+        'Cache-Control': 'public, max-age=604800',
+      },
+    },
+    '/favicon-32.png': {
+      headers: {
+        'Cache-Control': 'public, max-age=604800',
+      },
+    },
+    '/apple-touch-icon.png': {
+      headers: {
+        'Cache-Control': 'public, max-age=604800',
+      },
+    },
+    '/icon-192.png': {
+      headers: {
+        'Cache-Control': 'public, max-age=604800',
+      },
+    },
+    '/icon-512.png': {
+      headers: {
+        'Cache-Control': 'public, max-age=604800',
+      },
+    },
+    '/icon-maskable-512.png': {
+      headers: {
+        'Cache-Control': 'public, max-age=604800',
+      },
+    },
+    '/og.png': {
       headers: {
         'Cache-Control': 'public, max-age=604800',
       },
