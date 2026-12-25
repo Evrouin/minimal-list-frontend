@@ -225,4 +225,16 @@ describe('useApiFetch rate limits', () => {
     expect(notifier).toHaveBeenCalledTimes(2)
     vi.useRealTimers()
   })
+
+  it('reports an aborted request as aborted without retrying, toasting or refreshing', async () => {
+    const controller = new AbortController()
+    fetchMock.mockImplementation(async () => {
+      controller.abort()
+      throw Object.assign(new Error('The operation was aborted.'), { name: 'AbortError' })
+    })
+    await expect(useApiFetch().request('/api/notes/', { signal: controller.signal })).rejects.toMatchObject({ aborted: true, statusCode: 0 })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(notifier).not.toHaveBeenCalled()
+    expect(clearAuth).not.toHaveBeenCalled()
+  })
 })

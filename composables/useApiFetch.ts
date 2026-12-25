@@ -1,5 +1,5 @@
 import type { FetchError, RequestOptions } from '~/types/api'
-import { isRateLimitResponse, parseRetryAfter, withRetry } from '~/utils/retryPolicy'
+import { isAbortError, isRateLimitResponse, parseRetryAfter, withRetry } from '~/utils/retryPolicy'
 import { noteRateLimited, rateLimitMessage } from '~/composables/useRateLimit'
 
 export interface ApiError {
@@ -179,6 +179,10 @@ export const useApiFetch = () => {
     try {
       return await send<T>(url, opts, tokens?.access)
     } catch (err: unknown) {
+      // Aborted by the caller: not an error to report, retry or refresh for.
+      if (opts.signal?.aborted || isAbortError(err)) {
+        throw Object.assign(new Error('aborted'), { name: 'AbortError', aborted: true, statusCode: 0 })
+      }
       const error = err as FetchError
       const status = error.response?.status || 500
       const message = parseErrorMessage(error.response?._data)

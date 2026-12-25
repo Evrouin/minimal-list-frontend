@@ -4,6 +4,7 @@ import type { Todo } from '../types'
 import { needsAdvance } from '../utils/reminders'
 import { allTasksChecked } from '../utils/checklist'
 import { isRateLimited } from '../composables/useRateLimit'
+import { isAbortError } from '../utils/retryPolicy'
 
 export const useTodoStore = defineStore('todo', () => {
   const todos = ref<Todo[]>([])
@@ -68,61 +69,71 @@ export const useTodoStore = defineStore('todo', () => {
     }
   })
 
-  const fetchTrash = async () => {
-    lastLoad = fetchTrash
-    todos.value = []
+  const cursorOf = (next?: string | null) => (next ? new URL(next).pathname + new URL(next).search : null)
+
+  /**
+   * FE-02: every list request (view load, search) starts a new generation. The previous one is
+   * aborted, and a response from an older generation is dropped, so a slow reply can never
+   * overwrite newer state. loadMore joins the current generation.
+   */
+  let listSeq = 0
+  let listController: AbortController | null = null
+  const beginList = () => {
+    listController?.abort()
+    listController = new AbortController()
+    loadingMore.value = false
+    return { seq: ++listSeq, signal: listController.signal }
+  }
+  const isAborted = (e: unknown) => isAbortError(e) || !!(e as { aborted?: boolean } | null)?.aborted
+
+  /**
+   * Loads the first page of a view. `reset` blanks the list first (a different view);
+   * otherwise the current list stays on screen until the response arrives.
+   */
+  const loadView = async (params: string, options: { reset?: boolean; onLoaded?: () => void } = {}) => {
+    const { seq, signal } = beginList()
+    if (options.reset) {
+      todos.value = []
+      nextCursor.value = null
+      initialLoad.value = true
+    }
     loading.value = true
-    initialLoad.value = true
-    filterType.value = 'deleted'
     try {
-      const response = await api.fetchTodos('deleted_only=true')
+      const response = await api.fetchTodos(params, undefined, signal)
+      if (seq !== listSeq) return
       todos.value = response.data.map((t: Todo) => ({ ...t, editing: false }))
-      nextCursor.value = response.next ? new URL(response.next).pathname + new URL(response.next).search : null
+      nextCursor.value = cursorOf(response.next)
       loadError.value = null
+      options.onLoaded?.()
     } catch (e) {
+      // Aborted or superseded: the newer request owns the state. Not an error.
+      if (seq !== listSeq || isAborted(e)) return
+      // Keep whatever is on screen (FE-07); a 429 already showed its toast.
       loadError.value = errorMessage(e)
     } finally {
-      loading.value = false
-      initialLoad.value = false
+      if (seq === listSeq) {
+        loading.value = false
+        initialLoad.value = false
+      }
     }
+  }
+
+  const fetchTrash = async () => {
+    lastLoad = fetchTrash
+    filterType.value = 'deleted'
+    await loadView('deleted_only=true', { reset: true })
   }
 
   const fetchArchived = async () => {
     lastLoad = fetchArchived
-    todos.value = []
-    loading.value = true
-    initialLoad.value = true
     filterType.value = 'archived'
-    try {
-      const response = await api.fetchTodos('archived_only=true')
-      todos.value = response.data.map((t: Todo) => ({ ...t, editing: false }))
-      nextCursor.value = response.next ? new URL(response.next).pathname + new URL(response.next).search : null
-      loadError.value = null
-    } catch (e) {
-      loadError.value = errorMessage(e)
-    } finally {
-      loading.value = false
-      initialLoad.value = false
-    }
+    await loadView('archived_only=true', { reset: true })
   }
 
   const fetchArchivedFolder = async (folderUuid: string) => {
     lastLoad = () => fetchArchivedFolder(folderUuid)
-    todos.value = []
-    loading.value = true
-    initialLoad.value = true
     filterType.value = 'archived'
-    try {
-      const response = await api.fetchTodos(`archived_only=true&folder=${folderUuid}`)
-      todos.value = response.data.map((t: Todo) => ({ ...t, editing: false }))
-      nextCursor.value = response.next ? new URL(response.next).pathname + new URL(response.next).search : null
-      loadError.value = null
-    } catch (e) {
-      loadError.value = errorMessage(e)
-    } finally {
-      loading.value = false
-      initialLoad.value = false
-    }
+    await loadView(`archived_only=true&folder=${folderUuid}`, { reset: true })
   }
 
   const archiveNote = async (id: string) => {
@@ -174,27 +185,19 @@ export const useTodoStore = defineStore('todo', () => {
 
   const loadTodos = async () => {
     lastLoad = loadTodos
-    loading.value = true
-    try {
-      const response = await api.fetchTodos(filterParams.value)
-      todos.value = response.data.map((t: Todo) => ({ ...t, editing: false }))
-      const pendingOrder = loadPendingOrder()
-      if (pendingOrder?.every((uuid) => todos.value.some((t) => t.uuid === uuid))) {
-        applyOrderToTodos(pendingOrder)
-      } else {
-        savePendingOrder(null)
-      }
-      nextCursor.value = response.next ? new URL(response.next).pathname + new URL(response.next).search : null
-      cache.set(cacheKey.value, { todos: [...todos.value], cursor: nextCursor.value })
-      loadError.value = null
-      syncLoadedReminders()
-    } catch (e) {
-      // Keep whatever is on screen (FE-07); a 429 already showed its toast.
-      loadError.value = errorMessage(e)
-    } finally {
-      loading.value = false
-      initialLoad.value = false
-    }
+    const key = cacheKey.value
+    await loadView(filterParams.value, {
+      onLoaded: () => {
+        const pendingOrder = loadPendingOrder()
+        if (pendingOrder?.every((uuid) => todos.value.some((t) => t.uuid === uuid))) {
+          applyOrderToTodos(pendingOrder)
+        } else {
+          savePendingOrder(null)
+        }
+        cache.set(key, { todos: [...todos.value], cursor: nextCursor.value })
+        syncLoadedReminders()
+      },
+    })
   }
 
   const refreshTodos = async () => {
@@ -207,17 +210,22 @@ export const useTodoStore = defineStore('todo', () => {
   const loadMore = async () => {
     // Infinite scroll waits out a rate limit instead of hitting it again.
     if (!nextCursor.value || loadingMore.value || isRateLimited()) return
+    const seq = listSeq
+    const key = cacheKey.value
+    const searching = !!preSearchSnapshot
     loadingMore.value = true
     try {
-      const response = await api.fetchTodos(undefined, nextCursor.value)
+      const response = await api.fetchTodos(undefined, nextCursor.value, listController?.signal)
+      // The view changed (or was reloaded) while this page was in flight: drop it.
+      if (seq !== listSeq) return
       todos.value.push(...response.data.map((t: Todo) => ({ ...t, editing: false })))
-      nextCursor.value = response.next ? new URL(response.next).pathname + new URL(response.next).search : null
+      nextCursor.value = cursorOf(response.next)
       // Search pages are not a folder view; keep them out of the folder cache.
-      if (!preSearchSnapshot) cache.set(cacheKey.value, { todos: [...todos.value], cursor: nextCursor.value })
+      if (!searching) cache.set(key, { todos: [...todos.value], cursor: nextCursor.value })
     } catch {
-      // The loaded pages stay; scrolling again retries.
+      // The loaded pages stay; scrolling again retries. Aborts land here too and are ignored.
     } finally {
-      loadingMore.value = false
+      if (seq === listSeq) loadingMore.value = false
     }
   }
 
@@ -596,29 +604,31 @@ export const useTodoStore = defineStore('todo', () => {
     initialLoad.value = true
   }
 
-  let preSearchSnapshot: { todos: Todo[]; cursor: string | null; filter: typeof filterType.value } | null = null
+  let preSearchSnapshot: { todos: Todo[]; cursor: string | null; filter: typeof filterType.value; incomplete: boolean } | null = null
   // Archived results are only kept in the list while a search with include_archived is active.
   const searchIncludesArchived = ref(false)
-  let searchSeq = 0
 
   // Search is cross-folder (BR-17): never send `folder`; the backend excludes deleted notes and,
-  // unless include_archived=true, archived notes.
+  // unless include_archived=true, archived notes. A newer search (or leaving search) aborts this one.
   const searchTodos = async (query: string, options: { includeArchived?: boolean } = {}) => {
     if (!preSearchSnapshot) {
-      preSearchSnapshot = { todos: [...todos.value], cursor: nextCursor.value, filter: filterType.value }
+      // A view load still in flight is aborted below; restoreFromSearch reloads that view.
+      preSearchSnapshot = { todos: [...todos.value], cursor: nextCursor.value, filter: filterType.value, incomplete: loading.value }
     }
-    const seq = ++searchSeq
+    const { seq, signal } = beginList()
     loading.value = true
     try {
       const params = new URLSearchParams({ search: query })
       if (options.includeArchived) params.set('include_archived', 'true')
-      const response = await api.fetchTodos(params.toString())
-      if (seq !== searchSeq) return
+      const response = await api.fetchTodos(params.toString(), undefined, signal)
+      if (seq !== listSeq) return
       searchIncludesArchived.value = !!options.includeArchived
       todos.value = response.data.map((t: Todo) => ({ ...t, editing: false }))
-      nextCursor.value = response.next ? new URL(response.next).pathname + new URL(response.next).search : null
+      nextCursor.value = cursorOf(response.next)
+    } catch {
+      // Aborted, superseded, or failed (a 429 shows its own toast): keep the current results.
     } finally {
-      if (seq === searchSeq) {
+      if (seq === listSeq) {
         loading.value = false
         initialLoad.value = false
         gridVersion.value++
@@ -627,15 +637,18 @@ export const useTodoStore = defineStore('todo', () => {
   }
 
   const restoreFromSearch = () => {
-    searchSeq++
+    // Cancels an in-flight search so its response cannot replace the restored list.
+    beginList()
     searchIncludesArchived.value = false
     if (preSearchSnapshot) {
+      const { incomplete } = preSearchSnapshot
       todos.value = preSearchSnapshot.todos
       nextCursor.value = preSearchSnapshot.cursor
       filterType.value = preSearchSnapshot.filter
       preSearchSnapshot = null
       loading.value = false
       gridVersion.value++
+      if (incomplete) void lastLoad()
     }
   }
 

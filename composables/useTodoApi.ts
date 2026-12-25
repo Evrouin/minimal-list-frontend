@@ -7,10 +7,11 @@ export const useTodoApi = () => {
   const base = '/api/notes'
 
   return {
-    fetchTodos: (params?: string, cursor?: string) => {
-      if (cursor) return request<ApiResponse<Todo[]>>(cursor)
+    /** `signal` aborts the request (superseded view loads and searches). */
+    fetchTodos: (params?: string, cursor?: string | null, signal?: AbortSignal) => {
+      if (cursor) return request<ApiResponse<Todo[]>>(cursor, { signal })
       const query = params ? `?${params}` : ''
-      return request<ApiResponse<Todo[]>>(`${base}/${query}`)
+      return request<ApiResponse<Todo[]>>(`${base}/${query}`, { signal })
     },
 
     createTodo: (todo: Partial<Todo> | FormData) => request<ApiResponse<Todo>>(`${base}/`, { method: 'POST', body: todo }),
