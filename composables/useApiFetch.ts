@@ -1,5 +1,6 @@
 import type { FetchError, RequestOptions } from '~/types/api'
-import { withRetry } from '~/utils/retryPolicy'
+import { isRateLimitResponse, parseRetryAfter, withRetry } from '~/utils/retryPolicy'
+import { noteRateLimited, rateLimitMessage } from '~/composables/useRateLimit'
 
 export interface ApiError {
   statusCode: number
@@ -15,6 +16,25 @@ export interface RefreshOptions {
 }
 
 const REFRESH_URL = '/api/auth/token/refresh/'
+
+/** Error thrown for 429 (and rate-limited 403). `retryAfter` is in seconds. */
+export interface RateLimitError extends Error {
+  statusCode: 429
+  code: 'rate_limited'
+  retryAfter: number
+}
+
+/** Records the limit (pauses background work, one toast) and builds the error callers receive. */
+const rateLimitError = (err: unknown): RateLimitError => {
+  const retryAfter = noteRateLimited(parseRetryAfter(err))
+  return Object.assign(new Error(rateLimitMessage(retryAfter)), {
+    statusCode: 429 as const,
+    code: 'rate_limited' as const,
+    retryAfter,
+  })
+}
+
+export const isRateLimitError = (e: unknown): e is RateLimitError => (e as { code?: string } | null)?.code === 'rate_limited'
 
 const readTokens = (): { access?: string; refresh?: string } | null => {
   try {
@@ -95,10 +115,9 @@ export const useApiFetch = () => {
         useAuthStore().saveTokens(newTokens)
         return res.access
       } catch (e: unknown) {
-        const refreshStatus = (e as FetchError).response?.status
-        if (refreshStatus === 429) {
-          throw Object.assign(new Error('too many requests. try again later.'), { statusCode: 429 })
-        }
+        const response = (e as FetchError).response
+        // A rate-limited refresh keeps the session: the refresh token is still valid.
+        if (isRateLimitResponse(response?.status ?? 0, response?._data)) throw rateLimitError(e)
         const { clearAuth } = useAuthStore()
         clearAuth()
         if (options.redirect !== false && globalThis.location.pathname !== '/auth/login') {
@@ -124,23 +143,24 @@ export const useApiFetch = () => {
   }
 
   const handleErrorStatus = async <T>(
+    err: FetchError,
     status: number,
     message: string,
     tokens: { refresh?: string } | null,
     url: string,
     opts: RequestOptions,
   ): Promise<T> => {
+    // Checked first so a rate-limited 403 never reaches the auth-failure paths below.
+    if (isRateLimitResponse(status, err.response?._data)) throw rateLimitError(err)
     if (status === 401 && tokens?.refresh && !opts._retried && url !== REFRESH_URL) {
       try {
         await refreshAccessToken()
       } catch (refreshErr: unknown) {
-        if ((refreshErr as ApiError)?.statusCode === 429)
-          throw Object.assign(new Error('too many requests. try again later.'), { statusCode: 429 })
+        if (isRateLimitError(refreshErr)) throw refreshErr
         throw Object.assign(new Error('session expired'), { statusCode: 401 })
       }
       return request<T>(url, { ...opts, _retried: true })
     }
-    if (status === 429) throw Object.assign(new Error('too many requests. try again later.'), { statusCode: 429 })
     if (status === 503) {
       navigateTo('/maintenance')
       throw Object.assign(new Error('service unavailable'), { statusCode: 503 })
@@ -162,7 +182,7 @@ export const useApiFetch = () => {
       const error = err as FetchError
       const status = error.response?.status || 500
       const message = parseErrorMessage(error.response?._data)
-      return handleErrorStatus<T>(status, message, tokens, url, opts)
+      return handleErrorStatus<T>(error, status, message, tokens, url, opts)
     }
   }
 

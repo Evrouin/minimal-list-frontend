@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import type { Todo } from '../types'
 import { needsAdvance } from '../utils/reminders'
 import { allTasksChecked } from '../utils/checklist'
+import { isRateLimited } from '../composables/useRateLimit'
 
 export const useTodoStore = defineStore('todo', () => {
   const todos = ref<Todo[]>([])
@@ -17,6 +18,12 @@ export const useTodoStore = defineStore('todo', () => {
   const pendingReorderKey = 'todo-order-pending'
   const refreshing = ref(false)
   const gridVersion = ref(0)
+  /** Message of the last failed list load; the list shows an error state instead of "no notes". */
+  const loadError = ref<string | null>(null)
+  const errorMessage = (e: unknown) => (e as Error)?.message || 'failed to load notes'
+  /** The last list load, re-run by the error state's "try again". */
+  let lastLoad: () => Promise<void> = () => Promise.resolve()
+  const retryLoad = () => lastLoad()
 
   const cache = new Map<string, { todos: Todo[]; cursor: string | null }>()
 
@@ -62,6 +69,7 @@ export const useTodoStore = defineStore('todo', () => {
   })
 
   const fetchTrash = async () => {
+    lastLoad = fetchTrash
     todos.value = []
     loading.value = true
     initialLoad.value = true
@@ -70,6 +78,9 @@ export const useTodoStore = defineStore('todo', () => {
       const response = await api.fetchTodos('deleted_only=true')
       todos.value = response.data.map((t: Todo) => ({ ...t, editing: false }))
       nextCursor.value = response.next ? new URL(response.next).pathname + new URL(response.next).search : null
+      loadError.value = null
+    } catch (e) {
+      loadError.value = errorMessage(e)
     } finally {
       loading.value = false
       initialLoad.value = false
@@ -77,6 +88,7 @@ export const useTodoStore = defineStore('todo', () => {
   }
 
   const fetchArchived = async () => {
+    lastLoad = fetchArchived
     todos.value = []
     loading.value = true
     initialLoad.value = true
@@ -85,6 +97,9 @@ export const useTodoStore = defineStore('todo', () => {
       const response = await api.fetchTodos('archived_only=true')
       todos.value = response.data.map((t: Todo) => ({ ...t, editing: false }))
       nextCursor.value = response.next ? new URL(response.next).pathname + new URL(response.next).search : null
+      loadError.value = null
+    } catch (e) {
+      loadError.value = errorMessage(e)
     } finally {
       loading.value = false
       initialLoad.value = false
@@ -92,6 +107,7 @@ export const useTodoStore = defineStore('todo', () => {
   }
 
   const fetchArchivedFolder = async (folderUuid: string) => {
+    lastLoad = () => fetchArchivedFolder(folderUuid)
     todos.value = []
     loading.value = true
     initialLoad.value = true
@@ -100,6 +116,9 @@ export const useTodoStore = defineStore('todo', () => {
       const response = await api.fetchTodos(`archived_only=true&folder=${folderUuid}`)
       todos.value = response.data.map((t: Todo) => ({ ...t, editing: false }))
       nextCursor.value = response.next ? new URL(response.next).pathname + new URL(response.next).search : null
+      loadError.value = null
+    } catch (e) {
+      loadError.value = errorMessage(e)
     } finally {
       loading.value = false
       initialLoad.value = false
@@ -154,6 +173,7 @@ export const useTodoStore = defineStore('todo', () => {
   }
 
   const loadTodos = async () => {
+    lastLoad = loadTodos
     loading.value = true
     try {
       const response = await api.fetchTodos(filterParams.value)
@@ -166,7 +186,11 @@ export const useTodoStore = defineStore('todo', () => {
       }
       nextCursor.value = response.next ? new URL(response.next).pathname + new URL(response.next).search : null
       cache.set(cacheKey.value, { todos: [...todos.value], cursor: nextCursor.value })
+      loadError.value = null
       syncLoadedReminders()
+    } catch (e) {
+      // Keep whatever is on screen (FE-07); a 429 already showed its toast.
+      loadError.value = errorMessage(e)
     } finally {
       loading.value = false
       initialLoad.value = false
@@ -181,7 +205,8 @@ export const useTodoStore = defineStore('todo', () => {
   }
 
   const loadMore = async () => {
-    if (!nextCursor.value || loadingMore.value) return
+    // Infinite scroll waits out a rate limit instead of hitting it again.
+    if (!nextCursor.value || loadingMore.value || isRateLimited()) return
     loadingMore.value = true
     try {
       const response = await api.fetchTodos(undefined, nextCursor.value)
@@ -189,6 +214,8 @@ export const useTodoStore = defineStore('todo', () => {
       nextCursor.value = response.next ? new URL(response.next).pathname + new URL(response.next).search : null
       // Search pages are not a folder view; keep them out of the folder cache.
       if (!preSearchSnapshot) cache.set(cacheKey.value, { todos: [...todos.value], cursor: nextCursor.value })
+    } catch {
+      // The loaded pages stay; scrolling again retries.
     } finally {
       loadingMore.value = false
     }
@@ -701,6 +728,8 @@ export const useTodoStore = defineStore('todo', () => {
     loading,
     initialLoad,
     loadingMore,
+    loadError,
+    retryLoad,
     hasMore,
     filteredTodos,
     pinnedTodos,

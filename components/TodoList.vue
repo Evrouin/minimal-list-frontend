@@ -584,6 +584,18 @@ defineExpose({
   <div v-if="loading && todoStore.initialLoad" class="flex items-center justify-center py-20">
     <AppSpinner v-if="showSpinner" class="text-ink-faint" />
   </div>
+  <div
+    v-else-if="!loading && filteredTodos.length === 0 && todoStore.loadError"
+    class="flex flex-col items-center justify-center px-6 py-20 text-center"
+    role="alert"
+  >
+    <p class="text-title font-bold text-ink-muted lowercase">couldn't load notes</p>
+    <p class="mt-1 max-w-xs text-body text-ink-subtle lowercase">{{ todoStore.loadError }}</p>
+    <AppButton variant="secondary" size="sm" class="mt-4" @click="todoStore.retryLoad()">
+      <Icon name="uil:redo" class="size-4" aria-hidden="true" />
+      try again
+    </AppButton>
+  </div>
   <div v-else-if="!loading && filteredTodos.length === 0" class="flex flex-col items-center justify-center px-6 py-20 text-center">
     <p class="text-title font-bold text-ink-muted lowercase">{{ emptyState.title }}</p>
     <p class="mt-1 max-w-xs text-body text-ink-subtle lowercase">{{ emptyState.hint }}</p>

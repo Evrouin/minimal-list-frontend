@@ -1,4 +1,5 @@
 import type { Folder } from '~/types/folder'
+import { isRateLimited } from '~/composables/useRateLimit'
 
 // Offline folder queue (NFR): create/rename made while offline are applied optimistically,
 // persisted in localStorage and replayed in order on reconnect. At most one op per folder:
@@ -156,7 +157,8 @@ export const useFolderStore = defineStore('folders', () => {
   // Replays queued ops in order. Stops at the first transient error (retry on next reconnect);
   // permanent errors (duplicate name, folder limit, not found) roll that op back and are reported.
   const flushPendingOps = async (onError?: (op: PendingFolderOp, error: unknown) => void) => {
-    if (flushing.value) return
+    // While rate limited the replay would only fail again; it resumes when the limit ends.
+    if (flushing.value || isRateLimited()) return
     flushing.value = true
     try {
       while (pendingOps.value.length) {

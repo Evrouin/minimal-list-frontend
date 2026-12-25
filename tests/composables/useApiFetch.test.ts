@@ -23,9 +23,10 @@ vi.stubGlobal('useAuthStore', () => ({
 vi.stubGlobal('$fetch', fetchMock)
 
 const { useApiFetch } = await import('~/composables/useApiFetch')
+const rateLimit = await import('~/composables/useRateLimit')
 
-const httpError = (status: number, data: Record<string, unknown> = {}) =>
-  Object.assign(new Error(`http ${status}`), { response: { status, _data: data } })
+const httpError = (status: number, data: Record<string, unknown> = {}, headers: Record<string, string> = {}) =>
+  Object.assign(new Error(`http ${status}`), { response: { status, _data: data, headers: new Headers(headers) } })
 
 describe('useApiFetch token refresh', () => {
   beforeEach(() => {
@@ -158,6 +159,70 @@ describe('useApiFetch token refresh', () => {
     await vi.advanceTimersByTimeAsync(1000)
     expect(await p).toEqual({ ok: true })
     expect(fetchMock).toHaveBeenCalledTimes(2)
+    vi.useRealTimers()
+  })
+})
+
+describe('useApiFetch rate limits', () => {
+  const notifier = vi.fn()
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    rateLimit.resetRateLimit()
+    rateLimit.setRateLimitNotifier(notifier)
+    vi.stubGlobal('useRuntimeConfig', () => ({ public: { authApiBase: 'http://api.test/api/auth' } }))
+    localStorage.setItem('auth_tokens', JSON.stringify({ access: 'a', refresh: 'r' }))
+  })
+
+  afterEach(() => {
+    rateLimit.resetRateLimit()
+    rateLimit.setRateLimitNotifier(null)
+  })
+
+  it('attaches retryAfter from the Retry-After header, does not retry, and toasts once', async () => {
+    fetchMock.mockRejectedValue(httpError(429, { error: 'slow down', code: 'rate_limited', retry_after: 7 }, { 'Retry-After': '7' }))
+    const { request } = useApiFetch()
+
+    await expect(request('/api/notes/')).rejects.toMatchObject({ statusCode: 429, code: 'rate_limited', retryAfter: 7 })
+    await expect(request('/api/notes/folders/')).rejects.toMatchObject({ statusCode: 429 })
+
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(notifier).toHaveBeenCalledTimes(1)
+    expect(notifier).toHaveBeenCalledWith('too many requests. try again in 7s')
+    expect(rateLimit.isRateLimited()).toBe(true)
+  })
+
+  it('defaults to 60 s when the 429 has no Retry-After', async () => {
+    fetchMock.mockRejectedValue(httpError(429, { error: 'slow down' }))
+    await expect(useApiFetch().request('/api/notes/')).rejects.toMatchObject({ retryAfter: 60 })
+  })
+
+  it('treats a 403 with code rate_limited as a 429 and keeps the session', async () => {
+    fetchMock.mockRejectedValue(httpError(403, { detail: 'rate limited', code: 'rate_limited' }))
+    await expect(useApiFetch().request('/api/auth/profile/')).rejects.toMatchObject({ statusCode: 429 })
+    expect(clearAuth).not.toHaveBeenCalled()
+  })
+
+  it('keeps the session when the token refresh is rate limited', async () => {
+    fetchMock.mockRejectedValueOnce(httpError(401)).mockRejectedValueOnce(httpError(429, {}, { 'Retry-After': '30' }))
+    await expect(useApiFetch().request('/api/notes/')).rejects.toMatchObject({ statusCode: 429, retryAfter: 30 })
+    expect(clearAuth).not.toHaveBeenCalled()
+    expect(navigateTo).not.toHaveBeenCalled()
+  })
+
+  it('shows a new toast after the limit window ends', () => {
+    vi.useFakeTimers()
+    rateLimit.noteRateLimited(2)
+    rateLimit.noteRateLimited(2)
+    expect(notifier).toHaveBeenCalledTimes(1)
+    const ended = vi.fn()
+    rateLimit.onRateLimitEnd(ended)
+    vi.advanceTimersByTime(2100)
+    expect(ended).toHaveBeenCalled()
+    expect(rateLimit.isRateLimited()).toBe(false)
+    rateLimit.noteRateLimited(2)
+    expect(notifier).toHaveBeenCalledTimes(2)
     vi.useRealTimers()
   })
 })

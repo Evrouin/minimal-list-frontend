@@ -40,6 +40,11 @@ watch(online, (isOnline) => {
 onMounted(() => {
   if (folderStore.pendingOps.length && navigator.onLine) flushPendingFolders()
 })
+// The flush pauses while rate limited (FE-07); replay once the wait is over.
+const stopRateLimitWatch = onRateLimitEnd(() => {
+  if (online.value && folderStore.pendingOps.length) flushPendingFolders()
+})
+onBeforeUnmount(stopRateLimitWatch)
 const route = useRoute()
 const router = useRouter()
 const { showNoteCount } = useSettings()

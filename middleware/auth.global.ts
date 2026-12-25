@@ -14,6 +14,8 @@ const tryFetchProfile = async (authStore: ReturnType<typeof useAuthStore>) => {
   } catch (e) {
     const status = (e as { statusCode?: number }).statusCode
     if (status === 503) return navigateTo('/maintenance')
+    // Never log out on a rate limit (429, or a 403 with code rate_limited): the session is fine.
+    if (isRateLimitError(e)) return
     if (status === 401 || status === 403) authStore.logout()
   }
 }
