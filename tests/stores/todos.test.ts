@@ -44,10 +44,18 @@ const mockReminders = {
 
 vi.stubGlobal('useReminders', () => mockReminders)
 
+const folderStoreMock = {
+  activeFolder: null,
+  folders: [] as { uuid: string; name: string; is_default: boolean }[],
+}
+
+vi.stubGlobal('useFolderStore', () => folderStoreMock)
+
 describe('Todo Store', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
+    folderStoreMock.folders = []
   })
 
   it('should initialize with empty todos', () => {
@@ -261,6 +269,45 @@ describe('Todo Store', () => {
     const store = useTodoStore()
     await store.deleteTodoCommit('test-uuid-1')
     expect(mockReminders.cancel).toHaveBeenCalledWith('test-uuid-1')
+  })
+
+  it('should complete a task when every checklist item is checked', async () => {
+    folderStoreMock.folders = [{ uuid: 'tasks-uuid', name: 'tasks', is_default: true }]
+    const todo = makeTodo({ uuid: 'test-uuid-1', folder: 'tasks-uuid', body: '<ul data-type="taskList"><li data-checked="false" data-type="taskItem">a</li></ul>' })
+    const body = '<ul data-type="taskList"><li data-checked="true" data-type="taskItem">a</li></ul>'
+    mockApi.updateTodo.mockResolvedValue({ data: { ...todo, body, completed: true } })
+    const store = useTodoStore()
+    store.todos = [todo]
+    await store.updateTodo({ ...todo, body })
+    expect(mockApi.updateTodo.mock.calls[0]![1]).toMatchObject({ completed: true, body })
+  })
+
+  it('should not auto-complete outside the tasks folder', async () => {
+    folderStoreMock.folders = [{ uuid: 'notes-uuid', name: 'notes', is_default: true }]
+    const todo = makeTodo({ uuid: 'test-uuid-1', folder: 'notes-uuid', body: '' })
+    const body = '<ul data-type="taskList"><li data-checked="true" data-type="taskItem">a</li></ul>'
+    mockApi.updateTodo.mockResolvedValue({ data: { ...todo, body } })
+    const store = useTodoStore()
+    store.todos = [todo]
+    await store.updateTodo({ ...todo, body })
+    expect(mockApi.updateTodo.mock.calls[0]![1]).not.toHaveProperty('completed')
+  })
+
+  it('should leave completion alone when an item is unchecked', async () => {
+    folderStoreMock.folders = [{ uuid: 'tasks-uuid', name: 'tasks', is_default: true }]
+    const todo = makeTodo({
+      uuid: 'test-uuid-1',
+      folder: 'tasks-uuid',
+      completed: true,
+      body: '<ul data-type="taskList"><li data-checked="true" data-type="taskItem">a</li></ul>',
+    })
+    const body = '<ul data-type="taskList"><li data-checked="false" data-type="taskItem">a</li></ul>'
+    mockApi.updateTodo.mockResolvedValue({ data: { ...todo, body } })
+    const store = useTodoStore()
+    store.todos = [todo]
+    await store.updateTodo({ ...todo, body })
+    expect(mockApi.updateTodo.mock.calls[0]![1]).not.toHaveProperty('completed')
+    expect(store.todos[0]!.completed).toBe(true)
   })
 
   it('should fetch trash and set filterType to deleted', async () => {
