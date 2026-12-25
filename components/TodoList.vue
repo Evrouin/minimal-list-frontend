@@ -506,8 +506,10 @@ const viewMeta = computed(() => {
 })
 
 // Shared TodoCard bindings (one place instead of one copy per section).
-const cardProps = (todo: Todo, pinned: boolean, draggable = false) => ({
+const cardProps = (todo: Todo, pinned: boolean, draggable = false, sectionSize = 0) => ({
   todo,
+  showHandle: draggable && sectionSize > 1,
+  showStatusTime: !isSearching.value && (todo.deleted || !!todo.is_archived),
   pinned,
   selected: isSelected(todo.uuid),
   showCheckbox: hasCheckbox(todo.uuid),
@@ -640,7 +642,7 @@ defineExpose({
           @drag-end="onDragEnd"
         >
           <template #default="{ item: todo }">
-            <TodoCard v-bind="cardProps(todo, true, !isSearching)" v-on="cardListeners(todo)" />
+            <TodoCard v-bind="cardProps(todo, true, !isSearching, visiblePinned.length)" v-on="cardListeners(todo)" />
           </template>
         </MasonryGrid>
       </section>
@@ -659,7 +661,7 @@ defineExpose({
           @drag-end="onDragEnd"
         >
           <template #default="{ item: todo }">
-            <TodoCard v-bind="cardProps(todo, false, !isSearching)" v-on="cardListeners(todo)" />
+            <TodoCard v-bind="cardProps(todo, false, !isSearching, visibleUnpinned.length)" v-on="cardListeners(todo)" />
           </template>
         </MasonryGrid>
       </section>
