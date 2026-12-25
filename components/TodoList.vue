@@ -440,7 +440,8 @@ const confirmMove = async (folder: Folder) => {
         () => {
           for (const id of moved) {
             const original = originals.get(id)
-            if (original?.folder) todoStore.moveTodo(id, original.folder, original).catch(() => notify('failed to undo move'))
+            if (!original?.folder) continue
+            todoStore.moveTodo(id, original.folder, { ...original, folder: folder.uuid }).catch(() => notify('failed to undo move'))
           }
         },
       )

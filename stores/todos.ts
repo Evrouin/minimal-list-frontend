@@ -614,7 +614,8 @@ export const useTodoStore = defineStore('todo', () => {
 
   // Move a note to another folder (PATCH {folder}). Optimistic: the note leaves the current
   // folder-filtered list but stays in cross-folder views (reminders, search). Rolls back on error.
-  // `reinsert` lets a caller move back a note that is no longer in the list (undo).
+  // `reinsert` is the note's current state (including its current folder) when it is no longer
+  // in the list, e.g. undo of a move out of this view.
   const moveTodo = async (uuid: string, folderUuid: string, reinsert?: Todo) => {
     const folderStore = useFolderStore()
     const index = todos.value.findIndex((t) => t.uuid === uuid)
