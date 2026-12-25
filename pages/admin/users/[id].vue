@@ -68,11 +68,15 @@ const confirmDelete = async () => {
   }
 }
 
+const settingsError = ref('')
+
 const toggleField = async (field: 'is_active' | 'is_verified' | 'role', value: boolean | number) => {
+  settingsError.value = ''
   try {
     user.value = await api.updateUser(route.params.id as string, { [field]: value })
-  } catch {
-    errorMsg.value = `failed to update ${field.replace('is_', '')}`
+  } catch (e: unknown) {
+    // e.g. "You cannot deactivate or demote yourself."
+    settingsError.value = (e as Error)?.message?.toLowerCase() || `failed to update ${field.replace('is_', '')}`
   }
 }
 </script>
@@ -211,6 +215,7 @@ const toggleField = async (field: 'is_active' | 'is_verified' | 'role', value: b
             <ToggleSwitch :model-value="user.role === 1" color="yellow" @update:model-value="toggleField('role', $event ? 1 : 0)" />
           </div>
         </div>
+        <span v-if="settingsError" class="mt-3 block text-xs text-red-300">{{ settingsError }}</span>
       </div>
 
       <!-- danger zone -->
