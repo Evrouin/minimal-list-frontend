@@ -6,7 +6,7 @@ const form = reactive({
   email: '',
   username: '',
   password: '',
-  role: 1,
+  role: 0,
   is_verified: false,
 })
 const errorMsg = ref('')
@@ -43,7 +43,7 @@ const handleCreate = async () => {
     const msg = (e as Error)?.message || ''
     if (msg.includes('email')) errorMsg.value = 'email already exists'
     else if (msg.includes('username')) errorMsg.value = 'username already exists'
-    else errorMsg.value = 'failed to create user.'
+    else errorMsg.value = msg.toLowerCase() || 'failed to create user.'
   } finally {
     submitting.value = false
   }
