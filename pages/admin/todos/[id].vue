@@ -64,7 +64,7 @@ const statusColor = (t: AdminTodo): 'green' | 'red' | 'blue' => {
           <PillBadge class="ml-3 shrink-0" :color="statusColor(todo)" :label="statusLabel(todo)" />
         </div>
         <!-- eslint-disable-next-line vue/no-v-html -->
-        <div v-if="todo.body" class="todo-body text-xs text-ink-muted lowercase" v-html="todo.body" />
+        <div v-if="todo.body" class="note-prose text-xs text-ink-muted lowercase" v-html="todo.body" />
         <p v-else class="text-xs text-ink-subtle italic">no content</p>
       </div>
 
@@ -119,20 +119,3 @@ const statusColor = (t: AdminTodo): 'green' | 'red' | 'blue' => {
     />
   </div>
 </template>
-
-<style scoped>
-.todo-body :deep(ul) {
-  list-style-type: disc;
-  padding-left: 1.2rem;
-}
-.todo-body :deep(ol) {
-  list-style-type: decimal;
-  padding-left: 1.2rem;
-}
-.todo-body :deep(li) {
-  margin: 0.15rem 0;
-}
-.todo-body :deep(p) {
-  margin: 0;
-}
-</style>

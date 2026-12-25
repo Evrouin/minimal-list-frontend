@@ -915,7 +915,7 @@ defineExpose({
       </div>
       <ImagePreview v-if="viewTodo.thumbnail || viewTodo.image" :src="viewTodo.thumbnail || viewTodo.image!" :padding="6" />
       <!-- eslint-disable-next-line vue/no-v-html -->
-      <div v-if="viewTodo.body" class="view-body text-xs text-wrap wrap-break-word text-white lowercase" v-html="viewTodo.body" />
+      <div v-if="viewTodo.body" class="note-prose text-xs text-wrap wrap-break-word text-white lowercase" v-html="viewTodo.body" />
       <div v-if="viewTodo.link_previews?.length" class="flex flex-col gap-1">
         <LinkPreviewCard v-for="lp in viewTodo.link_previews" :key="lp.url" :preview="lp" />
       </div>
@@ -1112,57 +1112,3 @@ defineExpose({
     @confirm="confirmEmptyTrash"
   />
 </template>
-
-<style>
-.view-body ul {
-  list-style-type: disc;
-  padding-left: 1.2rem;
-}
-.view-body ol {
-  list-style-type: decimal;
-  padding-left: 1.2rem;
-}
-.view-body li {
-  margin: 0.15rem 0;
-  overflow-wrap: break-word;
-  word-break: break-word;
-  min-width: 0;
-}
-.view-body p {
-  margin: 0;
-}
-.view-body ul[data-type='taskList'] {
-  list-style: none;
-  padding-left: 0;
-}
-.view-body ul[data-type='taskList'] li {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  overflow-wrap: break-word;
-  word-break: break-word;
-  min-width: 0;
-}
-.view-body ul[data-type='taskList'] li > div {
-  min-width: 0;
-  flex: 1;
-}
-.view-body ul[data-type='taskList'] li label {
-  pointer-events: none;
-  flex-shrink: 0;
-}
-.view-body ul[data-type='taskList'] li label input[type='checkbox'] {
-  appearance: none;
-  width: 0.9rem;
-  height: 0.9rem;
-  border: 1.5px solid rgba(255, 255, 255, 0.4);
-  border-radius: 3px;
-  background: transparent;
-}
-.view-body ul[data-type='taskList'] li label input[type='checkbox']:checked {
-  background: #60a5fa;
-  border-color: #60a5fa;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3E%3C/svg%3E");
-  background-size: 100%;
-}
-</style>

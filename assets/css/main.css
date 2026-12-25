@@ -249,3 +249,81 @@ body {
   transform: translateY(1rem);
   opacity: 0;
 }
+
+/*
+ * Note body prose: rich text from Tiptap (lists, task lists, marks, links).
+ * Used by the editor (TiptapEditor, contenteditable) and by read-only renders (TodoCard, TodoList view, admin).
+ * Read-only task checkboxes ignore clicks; the editor's are clickable.
+ */
+.note-prose {
+  overflow-wrap: break-word;
+}
+.note-prose p {
+  margin: 0;
+}
+.note-prose ul {
+  list-style-type: disc;
+  padding-left: 1.2rem;
+}
+.note-prose ol {
+  list-style-type: decimal;
+  padding-left: 1.2rem;
+}
+.note-prose li {
+  margin: 0.15rem 0;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  min-width: 0;
+}
+.note-prose strong {
+  font-weight: 700;
+}
+.note-prose em {
+  font-style: italic;
+}
+.note-prose s {
+  text-decoration: line-through;
+}
+.note-prose a {
+  color: var(--color-accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.note-prose ul[data-type='taskList'] {
+  list-style: none;
+  padding-left: 0;
+}
+.note-prose ul[data-type='taskList'] li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.note-prose ul[data-type='taskList'] li > div {
+  min-width: 0;
+  flex: 1;
+}
+.note-prose ul[data-type='taskList'] li label {
+  flex-shrink: 0;
+  pointer-events: none;
+}
+.note-prose[contenteditable='true'] ul[data-type='taskList'] li label {
+  pointer-events: auto;
+}
+.note-prose ul[data-type='taskList'] li label input[type='checkbox'] {
+  appearance: none;
+  display: block;
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 1.5px solid var(--color-ink-faint);
+  border-radius: var(--radius-sm);
+  background: transparent;
+}
+.note-prose[contenteditable='true'] ul[data-type='taskList'] li label input[type='checkbox'] {
+  cursor: pointer;
+}
+.note-prose ul[data-type='taskList'] li label input[type='checkbox']:checked {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3E%3C/svg%3E");
+  background-size: 100%;
+}

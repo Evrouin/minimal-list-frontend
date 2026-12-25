@@ -40,7 +40,7 @@ onMounted(() => {
     ],
     editorProps: {
       attributes: {
-        class: 'focus-ring-inset text-xs text-white lowercase min-h-[1.5rem]',
+        class: 'note-prose outline-none text-xs text-white lowercase min-h-[1.5rem]',
       },
       handleKeyDown: (_view: unknown, event: KeyboardEvent) => {
         if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
@@ -144,68 +144,8 @@ defineExpose({ focus: () => editor.value?.commands.focus() })
 .tiptap-wrapper .tiptap p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   float: left;
-  color: color-mix(in srgb, var(--color-white) 40%, transparent);
+  color: var(--color-ink-faint);
   pointer-events: none;
   height: 0;
-}
-.tiptap-wrapper .tiptap ul {
-  list-style-type: disc;
-  padding-left: 1.2rem;
-}
-.tiptap-wrapper .tiptap ol {
-  list-style-type: decimal;
-  padding-left: 1.2rem;
-}
-.tiptap-wrapper .tiptap li {
-  margin: 0.15rem 0;
-  overflow-wrap: break-word;
-  word-break: break-word;
-  min-width: 0;
-}
-.tiptap-wrapper .tiptap strong {
-  font-weight: 700;
-}
-.tiptap-wrapper .tiptap em {
-  font-style: italic;
-}
-.tiptap-wrapper .tiptap s {
-  text-decoration: line-through;
-}
-.tiptap-wrapper .tiptap p {
-  margin: 0;
-}
-.tiptap-wrapper .tiptap ul[data-type='taskList'] {
-  list-style: none;
-  padding-left: 0;
-}
-.tiptap-wrapper .tiptap ul[data-type='taskList'] li {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  overflow-wrap: break-word;
-  word-break: break-word;
-  min-width: 0;
-}
-.tiptap-wrapper .tiptap ul[data-type='taskList'] li > div {
-  min-width: 0;
-  flex: 1;
-}
-.tiptap-wrapper .tiptap ul[data-type='taskList'] li label {
-  flex-shrink: 0;
-}
-.tiptap-wrapper .tiptap ul[data-type='taskList'] li label input[type='checkbox'] {
-  cursor: pointer;
-  appearance: none;
-  width: 0.9rem;
-  height: 0.9rem;
-  border: 1.5px solid rgba(255, 255, 255, 0.4);
-  border-radius: 3px;
-  background: transparent;
-}
-.tiptap-wrapper .tiptap ul[data-type='taskList'] li label input[type='checkbox']:checked {
-  background: #60a5fa;
-  border-color: #60a5fa;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3E%3C/svg%3E");
-  background-size: 100%;
 }
 </style>

@@ -120,7 +120,7 @@ const cardClasses = computed(() => [
       @error="onImageError"
     >
     <ModalOverlay :show="showPreview" backdrop-class="bg-black/80" @click="showPreview = false">
-      <button class="absolute top-4 right-4 cursor-pointer text-2xl text-ink-subtle hover:text-white" aria-label="close" @click.stop="showPreview = false">
+      <button class="absolute top-4 right-4 flex cursor-pointer text-2xl text-[#fff]/75 hover:text-[#fff]" aria-label="close" @click.stop="showPreview = false">
         <Icon name="uil:times" />
       </button>
       <img alt="" :src="todo.image" class="max-h-[90vh] max-w-[90vw] rounded-lg object-contain" @click.stop @error="onImageError" >
@@ -216,7 +216,7 @@ const cardClasses = computed(() => [
       </div>
     </div>
     <!-- eslint-disable-next-line vue/no-v-html -->
-    <div v-if="!todo.editing" class="todo-body overflow-hidden text-xs text-wrap wrap-break-word text-white lowercase" v-html="todo.body" />
+    <div v-if="!todo.editing" class="note-prose overflow-hidden text-xs text-wrap wrap-break-word text-white lowercase" v-html="todo.body" />
     <div v-if="!todo.editing && todo.link_previews?.length" class="flex flex-col gap-1">
       <LinkPreviewCard v-for="lp in todo.link_previews" :key="lp.url" :preview="lp" />
     </div>
@@ -294,57 +294,3 @@ const cardClasses = computed(() => [
     </div>
   </div>
 </template>
-
-<style scoped>
-.todo-body :deep(ul) {
-  list-style-type: disc;
-  padding-left: 1.2rem;
-}
-.todo-body :deep(ol) {
-  list-style-type: decimal;
-  padding-left: 1.2rem;
-}
-.todo-body :deep(li) {
-  margin: 0.15rem 0;
-  overflow-wrap: break-word;
-  word-break: break-word;
-  min-width: 0;
-}
-.todo-body :deep(p) {
-  margin: 0;
-}
-.todo-body :deep(ul[data-type='taskList']) {
-  list-style: none;
-  padding-left: 0;
-}
-.todo-body :deep(ul[data-type='taskList'] li) {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  overflow-wrap: break-word;
-  word-break: break-word;
-  min-width: 0;
-}
-.todo-body :deep(ul[data-type='taskList'] li > div) {
-  min-width: 0;
-  flex: 1;
-}
-.todo-body :deep(ul[data-type='taskList'] li label) {
-  pointer-events: none;
-  flex-shrink: 0;
-}
-.todo-body :deep(ul[data-type='taskList'] li label input[type='checkbox']) {
-  appearance: none;
-  width: 0.9rem;
-  height: 0.9rem;
-  border: 1.5px solid rgba(255, 255, 255, 0.4);
-  border-radius: 3px;
-  background: transparent;
-}
-.todo-body :deep(ul[data-type='taskList'] li label input[type='checkbox']:checked) {
-  background: #60a5fa;
-  border-color: #60a5fa;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3E%3C/svg%3E");
-  background-size: 100%;
-}
-</style>
