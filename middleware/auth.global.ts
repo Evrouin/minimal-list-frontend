@@ -27,6 +27,8 @@ const checkNativeRedirect = async () => {
   }
 }
 
+let coldStartChecked = false
+
 export default defineNuxtRouteMiddleware(async (to) => {
   const config = useRuntimeConfig()
   if (config.public.maintenanceMode && to.path !== '/maintenance') {
@@ -34,6 +36,13 @@ export default defineNuxtRouteMiddleware(async (to) => {
   }
 
   const authStore = useAuthStore()
+
+  // BR-15: on cold launch with an expired session and biometrics on, prompt instead of redirecting to login.
+  // On failure or cancel the session stays locked and the checks below send the user to the login page.
+  if (!coldStartChecked) {
+    coldStartChecked = true
+    if (authStore.needsBiometricUnlock()) await authStore.unlockWithBiometricsIfNeeded()
+  }
 
   if (authStore.isAuthenticated && !authStore.user) {
     const redirect = await tryFetchProfile(authStore)
