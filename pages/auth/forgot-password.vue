@@ -32,7 +32,7 @@ const SUBTITLE = "we'll email you a link to set a new one."
     <AuthInboxNotice
       v-if="sentTo"
       :email="sentTo"
-      message="if an account uses this email, the link is on its way. it works once."
+      message="no email after a few minutes? check spam, or try the address you signed up with."
       :resend="() => send(sentTo)"
       @back="sentTo = ''"
     />
