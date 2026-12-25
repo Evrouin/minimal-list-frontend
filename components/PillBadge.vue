@@ -1,3 +1,7 @@
+<!--
+  PillBadge: small status label. Colors come from semantic tokens, so both themes pass AA.
+  Props: color 'green' | 'red' | 'yellow' | 'orange' | 'blue' | 'muted', label
+-->
 <script setup lang="ts">
 defineProps<{
   color: 'green' | 'red' | 'yellow' | 'blue' | 'muted' | 'orange'
@@ -5,15 +9,15 @@ defineProps<{
 }>()
 
 const colors = {
-  green: 'bg-green-500/20 text-green-300',
-  red: 'bg-red-500/20 text-red-300',
-  yellow: 'bg-yellow-500/20 text-yellow-300',
-  blue: 'bg-blue-500/20 text-blue-300',
-  muted: 'bg-white/5 text-ink-subtle',
-  orange: 'bg-orange-500/20 text-orange-300',
+  green: 'bg-success/15 text-success',
+  red: 'bg-danger/15 text-danger-ink',
+  yellow: 'bg-warning/15 text-warning',
+  orange: 'bg-warning/15 text-warning',
+  blue: 'bg-accent/15 text-accent-ink',
+  muted: 'bg-ink/10 text-ink-subtle',
 }
 </script>
 
 <template>
-  <span class="rounded-full px-2 py-0.5 text-xs" :class="colors[color]">{{ label }}</span>
+  <span class="inline-flex items-center rounded-full px-2 py-0.5 text-meta whitespace-nowrap lowercase" :class="colors[color]">{{ label }}</span>
 </template>
