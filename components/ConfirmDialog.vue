@@ -62,10 +62,10 @@ const confirm = () => {
     @click.self="close"
   >
     <div class="mx-4 w-full max-w-sm rounded-lg bg-surface p-5 shadow-xl">
-      <h3 :id="titleId" class="mb-2 text-base font-bold text-ink lowercase">
+      <h3 :id="titleId" class="mb-2 text-base font-bold text-ink">
         {{ props.title || 'confirm' }}
       </h3>
-      <p :id="messageId" class="mb-4 text-xs text-ink-muted lowercase">
+      <p :id="messageId" class="mb-4 text-xs text-ink-muted">
         {{ props.message || 'are you sure?' }}
       </p>
       <slot />
