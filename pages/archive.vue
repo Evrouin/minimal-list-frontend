@@ -9,6 +9,8 @@ const ui = useUiStore()
 const folderStore = useFolderStore()
 const { unarchiveFolder } = useFolders()
 
+todoStore.setFilterType('archived')
+
 onMounted(async () => {
   await todoStore.fetchArchived()
   await folderStore.fetchArchivedFolders()

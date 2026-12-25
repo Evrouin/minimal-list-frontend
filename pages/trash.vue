@@ -6,6 +6,9 @@ const todoStore = useTodoStore()
 const ui = useUiStore()
 const todoListRef = ref<{ openEmptyTrash: () => void } | null>(null)
 
+// Set filterType synchronously so the folder watcher won't clear trash todos
+todoStore.setFilterType('deleted')
+
 onMounted(async () => {
   await todoStore.fetchTrash()
 })

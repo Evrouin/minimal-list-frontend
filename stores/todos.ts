@@ -24,12 +24,12 @@ export const useTodoStore = defineStore('todo', () => {
     return `${filterType.value}:${folder}`
   })
 
-  // Clear cache + reset list when active folder changes (skip if already empty)
+  // Clear cache + reset list when active folder changes (skip if already empty or on trash/archive views)
   watch(
     () => useFolderStore().activeFolder?.uuid,
     () => {
       cache.clear()
-      if (todos.value.length) {
+      if (todos.value.length && filterType.value !== 'deleted' && filterType.value !== 'archived') {
         todos.value = []
         nextCursor.value = null
       }
@@ -458,6 +458,10 @@ export const useTodoStore = defineStore('todo', () => {
   const pinnedTodos = computed(() => filteredTodos.value.filter((t) => t.pinned).sort((a, b) => (b.order_id ?? 0) - (a.order_id ?? 0)))
   const unpinnedTodos = computed(() => filteredTodos.value.filter((t) => !t.pinned).sort((a, b) => (b.order_id ?? 0) - (a.order_id ?? 0)))
 
+  const setFilterType = (type: typeof filterType.value) => {
+    filterType.value = type
+  }
+
   return {
     todos,
     loading,
@@ -505,5 +509,6 @@ export const useTodoStore = defineStore('todo', () => {
     clearTodos,
     searchTodos,
     restoreFromSearch,
+    setFilterType,
   }
 })
