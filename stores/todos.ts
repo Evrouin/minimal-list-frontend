@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { Todo } from '../types'
 import { needsAdvance } from '../utils/reminders'
+import { allTasksChecked } from '../utils/checklist'
 
 export const useTodoStore = defineStore('todo', () => {
   const todos = ref<Todo[]>([])
@@ -340,10 +341,19 @@ export const useTodoStore = defineStore('todo', () => {
     if (newTodo.reminder_at) scheduleReminder(newTodo)
   }
 
-  const updateTodo = async (updatedTodo: Todo, imageFile?: File, audioFile?: File) => {
-    const index = todos.value.findIndex((t) => t.uuid === updatedTodo.uuid)
+  const isInTasksFolder = (todo: Todo) =>
+    !!todo.folder && useFolderStore().folders.some((f) => f.uuid === todo.folder && f.is_default && f.name === 'tasks')
+
+  const updateTodo = async (todoToSave: Todo, imageFile?: File, audioFile?: File) => {
+    const index = todos.value.findIndex((t) => t.uuid === todoToSave.uuid)
     if (index === -1) return
     const previous = { ...todos.value[index]! }
+    // Tasks: checking off every checklist item completes the note. Only on a body change, so
+    // un-completing by hand sticks; unchecking an item leaves completion as it is.
+    const updatedTodo =
+      !todoToSave.completed && todoToSave.body !== previous.body && isInTasksFolder(todoToSave) && allTasksChecked(todoToSave.body)
+        ? { ...todoToSave, completed: true, reminder_at: null, snoozed_until: null, recurrence_rule: 'none' as const }
+        : todoToSave
     todos.value[index] = { ...updatedTodo, editing: false }
     try {
       const { title, body, completed, pinned, color, reminder_at, link_previews, audio } = updatedTodo
