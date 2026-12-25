@@ -32,7 +32,7 @@ watch(
   },
 )
 
-const { isSearching, refresh: refreshSearch } = useSearch()
+const { isSearching, searchQuery, includeArchived, refresh: refreshSearch } = useSearch()
 
 // Search is cross-folder, so derive per-card context from the note's own folder.
 const tasksFolderUuid = computed(() => folderStore.defaultFolders.find((f) => f.name === 'tasks')?.uuid)
@@ -44,21 +44,38 @@ watch(() => todoStore.gridVersion, () => {
   gridKey.value++
 })
 
-const isTodoEmptyMessage = computed(() => {
-  if (isSearching.value) return 'no results found'
-  switch (todoStore.filterType) {
-    case 'active':
-      return 'no active notes available'
-    case 'completed':
-      return 'no completed notes available'
-    case 'deleted':
-      return 'no deleted notes available'
-    case 'archived':
-      return 'no archived notes'
-    default:
-      return 'no notes available'
+type EmptyState = { title: string; hint: string; action?: string }
+const emptyState = computed<EmptyState>(() => {
+  if (isSearching.value) {
+    return {
+      title: `no notes match "${searchQuery.value}"`,
+      hint: includeArchived.value ? 'try another word.' : 'try another word, or include archived notes.',
+    }
   }
+  if (todoStore.filterType === 'deleted') return { title: 'trash is empty', hint: 'deleted notes stay here until you empty the trash.' }
+  if (todoStore.filterType === 'archived') return { title: 'nothing archived', hint: 'archive a note to keep it out of your folders without deleting it.' }
+  if (isRemindersFolder.value) return { title: 'no reminders', hint: 'set a reminder from the bell in any note.', action: 'new note' }
+  if (isTasksFolder.value) return { title: 'no tasks', hint: 'notes here get a done button.', action: 'new task' }
+  const folder = folderStore.activeFolder
+  if (folder && !folder.is_default) return { title: 'this folder is empty', hint: 'add a note, or move notes here from another folder.', action: 'new note' }
+  return { title: 'no notes yet', hint: 'write your first note.', action: 'new note' }
 })
+
+// M-28: show the first-load spinner only when loading takes longer than 250ms.
+const showSpinner = ref(false)
+let spinnerTimer: ReturnType<typeof setTimeout> | null = null
+watch(
+  () => loading.value && todoStore.initialLoad,
+  (waiting) => {
+    if (spinnerTimer) clearTimeout(spinnerTimer)
+    spinnerTimer = null
+    if (waiting) spinnerTimer = setTimeout(() => (showSpinner.value = true), 250)
+    else showSpinner.value = false
+  },
+  { immediate: true },
+)
+// M-27: background refreshes show a thin bar instead of dimming the grid.
+const refreshingInBackground = computed(() => loading.value && !todoStore.initialLoad)
 
 const deletedSections = computed(() => {
   if (todoStore.filterType !== 'deleted' && todoStore.filterType !== 'archived') return []
@@ -488,6 +505,7 @@ const editFromView = () => {
 }
 
 onUnmounted(() => {
+  if (spinnerTimer) clearTimeout(spinnerTimer)
   flushAll()
 })
 
@@ -514,36 +532,52 @@ defineExpose({
 </script>
 
 <template>
+  <Teleport to="body">
+    <Transition name="fade">
+      <div
+        v-if="refreshingInBackground"
+        class="pointer-events-none fixed inset-x-0 top-0 z-banner h-0.5 animate-pulse bg-accent/70"
+        role="progressbar"
+        aria-label="refreshing notes"
+      />
+    </Transition>
+  </Teleport>
+
   <div v-if="loading && todoStore.initialLoad" class="flex items-center justify-center py-20">
-    <AppSpinner class="text-ink-faint" />
+    <AppSpinner v-if="showSpinner" class="text-ink-faint" />
   </div>
-  <div v-else-if="!loading && filteredTodos.length === 0" class="flex items-center justify-center py-20">
-    <span class="text-sm text-ink-subtle lowercase">{{ isTodoEmptyMessage }}</span>
+  <div v-else-if="!loading && filteredTodos.length === 0" class="flex flex-col items-center justify-center px-6 py-20 text-center">
+    <p class="text-title font-bold text-ink-muted lowercase">{{ emptyState.title }}</p>
+    <p class="mt-1 max-w-xs text-body text-ink-subtle lowercase">{{ emptyState.hint }}</p>
+    <AppButton v-if="emptyState.action" variant="secondary" size="sm" class="mt-4" @click="openEditor(null)">
+      <Icon name="uil:plus" class="size-4" aria-hidden="true" />
+      {{ emptyState.action }}
+    </AppButton>
   </div>
 
-  <div v-else class="pt-2 transition-opacity duration-base" :class="loading ? 'pointer-events-none animate-pulse' : ''">
+  <div v-else class="pt-2">
     <!-- Deleted/Archived sections (grouped by date) -->
     <template v-if="todoStore.filterType === 'deleted' || todoStore.filterType === 'archived'">
-      <div v-for="section in deletedSections" :key="section.label" class="mb-6">
-        <p class="mb-3 ml-2.5 text-xs text-ink-subtle lowercase">{{ section.label }}</p>
+      <section v-for="section in deletedSections" :key="section.label" class="mb-8">
+        <h2 class="mb-1 ml-[calc(var(--masonry-gap,20px)/2)] text-meta text-ink-subtle lowercase">{{ section.label }}</h2>
         <MasonryGrid :key="section.label + '-' + gridKey" :items="section.todos" key-field="uuid" :drag-enabled="false">
           <template #default="{ item: todo }">
             <TodoCard v-bind="cardProps(todo, false)" v-on="cardListeners(todo)" />
           </template>
         </MasonryGrid>
-      </div>
+      </section>
     </template>
 
     <!-- Reminders timeline -->
     <template v-else-if="isRemindersFolder && !isSearching">
-      <div v-for="section in reminderSections" :key="section.label" class="mb-6">
-        <p class="mb-3 ml-2.5 text-xs text-ink-subtle lowercase">{{ section.label }}</p>
+      <section v-for="section in reminderSections" :key="section.label" class="mb-8">
+        <h2 class="mb-1 ml-[calc(var(--masonry-gap,20px)/2)] text-meta text-ink-subtle lowercase">{{ section.label }}</h2>
         <MasonryGrid :key="section.label + '-' + gridKey" :items="section.todos" key-field="uuid" :drag-enabled="false">
           <template #default="{ item: todo }">
             <TodoCard v-bind="cardProps(todo, todo.pinned)" v-on="cardListeners(todo)" />
           </template>
         </MasonryGrid>
-      </div>
+      </section>
     </template>
 
     <!-- Pinned section (normal + tasks) -->
@@ -557,8 +591,8 @@ defineExpose({
           {{ hideCompleted ? 'show completed' : 'hide completed' }}
         </button>
       </div>
-      <div v-if="visiblePinned.length > 0" class="mb-6">
-        <p v-if="pinnedListRef?.ready" class="mb-3 ml-2.5 text-xs text-ink-subtle lowercase">pinned</p>
+      <section v-if="visiblePinned.length > 0" class="mb-8">
+        <h2 class="mb-1 ml-[calc(var(--masonry-gap,20px)/2)] text-meta text-ink-subtle lowercase">pinned</h2>
         <MasonryGrid
           :key="'pinned-' + gridKey"
           ref="pinnedListRef"
@@ -573,11 +607,11 @@ defineExpose({
             <TodoCard v-bind="cardProps(todo, true, !isSearching)" v-on="cardListeners(todo)" />
           </template>
         </MasonryGrid>
-      </div>
+      </section>
 
       <!-- Others section -->
-      <div v-if="visibleUnpinned.length > 0">
-        <p v-if="visiblePinned.length > 0 && unpinnedListRef?.ready" class="mb-3 ml-2.5 text-xs text-ink-subtle lowercase">others</p>
+      <section v-if="visibleUnpinned.length > 0">
+        <h2 v-if="visiblePinned.length > 0" class="mb-1 ml-[calc(var(--masonry-gap,20px)/2)] text-meta text-ink-subtle lowercase">others</h2>
         <MasonryGrid
           :key="'unpinned-' + gridKey"
           ref="unpinnedListRef"
@@ -592,7 +626,7 @@ defineExpose({
             <TodoCard v-bind="cardProps(todo, false, !isSearching)" v-on="cardListeners(todo)" />
           </template>
         </MasonryGrid>
-      </div>
+      </section>
     </template>
   </div>
 
