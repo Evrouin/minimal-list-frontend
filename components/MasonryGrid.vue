@@ -69,8 +69,12 @@ const initGrid = () => {
     resizeTimer2 = setTimeout(refreshLayout, 50)
   })
 
+  const reduceMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+
   grid = new Muuri(containerRef.value, {
     items: '.muuri-item',
+    layoutDuration: reduceMotion ? 0 : 300,
+    dragRelease: { duration: reduceMotion ? 0 : 300, easing: 'ease', useDragContainer: true },
     dragEnabled: props.dragEnabled ?? false,
     dragSort: () => (grid ? [grid] : []),
     dragStartPredicate: { delay: 0, distance: 10 },
@@ -296,6 +300,13 @@ defineExpose({ containerRef, refreshLayout, reinit: initGrid, ready })
   z-index: auto;
   transition: transform 0.3s ease;
   opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .muuri-item {
+    transition: none;
+    animation: none;
+    opacity: 1;
+  }
 }
 .muuri-item.muuri-item-visible {
   animation: muuri-fade-in 0.5s ease forwards;
