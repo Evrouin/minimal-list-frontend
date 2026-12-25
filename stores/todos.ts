@@ -217,26 +217,35 @@ export const useTodoStore = defineStore('todo', () => {
     try {
       const { title, body, completed, pinned, color, reminder_at, link_previews, audio } = updatedTodo
       const previous_reminder = previous.reminder_at
+      // A recurrence without a reminder means nothing, so it is dropped with the reminder.
+      const recurrence_rule = reminder_at ? (updatedTodo.recurrence_rule ?? 'none') : 'none'
+      const completedChanged = completed !== previous.completed
+      const reminderChanged = reminder_at !== previous_reminder
       const jsonPayload: Record<string, unknown> = {
         title,
         body,
-        completed,
         pinned,
         color,
         reminder_at: reminder_at ?? null,
+        recurrence_rule,
         link_previews: link_previews ?? [],
       }
-      if (reminder_at !== previous_reminder) jsonPayload.snoozed_until = null
+      // The backend clears the reminder whenever a PATCH sets completed=true, so only send it when it changes.
+      if (completedChanged) jsonPayload.completed = completed
+      if (reminderChanged) jsonPayload.snoozed_until = null
       if (audio === null) jsonPayload.audio = null
       let payload: Record<string, unknown> | FormData = jsonPayload
       if (imageFile || audioFile) {
         const fd = new FormData()
         fd.append('title', title)
         fd.append('body', body)
-        fd.append('completed', String(completed))
+        if (completedChanged) fd.append('completed', String(completed))
         fd.append('pinned', String(pinned))
         fd.append('color', color)
-        if (reminder_at) fd.append('reminder_at', reminder_at)
+        // An empty multipart value is read as null by DRF for nullable fields.
+        fd.append('reminder_at', reminder_at ?? '')
+        fd.append('recurrence_rule', recurrence_rule)
+        if (reminderChanged) fd.append('snoozed_until', '')
         if (imageFile) fd.append('image', imageFile)
         if (audioFile) fd.append('audio', audioFile)
         if (link_previews?.length) fd.append('link_previews', JSON.stringify(link_previews))
@@ -257,10 +266,9 @@ export const useTodoStore = defineStore('todo', () => {
     const todo = todos.value.find((t) => t.uuid === id)
     if (!todo) return
     const completing = !todo.completed
-    const update =
-      completing && todo.reminder_at
-        ? { ...todo, completed: true, reminder_at: null, recurrence_rule: 'none' as const }
-        : { ...todo, completed: completing }
+    const update = completing
+      ? { ...todo, completed: true, reminder_at: null, snoozed_until: null, recurrence_rule: 'none' as const }
+      : { ...todo, completed: false }
     await updateTodo(update)
   }
 
