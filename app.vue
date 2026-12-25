@@ -12,6 +12,7 @@ const folderStore = useFolderStore()
 watch(
   () => authStore.isAuthenticated,
   async (authed) => {
+    // fetchFolders is single-flight: the notes page joins this request instead of sending its own.
     if (authed && !folderStore.folders.length) await folderStore.fetchFolders()
   },
   { immediate: true },

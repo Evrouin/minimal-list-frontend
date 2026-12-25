@@ -54,6 +54,7 @@ onMounted(async () => {
   if (authStore.isAuthenticated) {
     todoStore.filterType = 'all'
     try {
+      // Joins the request app.vue already started (single-flight), so folders load once.
       if (!folderStore.folders.length) await folderStore.fetchFolders()
     } catch {
       /* non-fatal — sidebar will show fallback */

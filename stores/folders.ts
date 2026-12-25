@@ -91,24 +91,38 @@ export const useFolderStore = defineStore('folders', () => {
     archivedFolders.value = Array.isArray(data) ? data : []
   }
 
-  const fetchFolders = async () => {
+  let foldersRequest: Promise<void> | null = null
+  /** When the folder list was last loaded (ms); used to skip revalidation of fresh data. */
+  const fetchedAt = ref(0)
+
+  /**
+   * Loads the folder list with counts. Single-flight (FE-04): callers that arrive while a request
+   * is in flight share it, so app.vue and the notes page never fetch twice at boot.
+   */
+  const fetchFolders = (): Promise<void> => {
+    if (foldersRequest) return foldersRequest
     loading.value = true
-    try {
-      const response = await api.fetchFolders()
-      const data = unwrap<FolderListResponse>(response)
-      if (data && !Array.isArray(data) && data.folders) {
-        folders.value = data.folders
-        trashCount.value = data.trash_count ?? 0
-        archiveCount.value = data.archive_count ?? 0
-      } else {
-        folders.value = Array.isArray(data) ? data : (data?.results ?? [])
+    foldersRequest = (async () => {
+      try {
+        const response = await api.fetchFolders()
+        const data = unwrap<FolderListResponse>(response)
+        if (data && !Array.isArray(data) && data.folders) {
+          folders.value = data.folders
+          trashCount.value = data.trash_count ?? 0
+          archiveCount.value = data.archive_count ?? 0
+        } else {
+          folders.value = Array.isArray(data) ? data : (data?.results ?? [])
+        }
+        fetchedAt.value = Date.now()
+        applyPendingOps()
+      } catch {
+        /* silently fail — sidebar shows fallback */
+      } finally {
+        loading.value = false
+        foldersRequest = null
       }
-      applyPendingOps()
-    } catch {
-      /* silently fail — sidebar shows fallback */
-    } finally {
-      loading.value = false
-    }
+    })()
+    return foldersRequest
   }
 
   const setActiveFolderBySlug = (slug: string | null) => {
@@ -220,6 +234,7 @@ export const useFolderStore = defineStore('folders', () => {
     pendingOps,
     flushing,
     fetchFolders,
+    fetchedAt,
     fetchArchivedFolders,
     setActiveFolderBySlug,
     isPendingFolder,
