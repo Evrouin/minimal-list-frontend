@@ -14,8 +14,9 @@ export function useTodoSelection(options: UseTodoSelectionOptions) {
 
   const multiSelectMode = ref(false)
   const selectedIds = ref<string[]>([])
+  // Cards whose selection checkbox is forced visible (touch long-press). On hover-capable
+  // devices TodoCard reveals the checkbox itself on hover/focus, with no timer.
   const visibleCheckboxIds = ref<string[]>([])
-  const hoverTimers = new Map<string, ReturnType<typeof setTimeout>>()
   let longPressTimer: ReturnType<typeof setTimeout> | null = null
 
   const MAX_SELECT = 50
@@ -27,10 +28,8 @@ export function useTodoSelection(options: UseTodoSelectionOptions) {
     visibleCheckboxIds.value = []
   }
 
-  const clearHoverTimers = () => {
-    for (const t of hoverTimers.values()) clearTimeout(t)
-    hoverTimers.clear()
-  }
+  /** Kept for API compatibility: hover no longer starts timers. */
+  const clearHoverTimers = () => {}
 
   const cancelLongPress = () => {
     if (longPressTimer) {
@@ -39,24 +38,10 @@ export function useTodoSelection(options: UseTodoSelectionOptions) {
     }
   }
 
-  const isTouchDevice = () => 'ontouchstart' in globalThis
-
-  const startHover = (id: string) => {
-    if (isTouchDevice() || isDragging.value || multiSelectMode.value || isTodoEditing(id) || audioInteracting.value) return
-    hoverTimers.set(
-      id,
-      setTimeout(() => {
-        if (!visibleCheckboxIds.value.includes(id) && !audioInteracting.value && !isDragging.value) visibleCheckboxIds.value.push(id)
-      }, 800),
-    )
-  }
+  /** Kept for API compatibility: the hover checkbox is pure CSS in TodoCard now. */
+  const startHover = (_id: string) => {}
 
   const endHover = (id: string) => {
-    const t = hoverTimers.get(id)
-    if (t) {
-      clearTimeout(t)
-      hoverTimers.delete(id)
-    }
     if (!multiSelectMode.value) {
       visibleCheckboxIds.value = visibleCheckboxIds.value.filter((i) => i !== id)
     }
