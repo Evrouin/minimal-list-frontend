@@ -27,6 +27,7 @@ const todoListRef = ref<{ cancelAllEdits: () => void; isEditing: boolean; openNo
 )
 const todoListKey = ref(0)
 const snoozeHidden = ref(false)
+const snoozePickerOpen = ref(false)
 
 watch(
   () => route.query.folder,
@@ -304,7 +305,7 @@ const { pulling, pullDistance, refreshing: pullRefreshing, threshold } = usePull
 const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp() as unknown as {
   $snoozePrompt: import('vue').Ref<{ uuid: string; title: string } | null>
   $snoozeOptions: { key: import('~/utils/reminders').SnoozeOption; label: string }[]
-  $handleSnooze: (uuid: string, option: import('~/utils/reminders').SnoozeOption) => Promise<void>
+  $handleSnooze: (uuid: string, option: import('~/utils/reminders').SnoozeOption | { at: string }) => Promise<void>
   $handleDone: (uuid: string) => Promise<void>
 }
 </script>
@@ -485,9 +486,17 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
         >
           {{ opt.label }}
         </button>
+        <button class="cursor-pointer text-white/50 lowercase hover:text-white" @click="snoozePickerOpen = true">pick</button>
         <button class="cursor-pointer text-blue-400 lowercase hover:text-blue-300" @click="$handleDone($snoozePrompt!.uuid)">done</button>
       </div>
     </Transition>
+    <ReminderPicker
+      v-if="$snoozePrompt && snoozePickerOpen"
+      v-model:open="snoozePickerOpen"
+      snooze
+      hide-trigger
+      @pick="(at: string) => $handleSnooze($snoozePrompt!.uuid, { at })"
+    />
 
     <div v-if="!searchOpen" class="fixed right-6 bottom-6 z-40 flex flex-col gap-3 sm:hidden">
       <button

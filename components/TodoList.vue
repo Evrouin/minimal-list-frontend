@@ -284,6 +284,13 @@ const toggleCompletion = async (todo: Todo) => {
   await todoStore.toggleTodoCompletion(todo.uuid).catch(() => {})
 }
 
+const snoozeViewTodo = async (at: string) => {
+  const todo = viewTodo.value
+  if (!todo) return
+  await todoStore.snoozeTodo(todo.uuid, at).catch(() => {})
+  viewTodo.value = null
+}
+
 const togglePin = async (todo: Todo) => {
   endHover(todo.uuid)
   tap()
@@ -753,6 +760,7 @@ defineExpose({
           >
             <Icon :name="viewTodo.completed ? 'uil:check-circle' : 'uil:circle'" />
           </button>
+          <ReminderPicker v-if="viewTodo.reminder_at && !viewTodo.completed" snooze @pick="snoozeViewTodo" />
           <button
             class="cursor-pointer rounded p-1 text-sm text-gray-400 hover:text-red-400"
             title="Delete"

@@ -32,10 +32,11 @@ export default defineNuxtPlugin(() => {
     snoozedUntil: todo.snoozed_until ?? null,
   })
 
-  /** Snoozes with exactly the option the user clicked. */
-  const handleSnooze = async (uuid: string, option: SnoozeOption) => {
+  /** Snoozes with exactly the option the user clicked, or until a picked time (ISO string). */
+  const handleSnooze = async (uuid: string, option: SnoozeOption | { at: string }) => {
     const todo = todoStore.todos.find((t) => t.uuid === uuid)
-    const snoozedUntil = snoozeUntil(option, Date.now(), todo?.reminder_at)
+    if (typeof option === 'object' && !(new Date(option.at).getTime() > Date.now())) return
+    const snoozedUntil = typeof option === 'object' ? option.at : snoozeUntil(option, Date.now(), todo?.reminder_at)
     // Updating the store lets the poll re-fire after the snooze and clears the overdue state.
     await todoStore.snoozeTodo(uuid, snoozedUntil)
     snoozePrompt.value = null

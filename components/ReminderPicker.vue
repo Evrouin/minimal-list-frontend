@@ -1,32 +1,42 @@
 <script setup lang="ts">
-const props = defineProps<{ sm?: boolean }>()
+// `snooze` mode picks a future time to snooze until: no recurrence or clear, emits `pick` instead of updating the model.
+const props = defineProps<{ sm?: boolean; snooze?: boolean; hideTrigger?: boolean }>()
+const emit = defineEmits<{ pick: [iso: string] }>()
 const model = defineModel<string | null>()
 const recurrence = defineModel<import('~/types/todo').RecurrenceRule>('recurrence', { default: 'none' })
+const open = defineModel<boolean>('open', { default: false })
 
-const open = ref(false)
 const now = new Date()
 const roundedMin = Math.round(now.getMinutes() / 30) * 30
 const defaultHour = roundedMin === 60 ? (now.getHours() + 1) % 24 : now.getHours()
 const defaultMinute = roundedMin === 60 ? 0 : roundedMin
 
+const localDateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+/** Next half hour that is at least 15 minutes away. */
+const defaultSnoozeIso = () => {
+  const d = new Date(Date.now() + 15 * 60 * 1000)
+  d.setMinutes(Math.ceil(d.getMinutes() / 30) * 30, 0, 0)
+  return d.toISOString()
+}
+
 const viewMonth = ref(now.getMonth())
 const viewYear = ref(now.getFullYear())
 const selectedHour = ref(defaultHour)
 const selectedMinute = ref(defaultMinute)
+const selectedDate = ref<string | null>(localDateKey(now))
 
-if (model.value) {
-  const d = new Date(model.value)
+const applyInitial = (iso: string) => {
+  const d = new Date(iso)
   viewMonth.value = d.getMonth()
   viewYear.value = d.getFullYear()
   selectedHour.value = d.getHours()
   selectedMinute.value = d.getMinutes()
+  selectedDate.value = localDateKey(d)
 }
 
-const selectedDate = ref<string | null>(
-  model.value
-    ? new Date(model.value).toISOString().slice(0, 10)
-    : `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`,
-)
+const initialIso = model.value ?? (props.snooze ? defaultSnoozeIso() : null)
+if (initialIso) applyInitial(initialIso)
 
 const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 const days = ['su', 'mo', 'tu', 'we', 'th', 'fr', 'sa']
@@ -74,11 +84,21 @@ const selectDay = (day: number) => {
   selectedDate.value = `${viewYear.value}-${String(viewMonth.value + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 }
 
-const confirm = () => {
-  if (!selectedDate.value) return
+const selectedDateTime = computed(() => {
+  if (!selectedDate.value) return null
   const [y = 0, m = 1, d = 1] = selectedDate.value.split('-').map(Number)
-  const dt = new Date(y, m - 1, d, selectedHour.value, selectedMinute.value)
-  model.value = dt.toISOString()
+  return new Date(y, m - 1, d, selectedHour.value, selectedMinute.value)
+})
+
+const confirm = () => {
+  const dt = selectedDateTime.value
+  if (!dt) return
+  if (props.snooze) {
+    if (dt.getTime() <= Date.now()) return
+    emit('pick', dt.toISOString())
+  } else {
+    model.value = dt.toISOString()
+  }
   open.value = false
 }
 
@@ -89,6 +109,7 @@ const clear = () => {
 }
 
 const { now: currentTime } = useTimeAgo()
+const canConfirm = computed(() => !!selectedDateTime.value && (!props.snooze || selectedDateTime.value.getTime() > currentTime.value))
 const hasReminder = computed(() => !!model.value)
 const isOverdue = computed(() => model.value && new Date(model.value).getTime() <= currentTime.value)
 
@@ -116,6 +137,11 @@ watch(selectedMinute, (v) => {
 watch(ampm, () => {
   const h12 = Number.parseInt(hourDisplay.value) || 12
   selectedHour.value = to24(h12, ampm.value)
+})
+
+// Snooze mode starts from a fresh default every time it opens.
+watch(open, (isOpen) => {
+  if (isOpen && props.snooze) applyInitial(defaultSnoozeIso())
 })
 
 const to24 = (h12: number, period: string) => {
@@ -172,21 +198,35 @@ const onMinuteBlur = () => {
 
 <template>
   <div>
-    <button
-      type="button"
-      class="cursor-pointer rounded transition-colors"
-      :class="[
-        props.sm ? 'px-2 py-0.5' : 'p-1.5',
-        hasReminder ? (isOverdue ? 'text-red-400' : 'text-yellow-400') : 'text-white/30 hover:text-white/60',
-      ]"
-      @click.stop="open = !open"
-    >
-      <Icon name="uil:bell" :class="props.sm ? 'text-xs' : ''" />
-    </button>
+    <template v-if="!props.hideTrigger">
+      <button
+        v-if="props.snooze"
+        type="button"
+        class="cursor-pointer rounded p-1 text-sm text-gray-400 hover:text-gray-200"
+        title="Snooze until..."
+        @click.stop="open = !open"
+      >
+        <Icon name="uil:clock" />
+      </button>
+      <button
+        v-else
+        type="button"
+        class="cursor-pointer rounded transition-colors"
+        :class="[
+          props.sm ? 'px-2 py-0.5' : 'p-1.5',
+          hasReminder ? (isOverdue ? 'text-red-400' : 'text-yellow-400') : 'text-white/30 hover:text-white/60',
+        ]"
+        @click.stop="open = !open"
+      >
+        <Icon name="uil:bell" :class="props.sm ? 'text-xs' : ''" />
+      </button>
+    </template>
 
     <Teleport to="body">
       <div v-if="open" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60" @click.self="open = false">
         <div class="w-72 rounded-lg bg-gray-700 p-4 shadow-xl" @click.stop>
+          <p v-if="props.snooze" class="mb-2 text-center text-xs text-white/40 lowercase">snooze until</p>
+
           <!-- Month nav -->
           <div class="mb-3 flex items-center justify-between">
             <button
@@ -290,7 +330,7 @@ const onMinuteBlur = () => {
           </div>
 
           <!-- Recurrence -->
-          <div class="mt-3 flex justify-center">
+          <div v-if="!props.snooze" class="mt-3 flex justify-center">
             <div class="flex w-full max-w-46 items-center justify-between">
               <span class="ml-1 text-xs text-white/40">repeat</span>
               <div class="relative mr-1">
@@ -319,17 +359,30 @@ const onMinuteBlur = () => {
 
           <!-- Actions -->
           <div class="mt-4 flex justify-between">
-            <button v-if="hasReminder" type="button" class="cursor-pointer text-xs text-red-400 hover:text-red-300" @click="clear">
+            <button
+              v-if="hasReminder && !props.snooze"
+              type="button"
+              class="cursor-pointer text-xs text-red-400 hover:text-red-300"
+              @click="clear"
+            >
               clear
+            </button>
+            <button
+              v-else-if="props.snooze"
+              type="button"
+              class="cursor-pointer text-xs text-white/40 hover:text-white"
+              @click="open = false"
+            >
+              cancel
             </button>
             <span v-else />
             <button
               type="button"
               class="cursor-pointer rounded bg-gray-600 px-4 py-1.5 text-xs text-white hover:bg-gray-500"
-              :class="!selectedDate && 'pointer-events-none opacity-30'"
+              :class="!canConfirm && 'pointer-events-none opacity-30'"
               @click="confirm"
             >
-              set
+              {{ props.snooze ? 'snooze' : 'set' }}
             </button>
           </div>
         </div>
