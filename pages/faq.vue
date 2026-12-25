@@ -1,303 +1,175 @@
 <script setup lang="ts">
+import { useAuthStore } from '~/stores/auth'
+
 definePageMeta({ layout: false })
+useHead({ title: 'faq · minimal list' })
 
-const showScrollTop = ref(false)
-const pulsing = ref(false)
-let pulseTimer: ReturnType<typeof setTimeout> | null = null
+const authStore = useAuthStore()
 
-const scrollToTop = () => {
-  globalThis.scrollTo({ top: 0, behavior: 'smooth' })
-  pulsing.value = true
-  if (pulseTimer) clearTimeout(pulseTimer)
-  pulseTimer = setTimeout(() => {
-    pulsing.value = false
-  }, 3000)
-}
+type Faq = { id: string; q: string; a: string[]; link?: { text: string; to: string } }
 
-const onScroll = () => {
-  showScrollTop.value = globalThis.scrollY > 300
+const faqs: Faq[] = [
+  {
+    id: 'free',
+    q: 'is minimal list free?',
+    a: ['yes. no subscription, no ads, no paid tier. you need a free account to save notes.'],
+    link: { text: 'create an account', to: '/auth/register' },
+  },
+  {
+    id: 'notes',
+    q: 'what can a note hold?',
+    a: [
+      'a title and rich text: bold, italic, strikethrough, bullet and numbered lists, and checklists. you can add one image, one voice recording and a color.',
+      'paste a link and the note shows a preview of the page. pin a note to keep it at the top.',
+    ],
+  },
+  {
+    id: 'folders',
+    q: 'how do folders work?',
+    a: [
+      'every account has three folders: notes, tasks and reminders. you can add up to 20 of your own, rename them and drag them into any order.',
+      "archive a note or a folder to keep it out of sight without deleting it. archived notes live in archive in the sidebar.",
+    ],
+  },
+  {
+    id: 'tasks',
+    q: 'how do tasks work?',
+    a: [
+      'notes in the tasks folder get a complete button. a task completes on its own when every checklist item is checked, and you can hide completed tasks.',
+    ],
+  },
+  {
+    id: 'reminders',
+    q: 'how do reminders work?',
+    a: [
+      'set a date and time with the bell in the editor, and repeat it daily, weekly or monthly if you like. the reminders folder lists everything by due time, overdue first.',
+      "when a reminder is due you can snooze it for 15 minutes, an hour, until tomorrow, or to a time you pick, or mark it done. on android you get a notification with snooze and done. on the web, allow notifications and keep a tab open.",
+    ],
+  },
+  {
+    id: 'search',
+    q: 'can i search my notes?',
+    a: [
+      'yes. open search at the top of the page and type at least two characters. it matches titles and note text across all your folders. turn on "include archived" to search archived notes too.',
+    ],
+  },
+  {
+    id: 'trash',
+    q: 'what happens when i delete a note?',
+    a: [
+      'it moves to trash. notes stay there until you delete them forever or empty the trash; nothing is removed automatically. you can restore a note from trash at any time.',
+    ],
+  },
+  {
+    id: 'offline',
+    q: 'does it work offline?',
+    a: [
+      "notes need a connection. when you're offline a banner tells you, and note changes won't sync until you're back online.",
+      'folders are the exception: folders you create or rename offline show up right away and sync on their own when the connection returns.',
+    ],
+  },
+  {
+    id: 'android',
+    q: 'is there an android app?',
+    a: [
+      'yes. it has the same notes plus native reminder notifications, haptics and google sign-in.',
+      'you can turn on biometric unlock in settings. when your session needs to be unlocked again, the app asks for your fingerprint or face instead of your password.',
+    ],
+  },
+  {
+    id: 'privacy',
+    q: 'who can see my notes?',
+    a: [
+      "only you. notes are private to your account and can't be shared. we don't sell or share your data. notes are stored on our servers, and images and recordings may be served through a content delivery network so they load faster.",
+    ],
+  },
+  {
+    id: 'export',
+    q: 'can i export my notes?',
+    a: ['yes. settings → data → export downloads your notes as a json file.'],
+    link: { text: 'open settings', to: '/auth/profile' },
+  },
+  {
+    id: 'account',
+    q: 'how do i deactivate or delete my account?',
+    a: [
+      'both are in settings → danger zone. deactivate hides your account and keeps your notes; the email we send has a link to reactivate it.',
+      'delete account schedules permanent deletion in 30 days. until then your notes are kept and the email has a link to cancel. after 30 days your notes, images, recordings and personal data are deleted for good.',
+    ],
+  },
+  {
+    id: 'locked',
+    q: "i can't log in. what now?",
+    a: [
+      'forgot your password? use "forgot password?" on the log in page and we\'ll email you a reset link.',
+      "after several failed attempts an account is locked for your security. we email an unlock link right away; open it and log in again.",
+    ],
+    link: { text: 'reset your password', to: '/auth/forgot-password' },
+  },
+]
+
+const open = ref<string | null>(null)
+
+const onToggle = (id: string, e: Event) => {
+  const isOpen = (e.target as HTMLDetailsElement).open
+  if (isOpen) history.replaceState(history.state, '', `#${id}`)
+  else if (location.hash === `#${id}`) history.replaceState(history.state, '', location.pathname)
 }
 
 onMounted(() => {
-  globalThis.addEventListener('scroll', onScroll, { passive: true })
+  const id = decodeURIComponent(location.hash.slice(1))
+  if (!faqs.some((f) => f.id === id)) return
+  open.value = id
+  nextTick(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }))
 })
-onUnmounted(() => {
-  globalThis.removeEventListener('scroll', onScroll)
-  if (pulseTimer) clearTimeout(pulseTimer)
-})
-
-const faqs = [
-  {
-    category: 'general',
-    items: [
-      {
-        q: 'is minimal list free?',
-        a: 'yes, minimal list is completely free to use. no subscriptions, no hidden fees.',
-        link: { text: 'get started for free', to: '/auth/register' },
-      },
-      {
-        q: 'do i need an account to use it?',
-        a: 'you can explore the landing page without signing up. to create and manage your notes, a free account is required. signing up takes less than a minute.',
-        link: { text: 'create an account', to: '/auth/register' },
-      },
-      {
-        q: 'is there an android app?',
-        a: 'yes. minimal list is available as a native android app with a smooth, app-like experience — including notifications, haptic feedback, and google sign-in.',
-      },
-      {
-        q: 'what browsers are supported?',
-        a: 'minimal list works on all modern browsers. for the best experience with notifications and voice recording, we recommend using chrome or a chromium-based browser.',
-      },
-      {
-        q: 'does it work offline?',
-        a: "minimal list requires an internet connection to sync your notes. if you go offline, you'll see a notification and changes won't be saved until you're back online.",
-      },
-    ],
-  },
-  {
-    category: 'account',
-    items: [
-      {
-        q: 'how do i sign in with google?',
-        a: 'on the login or register page, tap "continue with google". it\'s quick, secure, and no password is required.',
-        link: { text: 'go to login', to: '/auth/login' },
-      },
-      {
-        q: 'how do i verify my email?',
-        a: "after signing up, we'll send a verification link to your inbox. just click it to activate your account. if you don't see it, check your spam folder.",
-        link: { text: 'sign up', to: '/auth/register' },
-      },
-      {
-        q: "i'm locked out of my account — what do i do?",
-        a: "for your security, accounts are temporarily locked after multiple failed login attempts. we'll automatically send an unlock link to your email — just click it to restore access right away.",
-      },
-      {
-        q: 'how do i reset my password?',
-        a: 'on the login page, tap "forgot password" and enter your email. we\'ll send you a secure reset link.',
-        link: { text: 'forgot password', to: '/auth/forgot-password' },
-      },
-      {
-        q: 'can i change my email or username?',
-        a: 'you can update your display name, phone number, and bio from your profile settings at any time.',
-        link: { text: 'go to profile', to: '/auth/profile' },
-      },
-      {
-        q: 'can i delete my account?',
-        a: "yes, from your profile settings. your account is locked and scheduled for permanent deletion in 30 days. we'll email you a link to cancel within that window. if you only need a break, deactivate your account instead — you can reactivate it from the email link.",
-        link: { text: 'go to profile', to: '/auth/profile' },
-      },
-      {
-        q: 'can i have multiple accounts?',
-        a: 'you can create separate accounts with different email addresses. each account has its own private set of notes.',
-        link: { text: 'create another account', to: '/auth/register' },
-      },
-      {
-        q: 'how do i sign out of all devices?',
-        a: 'go to your profile settings and use the "revoke all sessions" option. this will sign you out everywhere except your current session.',
-        link: { text: 'go to profile', to: '/auth/profile' },
-      },
-    ],
-  },
-  {
-    category: 'notes',
-    items: [
-      {
-        q: 'how do i create a note?',
-        a: 'on mobile, tap the + button at the bottom of the screen. on desktop, click the + icon in the top right. you can add a title, body text, image, voice recording, reminder, and color all in one place.',
-        link: { text: 'open the app', to: '/' },
-      },
-      {
-        q: 'how do i edit a note?',
-        a: 'on desktop, hover over a note to edit it inline. on mobile, tap a note to open the full-screen editor where you can update everything.',
-      },
-      {
-        q: 'how do i pin a note?',
-        a: 'pinned notes always stay at the top of your list. hover over a note on desktop to reveal the pin button, or tap the pin icon in the note editor on mobile.',
-      },
-      {
-        q: 'how do i delete and restore a note?',
-        a: 'deleted notes move to the trash in the sidebar — nothing is gone for good right away. from there, you can restore a note, permanently remove it, or empty the trash.',
-      },
-      {
-        q: 'can i select multiple notes at once?',
-        a: 'yes. on mobile, long-press a note to start selecting. on desktop, hover to reveal the checkbox. you can then pin, unpin, move, delete, or restore up to 50 notes in one action.',
-      },
-      {
-        q: 'how do i reorder notes?',
-        a: 'drag and drop notes to arrange them however you like. on mobile, use the handle on the left side of each card to drag.',
-      },
-      {
-        q: 'how do i organize notes?',
-        a: 'open the sidebar with the menu icon (or swipe from the left edge on mobile). every account has notes, tasks, and reminders folders, and you can add up to 20 of your own. use the folder button on a note to move it. archive keeps notes out of sight without deleting them.',
-      },
-      {
-        q: 'how do i mark a note as complete?',
-        a: 'notes in the tasks folder and notes with a reminder have a circle button — tap it to complete them. in the tasks folder the button is always visible, a task completes automatically when every checklist item is checked, and you can hide completed tasks.',
-      },
-      {
-        q: 'is there a note limit?',
-        a: 'there is a reasonable limit per account to ensure a great experience for everyone. most users will never come close to it.',
-      },
-      {
-        q: 'can i search my notes?',
-        a: 'yes. tap the search icon at the top of the page and type at least two characters. search looks at titles and note text across all your folders. turn on "+ archived" to include archived notes.',
-      },
-      {
-        q: 'do my notes sync across devices?',
-        a: 'yes. your notes are stored in the cloud and available on any device — just sign in to your account on web or the android app.',
-        link: { text: 'sign in', to: '/auth/login' },
-      },
-    ],
-  },
-  {
-    category: 'features',
-    items: [
-      {
-        q: 'how do reminders work?',
-        a: "set a date and time on any note using the bell icon, and optionally repeat it daily, weekly, or monthly. on android, you'll get a notification with snooze and done actions. on web, allow notifications when prompted and keep the tab open — you can snooze for 15 minutes, an hour, until tomorrow, or a time you pick. the reminders folder lists everything by due time, with overdue reminders first.",
-      },
-      {
-        q: 'how do voice recordings work?',
-        a: 'tap the microphone icon to record a voice note directly in the app. your recording is saved with the note and can be played back anytime.',
-      },
-      {
-        q: 'what are link previews?',
-        a: 'paste any link into a note and minimal list will automatically show a preview — including the page title, description, and image. no extra steps needed.',
-      },
-      {
-        q: 'can i attach images to notes?',
-        a: 'yes. tap the image icon in the note editor to upload a photo. a preview is shown on the note card automatically.',
-      },
-      {
-        q: 'what rich text formatting is supported?',
-        a: 'you can format your notes with bold, italic, strikethrough, bullet lists, numbered lists, and checkboxes — all from the built-in editor.',
-      },
-      {
-        q: 'what are note colors?',
-        a: 'give your notes a personal touch by assigning them a color. colors help you visually organize and distinguish notes at a glance.',
-      },
-      {
-        q: 'what is pull to refresh?',
-        a: 'on mobile, simply pull down on the notes list to sync and load the latest updates.',
-      },
-      {
-        q: 'can i export my notes?',
-        a: 'note export is not currently available. it is something we are considering for a future update.',
-      },
-      {
-        q: 'does the editor support code blocks?',
-        a: 'not at the moment. the editor currently supports rich text formatting like bold, lists, and checkboxes. code block support may be added in a future release.',
-      },
-      {
-        q: 'can i share a note with someone?',
-        a: 'notes are private to your account and cannot be shared directly. public sharing is not currently supported.',
-      },
-    ],
-  },
-  {
-    category: 'privacy & data',
-    items: [
-      {
-        q: 'is my data private?',
-        a: 'absolutely. your notes are private to your account only. we never share, sell, or access your personal content.',
-      },
-      {
-        q: 'where is my data stored?',
-        a: 'your notes and account information are securely stored on our servers. media files like images and recordings may be delivered through a content delivery network for faster load times.',
-      },
-      {
-        q: 'how is my account secured?',
-        a: 'your account is protected with secure token-based authentication. sessions expire automatically, and you can sign out of all devices at any time from your profile.',
-        link: { text: 'go to profile', to: '/auth/profile' },
-      },
-      {
-        q: 'how long are deleted notes kept?',
-        a: 'deleted notes stay in the trash until you choose to permanently remove them. they are not automatically purged, so you can restore them at any time.',
-      },
-      {
-        q: 'what happens to my data if i delete my account?',
-        a: 'for 30 days your account is locked and all your data is kept, so you can cancel from the email link. after 30 days, your notes, recordings, images, and personal information are permanently deleted. this cannot be reversed.',
-        link: { text: 'go to profile', to: '/auth/profile' },
-      },
-    ],
-  },
-]
 </script>
 
 <template>
-  <div class="flex min-h-screen flex-col bg-gray-800">
-    <nav class="flex items-center justify-between px-6 py-4">
-      <NuxtLink to="/" class="flex items-center gap-2">
-        <AppLogo :size="22" class="text-white" />
-        <span class="text-lg font-bold text-white lowercase">minimal list</span>
+  <div class="flex min-h-dvh flex-col bg-bg text-ink">
+    <nav class="mx-auto flex w-full max-w-5xl items-center justify-between px-5 py-4 sm:px-6" aria-label="main">
+      <NuxtLink to="/" class="rounded-sm focus-ring">
+        <AppLogo variant="wordmark" :size="22" />
       </NuxtLink>
-      <div class="flex items-center gap-4">
-        <NuxtLink
-          to="/auth/register"
-          :class="pulsing ? 'pulse-cta' : ''"
-          class="rounded-lg bg-gray-600 px-4 py-2 text-xs font-medium text-white lowercase transition-colors hover:bg-gray-500"
-        >
-          get started
-        </NuxtLink>
-        <NuxtLink to="/auth/login" class="text-xs text-ink-subtle lowercase hover:text-ink-muted">login</NuxtLink>
-      </div>
+      <NuxtLink v-if="authStore.isAuthenticated" to="/" class="rounded-sm text-body text-ink underline-offset-2 hover:underline focus-ring">
+        go to notes
+      </NuxtLink>
+      <NuxtLink v-else to="/auth/login" class="rounded-sm text-body text-ink underline-offset-2 hover:underline focus-ring">log in</NuxtLink>
     </nav>
 
-    <div class="flex flex-1 flex-col items-center px-6 py-12">
-      <div class="w-full max-w-5xl">
-        <div class="mb-12 text-center">
-          <h1 class="mb-2 text-2xl font-bold text-white lowercase sm:text-3xl">frequently asked questions</h1>
-          <p class="text-xs text-ink-subtle">everything you need to know about minimal list.</p>
-        </div>
+    <main class="mx-auto w-full max-w-160 flex-1 px-5 pt-10 pb-16 sm:pt-16">
+      <h1 class="text-[1.75rem] leading-tight font-bold lowercase sm:text-display">questions</h1>
+      <p class="mt-3 text-body text-ink-muted">short answers about minimal list. tap a question to open it.</p>
 
-        <!-- desktop: two-column layout -->
-        <div class="columns-1 gap-8 sm:columns-2 lg:columns-3">
-          <div v-for="section in faqs" :key="section.category" class="mb-8 break-inside-avoid space-y-2">
-            <p class="mb-4 text-xs tracking-widest text-ink-subtle lowercase">{{ section.category }}</p>
-            <details v-for="item in section.items" :key="item.q" class="mb-2 rounded-lg bg-gray-700">
-              <summary class="cursor-pointer list-none px-5 py-4 text-xs font-medium text-white lowercase">
-                {{ item.q }}
-              </summary>
-              <p class="px-5 pb-1 text-xs leading-relaxed text-ink-subtle">{{ item.a }}</p>
-              <div v-if="item.link" class="px-5 pb-4">
-                <NuxtLink :to="item.link.to" class="text-xs text-ink-subtle underline underline-offset-2 hover:text-ink-muted">
-                  {{ item.link.text }} →
-                </NuxtLink>
-              </div>
-            </details>
+      <div class="mt-10 border-t border-line">
+        <details
+          v-for="item in faqs"
+          :id="item.id"
+          :key="item.id"
+          :open="open === item.id"
+          class="group scroll-mt-6 border-b border-line"
+          @toggle="onToggle(item.id, $event)"
+        >
+          <summary
+            class="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-title font-bold focus-ring-inset [&::-webkit-details-marker]:hidden"
+          >
+            {{ item.q }}
+            <Icon name="uil:angle-down" class="shrink-0 text-lg text-ink-subtle transition-transform duration-fast group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <div class="space-y-3 pb-5 text-body text-ink-muted">
+            <p v-for="(p, i) in item.a" :key="i">{{ p }}</p>
+            <NuxtLink v-if="item.link" :to="item.link.to" class="inline-block rounded-sm text-ink underline underline-offset-2 focus-ring">
+              {{ item.link.text }}
+            </NuxtLink>
           </div>
-        </div>
+        </details>
       </div>
-    </div>
 
-    <Transition name="fade">
-      <button
-        v-if="showScrollTop"
-        class="fixed right-6 bottom-6 z-fab flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-gray-700 text-ink-subtle shadow-lg transition-colors hover:bg-gray-600 hover:text-white"
-        @click="scrollToTop"
-      >
-        <Icon name="uil:arrow-up" class="h-5 w-5" />
-      </button>
-    </Transition>
+      <p class="mt-10 text-body text-ink-subtle">
+        new here?
+        <NuxtLink to="/auth/register" class="rounded-sm text-ink underline-offset-2 hover:underline focus-ring">create an account</NuxtLink>
+      </p>
+    </main>
 
-    <div class="px-6 pb-6 text-center">
-      <p class="text-xs text-ink-subtle">built by evrouin</p>
-    </div>
+    <footer class="pb-6 text-center text-meta text-ink-subtle">built by evrouin</footer>
   </div>
 </template>
-
-<style scoped>
-.pulse-cta {
-  animation: pulse-cta 0.8s ease-in-out infinite;
-}
-
-@keyframes pulse-cta {
-  0%,
-  100% {
-    background-color: rgb(75 85 99);
-  } /* gray-600 */
-  50% {
-    background-color: rgb(107 114 128);
-  } /* gray-500 */
-}
-</style>
