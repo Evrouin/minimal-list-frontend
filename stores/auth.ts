@@ -1,6 +1,9 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { useTodoStore } from './todos'
+import { isJwtExpired } from '../utils/jwt'
+import { isBiometricEnabled, isNativeApp, promptBiometric, setBiometricEnabled } from '../utils/biometric'
+import type { BiometricResult } from '../utils/biometric'
 import type {
   User,
   AuthTokens,
@@ -12,6 +15,9 @@ import type {
 } from '../types/auth'
 
 const TOKEN_KEY = 'auth_tokens'
+/** Treat tokens this close to expiry as expired. */
+const ACCESS_SKEW_SECONDS = 10
+const REFRESH_SKEW_SECONDS = 30
 
 export const useAuthStore = defineStore('auth', () => {
   const api = useAuthApi()
@@ -21,7 +27,11 @@ export const useAuthStore = defineStore('auth', () => {
   const loading = ref(false)
   const error = ref<string | null>(null)
 
-  const isAuthenticated = computed(() => !!tokens.value?.access)
+  /** Set while the session waits for a biometric unlock. Blocks silent refresh and hides the session. */
+  const biometricLocked = ref(false)
+  const biometricEnabled = ref(false)
+
+  const isAuthenticated = computed(() => !!tokens.value?.access && !biometricLocked.value)
   const isAdmin = computed(() => user.value?.role === 1)
 
   if (typeof window !== 'undefined') {
@@ -33,15 +43,18 @@ export const useAuthStore = defineStore('auth', () => {
         localStorage.removeItem(TOKEN_KEY)
       }
     }
+    biometricEnabled.value = isBiometricEnabled()
   }
 
   const saveTokens = (newTokens: AuthTokens) => {
     tokens.value = newTokens
+    biometricLocked.value = false
     localStorage.setItem(TOKEN_KEY, JSON.stringify(newTokens))
   }
 
   const clearAuth = () => {
     tokens.value = null
+    biometricLocked.value = false
     user.value = null
     localStorage.removeItem(TOKEN_KEY)
     const todoStore = useTodoStore()
@@ -90,6 +103,59 @@ export const useAuthStore = defineStore('auth', () => {
     } catch {
       // useApiFetch clears auth on refresh failure (except 429)
     }
+  }
+
+  /** Biometrics enabled on this native device and a refresh token that has not expired. */
+  const canUseBiometrics = computed(
+    () => biometricEnabled.value && isNativeApp() && !!tokens.value?.refresh && !isJwtExpired(tokens.value.refresh, REFRESH_SKEW_SECONDS),
+  )
+
+  /** Expired access token with a usable refresh token: ask for biometrics before restoring the session. */
+  const needsBiometricUnlock = () =>
+    !biometricLocked.value && canUseBiometrics.value && isJwtExpired(tokens.value?.access, ACCESS_SKEW_SECONDS)
+
+  const setBiometrics = (enabled: boolean) => {
+    setBiometricEnabled(enabled)
+    biometricEnabled.value = enabled && isBiometricEnabled()
+    if (!biometricEnabled.value) biometricLocked.value = false
+  }
+
+  /** Prompts for biometrics, then restores the session through the normal refresh path. */
+  const loginWithBiometrics = async (): Promise<BiometricResult | 'session-expired'> => {
+    if (!canUseBiometrics.value) return 'session-expired'
+    const result = await promptBiometric()
+    if (result !== 'success') return result
+    try {
+      await useApiFetch().refreshAccessToken({ redirect: false, biometricVerified: true })
+    } catch {
+      return tokens.value?.refresh ? 'failed' : 'session-expired'
+    }
+    biometricLocked.value = false
+    try {
+      await fetchProfile()
+    } catch {
+      // profile loads again on the next navigation
+    }
+    return 'success'
+  }
+
+  let unlockPromise: Promise<boolean> | null = null
+
+  /**
+   * App launch/resume gate. Returns true when the session is usable (no unlock needed or unlock succeeded).
+   * On failure or cancel the session stays locked; the login page offers biometrics again or a password.
+   */
+  const unlockWithBiometricsIfNeeded = (): Promise<boolean> => {
+    if (unlockPromise) return unlockPromise
+    if (!needsBiometricUnlock()) return Promise.resolve(!biometricLocked.value)
+    biometricLocked.value = true
+    unlockPromise = loginWithBiometrics()
+      .then((result) => result === 'success')
+      .catch(() => false)
+      .finally(() => {
+        unlockPromise = null
+      })
+    return unlockPromise
   }
 
   const fetchProfile = async () => {
@@ -153,6 +219,13 @@ export const useAuthStore = defineStore('auth', () => {
     isAdmin,
     clearAuth,
     saveTokens,
+    biometricLocked,
+    biometricEnabled,
+    canUseBiometrics,
+    needsBiometricUnlock,
+    setBiometrics,
+    loginWithBiometrics,
+    unlockWithBiometricsIfNeeded,
     register,
     login,
     googleLogin,

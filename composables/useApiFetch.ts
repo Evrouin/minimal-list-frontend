@@ -9,6 +9,8 @@ export interface ApiError {
 export interface RefreshOptions {
   /** Navigate to the login page when the refresh fails. Defaults to true. */
   redirect?: boolean
+  /** Set only after a successful biometric prompt; allows refreshing while the session is biometric-locked. */
+  biometricVerified?: boolean
 }
 
 const REFRESH_URL = '/api/auth/token/refresh/'
@@ -87,6 +89,9 @@ export const useApiFetch = () => {
 
     const tokens = readTokens()
     if (!tokens?.refresh) throw new Error('no refresh token')
+    if (useAuthStore().biometricLocked && !options.biometricVerified) {
+      throw Object.assign(new Error('biometric unlock required'), { statusCode: 401 })
+    }
 
     refreshPromise = (async () => {
       try {
