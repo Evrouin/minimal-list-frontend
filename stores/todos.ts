@@ -320,8 +320,12 @@ export const useTodoStore = defineStore('todo', () => {
     reminderDismissListeners.forEach((listener) => listener(uuid))
   }
 
-  /** Native: reschedule every reminder from the server, e.g. after a folder (un)archive. */
-  const resyncReminders = () => syncRemindersFromServer(advanceReminder)?.catch(() => {})
+  /**
+   * Native: reschedule every reminder from the server. Forced by default (folder archive/unarchive
+   * moves many reminders); resume passes force: false so it only runs when the 6 h window passed.
+   */
+  const resyncReminders = (options: { force?: boolean } = { force: true }) =>
+    syncRemindersFromServer(advanceReminder, options)?.catch(() => false)
 
   const advancing = new Map<string, Promise<Todo | null>>()
   const advanceFailedAt = new Map<string, number>()
@@ -389,19 +393,26 @@ export const useTodoStore = defineStore('todo', () => {
   let syncedFromServer = false
 
   /**
-   * After a list load: the first time, sync every reminder from the server (app open);
-   * afterwards only the loaded notes. The reminders folder without more pages is the full set.
+   * After a list load: on app open, a full sync from the server when the last one is older than 6 h
+   * (FE-11); otherwise only the loaded notes. The reminders folder without more pages is the full set.
    */
   const syncLoadedReminders = () => {
+    const syncLoaded = () => {
+      const full = filterParams.value === 'has_reminder=true' && !nextCursor.value
+      syncReminders(todos.value, { full, advance: advanceReminder })?.catch(() => {})
+    }
     if (!syncedFromServer) {
       syncedFromServer = true
-      syncRemindersFromServer(advanceReminder)?.catch(() => {
-        syncedFromServer = false
-      })
+      Promise.resolve(syncRemindersFromServer(advanceReminder))
+        .then((ran) => {
+          if (!ran) syncLoaded()
+        })
+        .catch(() => {
+          syncedFromServer = false
+        })
       return
     }
-    const full = filterParams.value === 'has_reminder=true' && !nextCursor.value
-    syncReminders(todos.value, { full, advance: advanceReminder })?.catch(() => {})
+    syncLoaded()
   }
 
   const addTodo = async (todo: Partial<Todo> | FormData) => {

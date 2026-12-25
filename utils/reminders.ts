@@ -63,3 +63,23 @@ export const snoozeUntil = (option: SnoozeOption, now: number = Date.now(), remi
   target.setHours(time.getHours(), time.getMinutes(), 0, 0)
   return target.toISOString()
 }
+
+/** Native full reminder sync (FE-11): at most every 6 h, or forced after a change that moves many reminders. */
+export const REMINDER_SYNC_KEY = 'reminders-synced-at'
+export const REMINDER_SYNC_TTL_MS = 6 * 60 * 60 * 1000
+
+const lastReminderSync = (): number => {
+  if (typeof localStorage === 'undefined') return 0
+  const value = Number(localStorage.getItem(REMINDER_SYNC_KEY))
+  return Number.isFinite(value) ? value : 0
+}
+
+export const reminderSyncDue = (now: number = Date.now()): boolean => now - lastReminderSync() >= REMINDER_SYNC_TTL_MS
+
+export const markRemindersSynced = (now: number = Date.now()) => {
+  if (typeof localStorage !== 'undefined') localStorage.setItem(REMINDER_SYNC_KEY, String(now))
+}
+
+export const clearReminderSync = () => {
+  if (typeof localStorage !== 'undefined') localStorage.removeItem(REMINDER_SYNC_KEY)
+}

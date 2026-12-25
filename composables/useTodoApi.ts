@@ -1,4 +1,5 @@
 import type { Todo } from '../types'
+import type { ReminderItem } from '../types/todo'
 import type { Folder } from '../types/folder'
 import type { ApiResponse } from '../server/types/api'
 
@@ -43,6 +44,15 @@ export const useTodoApi = () => {
 
     snoozeNote: (id: string, snoozedUntil: string) =>
       request<ApiResponse<Todo>>(`${base}/${id}/snooze/`, { method: 'POST', body: { snoozed_until: snoozedUntil } }),
+
+    /**
+     * Every active note with a reminder, light fields, unpaginated (BE-4). Older backends answer
+     * 404; callers fall back to the paged `has_reminder=true` list.
+     */
+    fetchReminders: () => request<ApiResponse<ReminderItem[]> & { count?: number }>(`${base}/reminders/`),
+
+    /** Every note of the user (active, archived and trash), unpaginated (A-07). 404 on older backends. */
+    exportNotes: () => request<ApiResponse<Todo[]> & { count?: number }>(`${base}/export/`),
 
     fetchTodo: (id: string) => request<ApiResponse<Todo>>(`${base}/${id}/`),
 

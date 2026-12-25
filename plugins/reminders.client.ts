@@ -95,8 +95,27 @@ export default defineNuxtPlugin(() => {
   })
 
   watch(() => todoStore.todos, check, { deep: true })
-  const interval = setInterval(check, 30_000)
-  globalThis.addEventListener('beforeunload', () => clearInterval(interval))
+
+  // FE-22: poll only while the tab is visible; check at once when it comes back.
+  let interval: ReturnType<typeof setInterval> | null = null
+  const startPolling = () => {
+    if (interval) return
+    interval = setInterval(check, 30_000)
+  }
+  const stopPolling = () => {
+    if (interval) clearInterval(interval)
+    interval = null
+  }
+  if (document.visibilityState !== 'hidden') startPolling()
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      stopPolling()
+    } else {
+      check()
+      startPolling()
+    }
+  })
+  globalThis.addEventListener('beforeunload', stopPolling)
 
   const nuxtApp = useNuxtApp()
   nuxtApp.provide('snoozePrompt', snoozePrompt)

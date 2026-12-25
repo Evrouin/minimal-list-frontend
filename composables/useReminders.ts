@@ -1,6 +1,8 @@
 import { Capacitor } from '@capacitor/core'
 import type { Todo } from '~/types'
-import { getFireTime, isRecurring, isSchedulable, needsAdvance } from '~/utils/reminders'
+import type { ReminderItem } from '~/types/todo'
+import { getFireTime, isRecurring, isSchedulable, markRemindersSynced, needsAdvance, reminderSyncDue } from '~/utils/reminders'
+import { isRateLimited } from '~/composables/useRateLimit'
 
 const uuidToInt = (uuid: string) => {
   let hash = 0
@@ -29,6 +31,24 @@ const toNotification = (todo: Todo, at: Date) => ({
   schedule: { at },
   actionTypeId: ACTION_TYPE_ID,
   extra: { uuid: todo.uuid },
+})
+
+/** A light reminder entry as a note, enough to schedule and advance it. */
+export const reminderItemToTodo = (item: ReminderItem): Todo => ({
+  uuid: item.uuid,
+  folder: item.folder ?? null,
+  title: item.title ?? '',
+  body: item.excerpt ?? '',
+  color: 'default',
+  completed: !!item.completed,
+  deleted: false,
+  pinned: false,
+  editing: false,
+  is_archived: false,
+  archived_by_folder: false,
+  reminder_at: item.reminder_at,
+  snoozed_until: item.snoozed_until ?? null,
+  recurrence_rule: item.recurrence_rule ?? 'none',
 })
 
 export const useReminders = () => {
@@ -147,9 +167,14 @@ export const useReminders = () => {
     if (notifications.length) await LocalNotifications.schedule({ notifications })
   }
 
-  /** Full sync from every reminder on the server (the store only holds the open folder). */
-  const syncFromServer = async (advance?: AdvanceFn) => {
-    if (!Capacitor.isNativePlatform()) return
+  /** Every reminder on the server: one call to the reminders endpoint, or the paged list on older backends. */
+  const fetchAllReminders = async (): Promise<Todo[]> => {
+    try {
+      const res = await api.fetchReminders()
+      return (res?.data ?? []).map(reminderItemToTodo)
+    } catch (e) {
+      if ((e as { statusCode?: number })?.statusCode !== 404) throw e
+    }
     const all: Todo[] = []
     let res = await api.fetchTodos('has_reminder=true')
     all.push(...(res?.data ?? []))
@@ -158,7 +183,21 @@ export const useReminders = () => {
       res = await api.fetchTodos(undefined, next.pathname + next.search)
       all.push(...(res?.data ?? []))
     }
+    return all
+  }
+
+  /**
+   * Full sync from every reminder on the server (the store only holds the open folder). FE-11: runs
+   * at most every 6 h unless `force` (a change that moves many reminders, e.g. folder archive), and
+   * never while rate limited. Resolves true when it ran.
+   */
+  const syncFromServer = async (advance?: AdvanceFn, options: { force?: boolean } = {}): Promise<boolean> => {
+    if (!Capacitor.isNativePlatform()) return false
+    if (isRateLimited() || (!options.force && !reminderSyncDue())) return false
+    const all = await fetchAllReminders()
     await syncAll(all, { full: true, advance })
+    markRemindersSynced()
+    return true
   }
 
   return { schedule, cancel, syncAll, syncFromServer, registerActionTypes, listenActions }
