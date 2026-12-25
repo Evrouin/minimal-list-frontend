@@ -15,7 +15,7 @@ export const folderErrorMessage = (e: unknown, fallback = 'something went wrong'
 
 interface UseFoldersOptions {
   /** Online state from useOnline(); falls back to navigator.onLine. */
-  online?: Ref<boolean>
+  online?: Readonly<Ref<boolean>>
   /** Called with a user-facing message when a queued op is rejected on replay. */
   onSyncError?: (message: string) => void
 }

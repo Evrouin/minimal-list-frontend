@@ -1,6 +1,7 @@
 import type { FetchError, RequestOptions } from '~/types/api'
 import { isAbortError, isRateLimitResponse, parseRetryAfter, withRetry } from '~/utils/retryPolicy'
 import { noteRateLimited, rateLimitMessage } from '~/composables/useRateLimit'
+import { reportNetworkError, reportReachable } from '~/composables/useOnline'
 
 export interface ApiError {
   statusCode: number
@@ -80,7 +81,16 @@ export const useApiFetch = () => {
         timeout: 15000,
         retry: 0,
       })
-    let result = (await (retry ? withRetry(doFetch, opts.method as string | undefined, opts.signal) : doFetch())) as T
+    let result: T
+    try {
+      result = (await (retry ? withRetry(doFetch, opts.method as string | undefined, opts.signal) : doFetch())) as T
+      reportReachable()
+    } catch (err) {
+      // Feed the shared online state (FE-06): no response at all means offline, any status means reachable.
+      if ((err as FetchError).response) reportReachable()
+      else if (!opts.signal?.aborted && !isAbortError(err)) reportNetworkError()
+      throw err
+    }
 
     if (encryptionKey && isAuthEndpoint && result && typeof result === 'object') {
       result = (await decryptSensitiveFields(result as Record<string, unknown>, encryptionKey)) as T
