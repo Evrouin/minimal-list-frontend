@@ -8,11 +8,18 @@ const ENC_KEY = '0123456789abcdef0123456789abcdef'
 const saveTokens = vi.fn((t: unknown) => localStorage.setItem('auth_tokens', JSON.stringify(t)))
 const clearAuth = vi.fn(() => localStorage.removeItem('auth_tokens'))
 const fetchMock = vi.fn()
+const storeState = { biometricLocked: false }
 
 vi.stubGlobal('signRequest', signRequest)
 vi.stubGlobal('encryptSensitiveFields', encryptSensitiveFields)
 vi.stubGlobal('decryptSensitiveFields', decryptSensitiveFields)
-vi.stubGlobal('useAuthStore', () => ({ saveTokens, clearAuth }))
+vi.stubGlobal('useAuthStore', () => ({
+  saveTokens,
+  clearAuth,
+  get biometricLocked() {
+    return storeState.biometricLocked
+  },
+}))
 vi.stubGlobal('$fetch', fetchMock)
 
 const { useApiFetch } = await import('~/composables/useApiFetch')
@@ -24,6 +31,7 @@ describe('useApiFetch token refresh', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     localStorage.clear()
+    storeState.biometricLocked = false
     vi.stubGlobal('useRuntimeConfig', () => ({
       public: { authApiBase: 'http://api.test/api/auth', hmacKey: HMAC_KEY, encryptionKey: ENC_KEY },
     }))
@@ -117,5 +125,18 @@ describe('useApiFetch token refresh', () => {
 
     await expect(useApiFetch().request('/api/notes/')).rejects.toMatchObject({ statusCode: 401 })
     expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('does not refresh silently while the session is biometric-locked', async () => {
+    vi.stubGlobal('useRuntimeConfig', () => ({ public: { authApiBase: 'http://api.test/api/auth' } }))
+    storeState.biometricLocked = true
+    const { refreshAccessToken } = useApiFetch()
+
+    await expect(refreshAccessToken()).rejects.toMatchObject({ statusCode: 401 })
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(clearAuth).not.toHaveBeenCalled()
+
+    fetchMock.mockResolvedValue({ access: 'a', refresh: 'r' })
+    expect(await refreshAccessToken({ biometricVerified: true })).toBe('a')
   })
 })
