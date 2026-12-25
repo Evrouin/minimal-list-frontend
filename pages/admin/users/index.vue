@@ -114,10 +114,7 @@ const confirmDelete = async () => {
     </PageHeader>
 
     <div v-if="loading" class="flex justify-center items-center w-full py-4">
-      <Icon
-        name="uil:spinner-alt"
-        class="animate-spin text-ink-subtle h-5 w-5"
-      />
+      <AppSpinner size="lg" class="text-ink-subtle" />
     </div>
     <div v-else-if="error" class="p-4 text-sm text-red-400">{{ error }}</div>
 

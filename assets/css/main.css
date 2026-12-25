@@ -4,7 +4,7 @@
  * Design tokens
  * -------------
  * Semantic colors are defined once here (dark = default, light = [data-theme='light']).
- * Use them as Tailwind utilities: bg-bg, bg-surface, bg-surface-raised, bg-surface-sunken,
+ * Use them as Tailwind utilities: bg-bg, bg-surface, bg-surface-raised, bg-surface-sunken, bg-surface-hover,
  * text-ink, text-ink-muted, text-ink-subtle, text-ink-faint, border-line, text-accent,
  * text-accent-ink, text-danger, text-danger-ink, text-success, text-warning, bg-scrim, bg-brand.
  *
@@ -25,6 +25,7 @@
   --color-surface: #364153; /* gray-700: cards, dialogs */
   --color-surface-raised: #101828; /* gray-900: toasts, banners, fab */
   --color-surface-sunken: #4a5565; /* gray-600: inputs, secondary buttons */
+  --color-surface-hover: #6a7282; /* gray-500: hover fill for surface-sunken controls */
   --color-ink: #ffffff;
   --color-ink-muted: rgb(255 255 255 / 0.75);
   --color-ink-subtle: rgb(255 255 255 / 0.6);
@@ -82,6 +83,7 @@
   --color-surface: #ffffff;
   --color-surface-raised: #ffffff;
   --color-surface-sunken: #f8f9fa;
+  --color-surface-hover: #e8eaed;
   --color-ink: #202124;
   --color-ink-muted: rgb(32 33 36 / 0.8);
   --color-ink-subtle: rgb(32 33 36 / 0.7);

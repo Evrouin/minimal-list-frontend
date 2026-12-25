@@ -506,7 +506,7 @@ defineExpose({
 
 <template>
   <div v-if="loading && todoStore.initialLoad" class="flex items-center justify-center py-20">
-    <Icon name="uil:spinner-alt" class="text-ink-faint inline-block animate-spin" />
+    <AppSpinner class="text-ink-faint" />
   </div>
   <div v-else-if="!loading && filteredTodos.length === 0" class="flex items-center justify-center py-20">
     <span class="text-sm text-ink-subtle lowercase">{{ isTodoEmptyMessage }}</span>

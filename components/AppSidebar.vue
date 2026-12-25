@@ -270,7 +270,7 @@ const onDrop = async (targetIndex: number) => {
 <template>
   <Teleport to="body">
     <Transition name="fade">
-      <div v-if="ui.sidebarOpen" class="fixed inset-0 z-drawer bg-black/50" aria-hidden="true" @click="close" />
+      <div v-if="ui.sidebarOpen" class="fixed inset-0 z-drawer bg-scrim" aria-hidden="true" @click="close" />
     </Transition>
 
     <Transition name="slide-left">

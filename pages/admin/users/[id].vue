@@ -88,10 +88,7 @@ const toggleField = async (field: 'is_active' | 'is_verified' | 'role', value: b
     </PageHeader>
 
     <div v-if="!user && !errorMsg" class="flex justify-center items-center w-full py-4">
-      <Icon
-        name="uil:spinner-alt"
-        class="animate-spin text-ink-subtle h-5 w-5"
-      />
+      <AppSpinner size="lg" class="text-ink-subtle" />
     </div>
     <div v-if="errorMsg && !user" class="p-4 text-xs text-red-400">{{ errorMsg }}</div>
 

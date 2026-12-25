@@ -49,10 +49,7 @@ const statusColor = (t: AdminTodo): 'green' | 'red' | 'blue' => {
     </PageHeader>
 
     <div v-if="!todo && !loadError" class="flex justify-center items-center w-full py-4">
-      <Icon
-        name="uil:spinner-alt"
-        class="animate-spin text-ink-subtle h-5 w-5"
-      />
+      <AppSpinner size="lg" class="text-ink-subtle" />
     </div>
     <div v-if="loadError" class="p-4 text-xs text-red-400">{{ loadError }}</div>
 

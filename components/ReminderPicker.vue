@@ -5,6 +5,7 @@ const emit = defineEmits<{ pick: [iso: string] }>()
 const model = defineModel<string | null>()
 const recurrence = defineModel<import('~/types/todo').RecurrenceRule>('recurrence', { default: 'none' })
 const open = defineModel<boolean>('open', { default: false })
+useModalOpen(() => open.value)
 
 const now = new Date()
 const roundedMin = Math.round(now.getMinutes() / 30) * 30
@@ -223,7 +224,7 @@ const onMinuteBlur = () => {
     </template>
 
     <Teleport to="body">
-      <div v-if="open" class="fixed inset-0 z-modal flex items-center justify-center bg-black/60" @click.self="open = false">
+      <div v-if="open" class="fixed inset-0 z-modal flex items-center justify-center bg-scrim" @click.self="open = false">
         <div class="w-72 rounded-lg bg-gray-700 p-4 shadow-xl" @click.stop>
           <p v-if="props.snooze" class="mb-2 text-center text-xs text-ink-subtle lowercase">snooze until</p>
 

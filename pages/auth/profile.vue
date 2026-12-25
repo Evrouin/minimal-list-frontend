@@ -354,7 +354,7 @@ const handleLogout = () => {
 
     <div class="w-full max-w-lg px-4 pb-10 min-[1920px]:max-w-400 sm:max-w-none md:max-w-3xl lg:max-w-4xl xl:max-w-5xl 2xl:max-w-7xl">
       <div v-if="!user">
-        <Icon name="uil:spinner-alt" class="inline-block animate-spin p-4 text-ink-faint" />
+        <AppSpinner class="p-4 text-ink-faint" />
       </div>
 
       <template v-if="user">
@@ -772,7 +772,7 @@ const handleLogout = () => {
         </div>
 
         <div v-if="sessionsLoading">
-          <Icon name="uil:spinner-alt" class="inline-block animate-spin py-4 text-center text-ink-faint" />
+          <AppSpinner class="py-4 text-center text-ink-faint" />
         </div>
 
         <div v-else-if="sessions.length === 0" class="py-4 text-center text-xs text-ink-subtle">no sessions found</div>
@@ -798,7 +798,7 @@ const handleLogout = () => {
               class="shrink-0 cursor-pointer rounded px-2 py-1 text-xs text-red-400 hover:text-red-300 disabled:opacity-50"
               @click="revokeSession(session.id)"
             >
-              <Icon v-if="revokingId === session.id" name="uil:spinner-alt" class="animate-spin text-xs" />
+              <AppSpinner v-if="revokingId === session.id" decorative class="text-xs" />
               <span v-else>revoke</span>
             </button>
           </div>
@@ -811,7 +811,7 @@ const handleLogout = () => {
           @click="revokeOtherSessions"
         >
           <template v-if="revokingOthersLoading">
-            <Icon name="uil:spinner-alt" class="mr-1 inline-block animate-spin" />
+            <AppSpinner class="mr-1" />
           </template>
           <template v-else>log out all other devices</template>
         </button>

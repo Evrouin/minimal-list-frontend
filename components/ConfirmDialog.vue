@@ -1,3 +1,21 @@
+<!--
+  ConfirmDialog: yes/no confirmation in a ModalOverlay (role="alertdialog").
+
+  Props
+    modelValue: boolean       v-model (open)
+    title?: string            heading, default 'confirm'  (e.g. "move to trash?")
+    message?: string          body text, default 'are you sure?'
+    confirmText?: string      confirm button label, default 'confirm'. Name the action ("delete forever").
+    cancelText?: string       default 'cancel'
+    tone?: 'danger' | 'default'   confirm button style: danger tint (default) or primary
+    loading?: boolean         disables both buttons, blocks Esc/backdrop close
+    loadingText?: string      confirm label while loading, default `${confirmText}…`
+  Emits
+    update:modelValue, confirm, cancel
+  Slots
+    default                   extra content between message and buttons (e.g. a password field)
+  Focus starts on the cancel button; Esc and backdrop click cancel.
+-->
 <script setup lang="ts">
 const props = defineProps<{
   modelValue: boolean
@@ -5,7 +23,9 @@ const props = defineProps<{
   message?: string
   confirmText?: string
   cancelText?: string
+  tone?: 'danger' | 'default'
   loading?: boolean
+  loadingText?: string
 }>()
 
 const emit = defineEmits<{
@@ -14,7 +34,15 @@ const emit = defineEmits<{
   'cancel': []
 }>()
 
+const uid = useId()
+const titleId = `${uid}-title`
+const messageId = `${uid}-message`
+
+const confirmLabel = computed(() => props.confirmText || 'confirm')
+const busyLabel = computed(() => props.loadingText ?? `${confirmLabel.value}…`)
+
 const close = () => {
+  if (props.loading) return
   emit('update:modelValue', false)
   emit('cancel')
 }
@@ -25,30 +53,35 @@ const confirm = () => {
 </script>
 
 <template>
-  <ModalOverlay :show="props.modelValue" @click.self="!props.loading && close()">
-    <div class="mx-4 w-full max-w-sm rounded-lg bg-gray-700 p-5 shadow-md">
-      <h3 class="mb-2 text-base font-bold text-white lowercase">
+  <ModalOverlay
+    :show="props.modelValue"
+    role="alertdialog"
+    :labelledby="titleId"
+    :describedby="messageId"
+    @close="close"
+    @click.self="close"
+  >
+    <div class="mx-4 w-full max-w-sm rounded-lg bg-surface p-5 shadow-xl">
+      <h3 :id="titleId" class="mb-2 text-base font-bold text-ink lowercase">
         {{ props.title || 'confirm' }}
       </h3>
-      <p class="mb-4 text-xs text-ink-muted lowercase">
+      <p :id="messageId" class="mb-4 text-xs text-ink-muted lowercase">
         {{ props.message || 'are you sure?' }}
       </p>
       <slot />
       <div class="flex justify-end gap-2">
-        <button
-          class="cursor-pointer rounded-lg px-4 py-2 text-xs text-ink-subtle lowercase hover:text-white"
-          :disabled="props.loading"
-          @click="close"
-        >
+        <AppButton variant="ghost" size="sm" autofocus :disabled="props.loading" @click="close">
           {{ props.cancelText || 'cancel' }}
-        </button>
-        <button
-          class="cursor-pointer rounded-lg bg-red-500/20 px-4 py-2 text-xs text-red-300 lowercase transition-colors hover:bg-red-500/30 disabled:opacity-50"
-          :disabled="props.loading"
+        </AppButton>
+        <AppButton
+          :variant="props.tone === 'default' ? 'primary' : 'danger'"
+          size="sm"
+          :loading="props.loading"
+          :loading-text="busyLabel"
           @click="confirm"
         >
-          {{ props.loading ? 'deleting...' : props.confirmText || 'confirm' }}
-        </button>
+          {{ confirmLabel }}
+        </AppButton>
       </div>
     </div>
   </ModalOverlay>

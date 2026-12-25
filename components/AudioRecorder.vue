@@ -88,7 +88,7 @@ const formatTime = (s: number) => {
     @mousedown.prevent
     @click="toggle"
   >
-    <Icon v-if="loading" name="uil:spinner-alt" class="animate-spin text-xs" />
+    <AppSpinner v-if="loading" decorative class="text-xs" />
     <Icon v-else :name="recording ? 'uil:stop-circle' : 'uil:microphone'" class="text-xs" />
     <span v-if="recording" class="ml-1 text-xs leading-none">{{ formatTime(duration) }}</span>
   </button>
