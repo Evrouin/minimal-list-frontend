@@ -5,7 +5,6 @@ import { useBackHandler } from '~/composables/useBackHandler'
 const HOME = '/'
 
 const homeRoutes = new Set([
-  '/auth/profile',
   '/trash',
   '/archive',
   '/settings',
