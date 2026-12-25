@@ -77,16 +77,6 @@ onUnmounted(() => {
   window.removeEventListener('scroll', onScroll)
 })
 
-const todoAddRef = ref<{
-  title: string
-  body: string
-  imageFile: File | null
-  imagePreview: string
-  color: import('~/types/todo').NoteColor
-  reminderAt: string | null
-  expanded: boolean
-  clearImage: () => void
-} | null>(null)
 const showCreateDialog = ref(false)
 const showMobileAdd = ref(false)
 useModalOpen(() => showMobileAdd.value)
@@ -121,38 +111,7 @@ onMounted(() => {
   })
 })
 watch(isLg, (lg) => {
-  if (!lg && showCreateDialog.value) {
-    if (todoAddRef.value) {
-      todoAddRef.value.title = createTitle.value
-      todoAddRef.value.body = createBody.value
-      todoAddRef.value.color = createColor.value
-      todoAddRef.value.reminderAt = createReminderAt.value
-      if (createImageFile.value) {
-        todoAddRef.value.imageFile = createImageFile.value
-        todoAddRef.value.imagePreview = createImagePreview.value
-      }
-    }
-    cancelCreate()
-  } else if (lg && todoAddRef.value) {
-    const { title, body, imageFile, imagePreview, color, reminderAt, expanded } = todoAddRef.value
-    if (title || body || imageFile || expanded) {
-      createTitle.value = title
-      createBody.value = body
-      createColor.value = color
-      createReminderAt.value = reminderAt
-      if (imageFile) {
-        createImageFile.value = imageFile
-        createImagePreview.value = imagePreview
-      }
-      todoAddRef.value.title = ''
-      todoAddRef.value.body = ''
-      todoAddRef.value.color = 'default'
-      todoAddRef.value.reminderAt = null
-      todoAddRef.value.expanded = false
-      todoAddRef.value.clearImage()
-      showCreateDialog.value = true
-    }
-  }
+  if (!lg && showCreateDialog.value) cancelCreate()
 })
 
 const hasCreateBody = computed(
