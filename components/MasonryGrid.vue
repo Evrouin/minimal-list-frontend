@@ -332,7 +332,7 @@ defineExpose({ containerRef, refreshLayout, reinit: initGrid, ready })
 </script>
 
 <template>
-  <div ref="wrapperRef" :style="{ visibility: ready ? 'visible' : 'hidden' }">
+  <div ref="wrapperRef" class="masonry" :style="{ visibility: ready ? 'visible' : 'hidden' }">
     <slot name="header" />
     <div ref="containerRef" class="muuri-grid" :class="animateFade && 'muuri-fade'">
       <div
@@ -350,6 +350,9 @@ defineExpose({ containerRef, refreshLayout, reinit: initGrid, ready })
 </template>
 
 <style scoped>
+.masonry {
+  --masonry-gap: 20px;
+}
 .muuri-grid {
   position: relative;
 }
