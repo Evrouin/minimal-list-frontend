@@ -20,7 +20,7 @@ export const formatReminderTime = (iso: string, now: Date = new Date()): string 
     return `in ${Math.max(1, Math.round(diffMs / 60000))}m`
   }
 
-  const time = at.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }).toLowerCase()
+  const time = at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }).toLowerCase()
   const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
   const dayDiff = Math.round((startOfDay(at) - startOfDay(now)) / 86400000)
 
