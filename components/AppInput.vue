@@ -14,9 +14,11 @@
     passwordToggle?: boolean  with type="password": adds a tabbable show/hide button
                               (aria-label "show password", aria-pressed = visible)
     multiline?: boolean     render a <textarea> (pass rows via attrs)
+    size?: 'md' | 'lg'      filled height: md = 40px (44px below md), lg = 44px (48px below md, auth forms)
   Attrs
     `class` / `style` go on the wrapper. Everything else (placeholder, name, autocomplete, inputmode,
-    autocapitalize, required, maxlength, @keydown, …) goes on the <input>/<textarea>.
+    autocapitalize, required, maxlength, @keydown, …) goes on the <input>/<textarea>. A passed
+    aria-describedby is merged with the hint/error id.
   Exposes
     focus(), el (the native element)
 -->
@@ -66,6 +68,7 @@ const props = defineProps<{
   type?: string
   passwordToggle?: boolean
   multiline?: boolean
+  size?: 'md' | 'lg'
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 defineOptions({ inheritAttrs: false })
@@ -83,7 +86,11 @@ const inputAttrs = computed(() => {
 
 const hasToggle = computed(() => props.passwordToggle && props.type === 'password' && !props.multiline)
 const currentType = computed(() => (hasToggle.value && revealed.value ? 'text' : (props.type ?? 'text')))
-const describedBy = computed(() => (props.error ? `${inputId.value}-error` : props.hint ? `${inputId.value}-hint` : undefined))
+const describedBy = computed(() => {
+  const own = props.error ? `${inputId.value}-error` : props.hint ? `${inputId.value}-hint` : ''
+  // keep a caller's aria-describedby (e.g. PasswordRules) next to the hint/error id
+  return [own, attrs['aria-describedby']].filter(Boolean).join(' ') || undefined
+})
 
 const fieldClass = computed(() => {
   const base = 'w-full text-body text-ink placeholder:text-ink-faint disabled:cursor-not-allowed disabled:opacity-50'
@@ -93,7 +100,7 @@ const fieldClass = computed(() => {
   return [
     base,
     'rounded-md border bg-surface-sunken px-3 focus-ring-inset',
-    props.multiline ? 'py-2.5 resize-none' : 'h-11 md:h-10',
+    props.multiline ? 'py-2.5 resize-none' : props.size === 'lg' ? 'h-12 md:h-11' : 'h-11 md:h-10',
     hasToggle.value ? 'pr-10' : '',
     props.error ? 'border-danger' : 'border-line',
   ]
