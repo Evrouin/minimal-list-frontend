@@ -134,8 +134,9 @@ const reminderSections = computed(() => {
   }
   return buckets.filter((b) => b.todos.length > 0)
 })
-const pinnedListRef = ref<{ containerRef?: HTMLElement; initGrid?: () => void; ready?: boolean } | null>(null)
-const unpinnedListRef = ref<{ containerRef?: HTMLElement; initGrid?: () => void; ready?: boolean } | null>(null)
+type GridRef = { containerRef?: HTMLElement; initGrid?: () => void; refreshLayout?: () => void; ready?: boolean }
+const pinnedListRef = ref<GridRef | null>(null)
+const unpinnedListRef = ref<GridRef | null>(null)
 const isDragging = ref(false)
 const gridKey = ref(0)
 const showDeleteDialog = ref(false)
@@ -165,6 +166,8 @@ const openEditor = (todo: Todo | null) => {
 
 const closeEditor = () => {
   editorOpen.value = false
+  // Heights may have changed (MasonryGrid also observes card sizes; this covers the same tick).
+  refreshGrids()
 }
 
 const remountGrids = () => {
@@ -208,8 +211,40 @@ const { handleReorder } = useSortableReorder({
   isDragging,
 })
 
-const onPinnedReorder = (uuid: string, newIndex: number) => handleReorder('pinned', uuid, newIndex)
-const onUnpinnedReorder = (uuid: string, newIndex: number) => handleReorder('unpinned', uuid, newIndex)
+// M-03: keep the grids mounted after edits. MasonryGrid adds/removes items and relayouts itself;
+// only an order it cannot reproduce (kept items moved, several inserts, a reorder rollback) remounts.
+const keysOf = (list: Todo[]) => list.map((t) => t.uuid)
+const layoutOrder = { pinned: [] as string[], unpinned: [] as string[] }
+const syncLayoutOrder = () => {
+  layoutOrder.pinned = keysOf(visiblePinned.value)
+  layoutOrder.unpinned = keysOf(visibleUnpinned.value)
+}
+watch(gridKey, syncLayoutOrder)
+watch(
+  () => `${keysOf(visiblePinned.value).join()}|${keysOf(visibleUnpinned.value).join()}`,
+  () => {
+    const pinned = keysOf(visiblePinned.value)
+    const unpinned = keysOf(visibleUnpinned.value)
+    const remount = needsRemount(layoutOrder.pinned, pinned) || needsRemount(layoutOrder.unpinned, unpinned)
+    layoutOrder.pinned = pinned
+    layoutOrder.unpinned = unpinned
+    if (remount) remountGrids()
+  },
+)
+const refreshGrids = () =>
+  nextTick(() => {
+    pinnedListRef.value?.refreshLayout?.()
+    unpinnedListRef.value?.refreshLayout?.()
+  })
+
+const onPinnedReorder = (uuid: string, newIndex: number) => {
+  layoutOrder.pinned = moveKey(layoutOrder.pinned, uuid, newIndex)
+  handleReorder('pinned', uuid, newIndex)
+}
+const onUnpinnedReorder = (uuid: string, newIndex: number) => {
+  layoutOrder.unpinned = moveKey(layoutOrder.unpinned, uuid, newIndex)
+  handleReorder('unpinned', uuid, newIndex)
+}
 
 const { show: showToast, notify, flushAll } = useUndoToast()
 
@@ -712,7 +747,6 @@ defineExpose({
     :note="editorNote"
     :folder-uuid="createFolderUuid"
     @close="closeEditor"
-    @saved="remountGrids"
     @move="(n: Todo) => requestMove([n.uuid], 'editor')"
     @archive="onEditorArchive"
     @toggle-completion="onEditorToggleCompletion"
