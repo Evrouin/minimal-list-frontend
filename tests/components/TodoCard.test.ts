@@ -149,7 +149,7 @@ describe('AudioPlayer', () => {
 })
 
 describe('LinkPreviewCard', () => {
-  const preview = { url: 'https://example.com', domain: 'example.com', title: 'Example' }
+  const preview = { url: 'https://example.com', domain: 'example.com', title: 'Example', description: '', image: '' }
   it('has no remove button unless removable', async () => {
     const plain = mount(LinkPreviewCard, { props: { preview }, global: { components: { Icon } } })
     expect(plain.find('button').exists()).toBe(false)
