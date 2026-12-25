@@ -28,6 +28,8 @@ const mockApi = {
   bulkReorder: vi.fn(),
   archiveNote: vi.fn(),
   unarchiveNote: vi.fn(),
+  snoozeNote: vi.fn(),
+  advanceReminder: vi.fn(),
   fetchFolders: vi.fn().mockResolvedValue({ data: [] }),
 }
 
@@ -155,6 +157,52 @@ describe('Todo Store', () => {
       recurrence_rule: 'none',
       snoozed_until: null,
     })
+  })
+
+  it('should store snoozed_until from the snooze response', async () => {
+    const todo = makeTodo({ uuid: 'test-uuid-1', reminder_at: '2020-01-01T09:00:00Z' })
+    const until = '2030-01-01T09:15:00Z'
+    mockApi.snoozeNote.mockResolvedValue({ data: { ...todo, snoozed_until: until } })
+    const store = useTodoStore()
+    store.todos = [todo]
+    await store.snoozeTodo('test-uuid-1', until)
+    expect(mockApi.snoozeNote).toHaveBeenCalledWith('test-uuid-1', until)
+    expect(store.todos[0]!.snoozed_until).toBe(until)
+  })
+
+  it('should keep the sent snooze when the response has no note', async () => {
+    const todo = makeTodo({ uuid: 'test-uuid-1', reminder_at: '2020-01-01T09:00:00Z' })
+    const until = '2030-01-01T09:15:00Z'
+    mockApi.snoozeNote.mockResolvedValue({ success: true })
+    const store = useTodoStore()
+    store.todos = [todo]
+    await store.snoozeTodo('test-uuid-1', until)
+    expect(store.todos[0]!.snoozed_until).toBe(until)
+  })
+
+  it('should advance a due recurring reminder once', async () => {
+    const todo = makeTodo({ uuid: 'test-uuid-1', reminder_at: '2020-01-01T09:00:00Z', recurrence_rule: 'daily' })
+    const next = { ...todo, reminder_at: '2099-01-01T09:00:00Z' }
+    mockApi.advanceReminder.mockResolvedValue({ data: next })
+    const store = useTodoStore()
+    store.todos = [todo]
+    const [a, b] = await Promise.all([store.advanceReminder(todo), store.advanceReminder(todo)])
+    expect(mockApi.advanceReminder).toHaveBeenCalledTimes(1)
+    expect(a).toEqual(next)
+    expect(b).toEqual(next)
+    expect(store.todos[0]!.reminder_at).toBe('2099-01-01T09:00:00Z')
+    // a stale copy must not advance again
+    expect(await store.advanceReminder(todo)).toBeNull()
+    expect(mockApi.advanceReminder).toHaveBeenCalledTimes(1)
+  })
+
+  it('should not advance non-recurring or future reminders', async () => {
+    const store = useTodoStore()
+    expect(await store.advanceReminder(makeTodo({ uuid: 'a', reminder_at: '2020-01-01T09:00:00Z' }))).toBeNull()
+    expect(
+      await store.advanceReminder(makeTodo({ uuid: 'b', reminder_at: '2099-01-01T09:00:00Z', recurrence_rule: 'weekly' })),
+    ).toBeNull()
+    expect(mockApi.advanceReminder).not.toHaveBeenCalled()
   })
 
   it('should fetch trash and set filterType to deleted', async () => {
