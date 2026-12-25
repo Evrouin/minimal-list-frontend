@@ -9,7 +9,15 @@ describe('needsRemount', () => {
     expect(needsRemount(['a', 'b'], ['a', 'n', 'b'])).toBe(false)
   })
 
-  it('remounts when kept items change order or several items appear', () => {
+  it('keeps the grid when a page of notes is appended (infinite scroll)', () => {
+    const page1 = Array.from({ length: 20 }, (_, i) => `n${i}`)
+    const page2 = Array.from({ length: 20 }, (_, i) => `n${i + 20}`)
+    expect(needsRemount(page1, [...page1, ...page2])).toBe(false)
+    expect(needsRemount(['a', 'b'], ['x', 'y', 'a', 'b'])).toBe(false)
+    expect(needsRemount(['a', 'b'], ['a', 'x', 'y', 'b'])).toBe(false)
+  })
+
+  it('remounts when kept items change order or new items land in separate places', () => {
     expect(needsRemount(['a', 'b', 'c'], ['b', 'a', 'c'])).toBe(true)
     expect(needsRemount(['a'], ['x', 'a', 'y'])).toBe(true)
   })

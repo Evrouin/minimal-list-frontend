@@ -80,6 +80,8 @@ const refreshLayout = () => {
 }
 
 const initGrid = () => {
+  // Keep the grid's height while it rebuilds, so the page doesn't collapse and jump the scroll
+  const heldHeight = containerRef.value?.offsetHeight ?? 0
   destroyGrid()
   if (!containerRef.value) return
 
@@ -87,6 +89,7 @@ const initGrid = () => {
 
   const items = containerRef.value.querySelectorAll<HTMLElement>('.muuri-item')
   if (items.length === 0) return
+  if (heldHeight) containerRef.value.style.minHeight = `${heldHeight}px`
 
   applyItemWidths()
   // Only re-measure the items whose content actually changed size
@@ -142,6 +145,7 @@ const initGrid = () => {
   grid.on('layoutEnd', () => {
     ready.value = true
     hasFadedOnce.value = true
+    if (containerRef.value) containerRef.value.style.minHeight = ''
   })
 
   grid.on('dragStart', () => emit('dragStart'))
@@ -312,7 +316,10 @@ watch(
           el.style.width = w + 'px'
         })
         const firstNewIdx = newEls[0] ? domEls.indexOf(newEls[0]) : -1
-        grid.add(newEls, { index: firstNewIdx, layout: false })
+        // A page appended at the end (infinite scroll) is placed instantly: existing cards don't
+        // move, and the new ones never flash at the top-left before their first layout.
+        const appended = firstNewIdx === domEls.length - newEls.length
+        grid.add(newEls, { index: firstNewIdx, layout: appended ? 'instant' : false })
         newEls.forEach((el) => {
           const content = el.querySelector('.muuri-item-content')
           if (content) resizeObserver?.observe(content)
@@ -321,7 +328,7 @@ watch(
             if (!img.complete) img.addEventListener('load', refreshLayout, { once: true })
           })
         })
-        requestAnimationFrame(refreshLayout)
+        if (!appended) requestAnimationFrame(refreshLayout)
       }
     })
   },

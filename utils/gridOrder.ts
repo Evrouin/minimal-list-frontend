@@ -1,8 +1,10 @@
 /**
  * Whether a Muuri grid must be remounted to show `next` after it laid out `prev` (lists of item keys).
  *
- * MasonryGrid handles removals and a single insertion in place (refreshLayout). It cannot move
- * existing items or place several new items at different positions, so those need a remount.
+ * MasonryGrid handles removals and one contiguous block of new items in place (refreshLayout /
+ * grid.add at the block's index). That covers infinite scroll (a page appended at the end),
+ * a note created at the top and a single insertion anywhere. It cannot move existing items or
+ * place new items at several separate positions, so those need a remount.
  * An empty side means the grid initializes itself.
  */
 export const needsRemount = (prev: readonly string[], next: readonly string[]): boolean => {
@@ -12,7 +14,15 @@ export const needsRemount = (prev: readonly string[], next: readonly string[]): 
   const keptPrev = prev.filter((k) => nextSet.has(k))
   const keptNext = next.filter((k) => prevSet.has(k))
   if (keptPrev.some((k, i) => keptNext[i] !== k)) return true
-  return next.filter((k) => !prevSet.has(k)).length > 1
+  // New items must form one contiguous run in `next`
+  let runs = 0
+  let inRun = false
+  for (const k of next) {
+    const isNew = !prevSet.has(k)
+    if (isNew && !inRun) runs++
+    inRun = isNew
+  }
+  return runs > 1
 }
 
 /** `order` with `key` moved to `index` (the order Muuri shows after a drag). */
