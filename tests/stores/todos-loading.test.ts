@@ -40,6 +40,8 @@ const mockApi = {
   fetchTodos: vi.fn(),
   updateTodo: vi.fn(),
   createTodo: vi.fn(),
+  archiveNote: vi.fn(),
+  bulkDelete: vi.fn(),
 }
 vi.stubGlobal('useTodoApi', () => mockApi)
 vi.stubGlobal('useReminders', () => ({ schedule: vi.fn(), cancel: vi.fn(), syncAll: vi.fn(), syncFromServer: vi.fn() }))
@@ -48,6 +50,9 @@ vi.stubGlobal('useReminders', () => ({ schedule: vi.fn(), cancel: vi.fn(), syncA
 const folderStoreMock = reactive({
   activeFolder: { uuid: 'f-notes', name: 'notes', is_default: true } as { uuid: string; name: string; is_default: boolean } | null,
   folders: [] as { uuid: string; name: string; is_default: boolean; note_count?: number }[],
+  trashCount: 0,
+  archiveCount: 0,
+  revalidateSoon: vi.fn(),
 })
 vi.stubGlobal('useFolderStore', () => folderStoreMock)
 
@@ -57,6 +62,9 @@ describe('todo list loading', () => {
     vi.clearAllMocks()
     resetRateLimit()
     folderStoreMock.activeFolder = { uuid: 'f-notes', name: 'notes', is_default: true }
+    folderStoreMock.folders = []
+    folderStoreMock.trashCount = 0
+    folderStoreMock.archiveCount = 0
   })
 
   afterEach(() => {
@@ -246,6 +254,200 @@ describe('todo list loading', () => {
       await store.addTodo({ title: 'milk' })
       await store.searchTodos('milk')
       expect(mockApi.fetchTodos).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  describe('stale-while-revalidate view cache (FE-03)', () => {
+    const visit = async (store: ReturnType<typeof useTodoStore>, folder: string) => {
+      setFolder(folder)
+      await store.loadTodos()
+    }
+    const answerByFolder = () =>
+      mockApi.fetchTodos.mockImplementation(async (params: string) => {
+        const folder = new URLSearchParams(params).get('folder')!
+        return page([makeTodo(`${folder}-1`, { folder }), makeTodo(`${folder}-2`, { folder })])
+      })
+
+    it('revisiting folders within 30 s renders from cache with no request', async () => {
+      vi.useFakeTimers()
+      answerByFolder()
+      const store = useTodoStore()
+      for (const f of ['c1', 'c2', 'c3', 'c4', 'c5']) await visit(store, f)
+      expect(mockApi.fetchTodos).toHaveBeenCalledTimes(5)
+
+      for (const f of ['c1', 'c2', 'c3', 'c4', 'c5']) {
+        setFolder(f)
+        const p = store.loadTodos()
+        // rendered synchronously from cache, no spinner
+        expect(store.todos.map((t) => t.uuid)).toEqual([`${f}-1`, `${f}-2`])
+        expect(store.initialLoad).toBe(false)
+        await p
+      }
+      expect(mockApi.fetchTodos).toHaveBeenCalledTimes(5)
+    })
+
+    it('shows the cached copy at once and revalidates in the background when older than 30 s', async () => {
+      vi.useFakeTimers()
+      answerByFolder()
+      const store = useTodoStore()
+      await visit(store, 'c1')
+      await visit(store, 'c2')
+      vi.advanceTimersByTime(31_000)
+
+      mockApi.fetchTodos.mockImplementationOnce(delayed(page([makeTodo('c1-new', { folder: 'c1' })]), 200))
+      setFolder('c1')
+      const p = store.loadTodos()
+      expect(store.todos.map((t) => t.uuid)).toEqual(['c1-1', 'c1-2'])
+      expect(store.loading).toBe(true)
+      expect(store.initialLoad).toBe(false)
+      await vi.advanceTimersByTimeAsync(250)
+      await p
+      expect(store.todos.map((t) => t.uuid)).toEqual(['c1-new'])
+    })
+
+    it('pull-to-refresh refetches a fresh view', async () => {
+      answerByFolder()
+      const store = useTodoStore()
+      await visit(store, 'c1')
+      await store.refreshTodos()
+      expect(mockApi.fetchTodos).toHaveBeenCalledTimes(2)
+    })
+
+    it('joins a request for the same view that is already in flight', async () => {
+      vi.useFakeTimers()
+      mockApi.fetchTodos.mockImplementation(delayed(page([makeTodo('a')]), 100))
+      const store = useTodoStore()
+      setFolder('c1')
+      const a = store.loadTodos()
+      const b = store.loadTodos()
+      await vi.advanceTimersByTimeAsync(150)
+      await Promise.all([a, b])
+      expect(mockApi.fetchTodos).toHaveBeenCalledTimes(1)
+    })
+
+    it('skips background revalidation while rate limited and keeps the cached list', async () => {
+      vi.useFakeTimers()
+      answerByFolder()
+      const store = useTodoStore()
+      await visit(store, 'c1')
+      await visit(store, 'c2')
+      vi.advanceTimersByTime(31_000)
+      noteRateLimited(60)
+      await visit(store, 'c1')
+      expect(mockApi.fetchTodos).toHaveBeenCalledTimes(2)
+      expect(store.todos.map((t) => t.uuid)).toEqual(['c1-1', 'c1-2'])
+      expect(store.loadError).toBeNull()
+    })
+
+    it('an uncached view while rate limited shows the wait instead of the empty state', async () => {
+      const store = useTodoStore()
+      noteRateLimited(42)
+      await visit(store, 'c9')
+      expect(mockApi.fetchTodos).not.toHaveBeenCalled()
+      expect(store.loadError).toMatch(/too many requests. try again in 4[12]s/)
+    })
+
+    it('a page-1 revalidation that finds nothing new keeps the further pages', async () => {
+      vi.useFakeTimers()
+      const store = useTodoStore()
+      setFolder('c1')
+      mockApi.fetchTodos.mockResolvedValueOnce(page([makeTodo('a', { folder: 'c1' })], 'http://api.test/api/notes/?cursor=2'))
+      await store.loadTodos()
+      mockApi.fetchTodos.mockResolvedValueOnce(page([makeTodo('b', { folder: 'c1' })], null))
+      await store.loadMore()
+      vi.advanceTimersByTime(31_000)
+      mockApi.fetchTodos.mockResolvedValueOnce(page([makeTodo('a', { folder: 'c1' })], 'http://api.test/api/notes/?cursor=2'))
+      await store.revalidate()
+      expect(store.todos.map((t) => t.uuid)).toEqual(['a', 'b'])
+      expect(store.hasMore).toBe(false)
+    })
+
+    describe('targeted invalidation', () => {
+      it('create prepends to the cached folder list and bumps its count, without refetching', async () => {
+        answerByFolder()
+        folderStoreMock.folders = [{ uuid: 'c1', name: 'c1', is_default: false, note_count: 2 }]
+        const store = useTodoStore()
+        await visit(store, 'c1')
+        await visit(store, 'c2')
+        mockApi.createTodo.mockResolvedValue({ data: makeTodo('new', { folder: 'c1' }) })
+        await store.addTodo({ title: 'new', folder: 'c1' })
+
+        await visit(store, 'c1')
+        expect(store.todos.map((t) => t.uuid)).toEqual(['new', 'c1-1', 'c1-2'])
+        expect(mockApi.fetchTodos).toHaveBeenCalledTimes(2)
+        expect(folderStoreMock.folders[0]!.note_count).toBe(3)
+        expect(folderStoreMock.revalidateSoon).toHaveBeenCalled()
+      })
+
+      it('an edit updates every cached copy in place', async () => {
+        mockApi.fetchTodos.mockImplementation(async (params: string) =>
+          params === '' ? page([makeTodo('c1-1', { folder: 'c1' })]) : page([makeTodo('c1-1', { folder: 'c1' })]),
+        )
+        const store = useTodoStore()
+        folderStoreMock.activeFolder = null
+        await store.loadTodos() // all notes ('')
+        await visit(store, 'c1')
+        const note = store.todos[0]!
+        mockApi.updateTodo.mockResolvedValue({ data: { ...note, title: 'edited' } })
+        await store.updateTodo({ ...note, title: 'edited' })
+
+        folderStoreMock.activeFolder = null
+        await store.loadTodos()
+        expect(store.todos[0]!.title).toBe('edited')
+        expect(mockApi.fetchTodos).toHaveBeenCalledTimes(2)
+      })
+
+      it('delete removes the note from cached views, marks trash stale and moves the counts', async () => {
+        const store = useTodoStore()
+        mockApi.fetchTodos.mockResolvedValueOnce(page([makeTodo('x', { deleted: true })]))
+        await store.fetchTrash()
+        folderStoreMock.trashCount = 1
+        folderStoreMock.folders = [{ uuid: 'c1', name: 'c1', is_default: false, note_count: 2 }]
+        answerByFolder()
+        store.setFilterType('all')
+        await visit(store, 'c1')
+
+        store.deleteTodo('c1-1', false)
+        expect(folderStoreMock.trashCount).toBe(2)
+        expect(folderStoreMock.folders[0]!.note_count).toBe(1)
+
+        mockApi.fetchTodos.mockResolvedValueOnce(page([makeTodo('c1-1', { deleted: true }), makeTodo('x', { deleted: true })]))
+        const calls = mockApi.fetchTodos.mock.calls.length
+        await store.fetchTrash()
+        // trash was stale: shown at once, then refetched
+        expect(mockApi.fetchTodos).toHaveBeenCalledTimes(calls + 1)
+        expect(store.todos.map((t) => t.uuid)).toEqual(['c1-1', 'x'])
+      })
+
+      it('archive moves the note out of cached folder views and marks archive stale', async () => {
+        answerByFolder()
+        const store = useTodoStore()
+        mockApi.fetchTodos.mockResolvedValueOnce(page([]))
+        await store.fetchArchived()
+        store.setFilterType('all')
+        answerByFolder()
+        folderStoreMock.activeFolder = null
+        await store.loadTodos() // '' view
+        await visit(store, 'c1')
+        mockApi.archiveNote.mockResolvedValue({})
+        await store.archiveNote('c1-1')
+        expect(folderStoreMock.archiveCount).toBe(1)
+
+        folderStoreMock.activeFolder = null
+        const calls = mockApi.fetchTodos.mock.calls.length
+        await store.loadTodos()
+        expect(store.todos.some((t) => t.uuid === 'c1-1')).toBe(false)
+        expect(mockApi.fetchTodos).toHaveBeenCalledTimes(calls) // still fresh, edited in place
+      })
+
+      it('resetCaches (logout) forgets every view', async () => {
+        answerByFolder()
+        const store = useTodoStore()
+        await visit(store, 'c1')
+        store.resetCaches()
+        await visit(store, 'c1')
+        expect(mockApi.fetchTodos).toHaveBeenCalledTimes(2)
+      })
     })
   })
 })

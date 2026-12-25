@@ -85,10 +85,44 @@ export const useFolderStore = defineStore('folders', () => {
     }
   }
 
-  const fetchArchivedFolders = async () => {
+  let archivedFetchedAt = 0
+  /** Archived folders; `maxAge` (ms) reuses a list loaded that recently. */
+  const fetchArchivedFolders = async (options: { maxAge?: number } = {}) => {
+    if (options.maxAge && archivedFetchedAt && Date.now() - archivedFetchedAt < options.maxAge) return
     const res = await api.fetchFolders(true)
     const data = unwrap<Folder[]>(res)
     archivedFolders.value = Array.isArray(data) ? data : []
+    archivedFetchedAt = Date.now()
+  }
+  /** Archive/unarchive changed the archived list on the server. */
+  const invalidateArchivedFolders = () => {
+    archivedFetchedAt = 0
+  }
+
+  let revalidateTimer: ReturnType<typeof setTimeout> | null = null
+  /**
+   * FE-14: after a burst of note writes, refetch folders once (2 s after the last write) so counts
+   * match the server. Skipped while rate limited.
+   */
+  const revalidateSoon = () => {
+    if (revalidateTimer) clearTimeout(revalidateTimer)
+    revalidateTimer = setTimeout(() => {
+      revalidateTimer = null
+      if (!isRateLimited()) void fetchFolders()
+    }, 2000)
+  }
+
+  /** Logout: forget everything, including a scheduled revalidation. */
+  const reset = () => {
+    if (revalidateTimer) clearTimeout(revalidateTimer)
+    revalidateTimer = null
+    folders.value = []
+    archivedFolders.value = []
+    activeFolder.value = null
+    trashCount.value = 0
+    archiveCount.value = 0
+    fetchedAt.value = 0
+    archivedFetchedAt = 0
   }
 
   let foldersRequest: Promise<void> | null = null
@@ -236,6 +270,9 @@ export const useFolderStore = defineStore('folders', () => {
     fetchFolders,
     fetchedAt,
     fetchArchivedFolders,
+    invalidateArchivedFolders,
+    revalidateSoon,
+    reset,
     setActiveFolderBySlug,
     isPendingFolder,
     hasPendingRename,

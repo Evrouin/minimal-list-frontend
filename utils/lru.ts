@@ -25,6 +25,17 @@ export const createLru = <V>(options: { max: number; ttlMs?: number; now?: () =>
     return e
   }
 
+  /** Like entry() but leaves recency alone. */
+  const peek = (key: string): LruEntry<V> | undefined => {
+    const e = map.get(key)
+    if (!e) return undefined
+    if (isExpired(e)) {
+      map.delete(key)
+      return undefined
+    }
+    return e
+  }
+
   const set = (key: string, value: V, at = now()) => {
     map.delete(key)
     map.set(key, { value, at })
@@ -34,6 +45,7 @@ export const createLru = <V>(options: { max: number; ttlMs?: number; now?: () =>
   return {
     get: (key: string) => entry(key)?.value,
     entry,
+    peek,
     set,
     /** Replaces the value without changing its timestamp or recency. */
     update: (key: string, value: V) => {

@@ -61,6 +61,8 @@ export const useAuthStore = defineStore('auth', () => {
     profileFetchedAt = 0
     localStorage.removeItem(TOKEN_KEY)
     const todoStore = useTodoStore()
+    // Wipe every cached list and search so nothing leaks into the next session.
+    todoStore.resetCaches()
     todoStore.todos = []
     todoStore.filterType = 'all'
     todoStore.initialLoad = true
@@ -210,7 +212,7 @@ export const useAuthStore = defineStore('auth', () => {
   const logout = () => {
     const refresh = tokens.value?.refresh
     clearAuth()
-    useFolderStore().folders = []
+    useFolderStore().reset()
     if (refresh) api.logout(refresh).catch(() => {})
   }
 

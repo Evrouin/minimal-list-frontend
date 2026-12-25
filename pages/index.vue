@@ -27,7 +27,7 @@ watch(
   (slug) => {
     if (!authStore.isAuthenticated || !folderStore.folders.length) return
     folderStore.setActiveFolderBySlug((slug as string) ?? null)
-    todoStore.clearTodos()
+    // A cached folder renders at once and revalidates in the background (FE-03).
     todoStore.loadTodos()
   },
 )

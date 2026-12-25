@@ -71,6 +71,10 @@ const onClear = async () => {
   clearError.value = ''
   try {
     await todoApi.clearTodos(clearPassword.value)
+    // Every cached list is now wrong: drop them and refresh the folder counts.
+    useTodoStore().resetCaches()
+    useTodoStore().clearTodos()
+    useFolderStore().revalidateSoon()
     showClear.value = false
     notify('all notes cleared', 3000, 'info')
   } catch (e: unknown) {

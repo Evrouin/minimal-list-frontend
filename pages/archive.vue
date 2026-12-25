@@ -10,14 +10,14 @@ const { unarchiveFolder } = useFolders()
 todoStore.setFilterType('archived')
 
 onMounted(async () => {
-  await todoStore.fetchArchived()
-  await folderStore.fetchArchivedFolders()
+  // In parallel (FE-15); both reuse data fetched in the last 30 s.
+  await Promise.all([todoStore.fetchArchived(), folderStore.fetchArchivedFolders({ maxAge: 30_000 })])
 })
 
 onUnmounted(() => {
+  // Only the on-screen list is cleared; the view cache keeps archive for the next visit.
   todoStore.clearTodos()
   expandedFolder.value = null
-  folderStore.archivedFolders = []
 })
 
 const handleUnarchiveFolder = async (uuid: string) => {

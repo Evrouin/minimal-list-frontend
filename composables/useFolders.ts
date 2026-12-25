@@ -71,6 +71,8 @@ export const useFolders = (options: UseFoldersOptions = {}) => {
     }
     if (isOffline()) throw new Error(OFFLINE_DELETE_MESSAGE)
     await api.deleteFolder(uuid)
+    useTodoStore().forgetFolder(uuid)
+    folderStore.revalidateSoon()
     folderStore.folders = folderStore.folders.filter((f) => f.uuid !== uuid)
     if (folderStore.activeFolder?.uuid === uuid) folderStore.activeFolder = null
   }
@@ -92,13 +94,18 @@ export const useFolders = (options: UseFoldersOptions = {}) => {
     todoStore.markFolderArchived(uuid)
     todoStore.resyncReminders()
     folderStore.folders = folderStore.folders.filter((f) => f.uuid !== uuid)
+    folderStore.invalidateArchivedFolders()
     if (folder) folderStore.archivedFolders.push(folder)
     if (folderStore.activeFolder?.uuid === uuid) folderStore.activeFolder = null
   }
 
   const unarchiveFolder = async (uuid: string) => {
     const res = await api.unarchiveFolder(uuid)
-    useTodoStore().resyncReminders()
+    const todoStore = useTodoStore()
+    todoStore.forgetFolder(uuid)
+    todoStore.resyncReminders()
+    folderStore.invalidateArchivedFolders()
+    folderStore.revalidateSoon()
     const folder = res.data ?? res
     folderStore.archivedFolders = folderStore.archivedFolders.filter((f) => f.uuid !== uuid)
     if (folder?.uuid) folderStore.folders.push(folder)

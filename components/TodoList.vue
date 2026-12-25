@@ -474,7 +474,7 @@ const confirmEmptyTrash = async () => {
   emptyingTrash.value = true
   try {
     await api.emptyTrash()
-    todoStore.todos = todoStore.todos.filter((t) => !t.deleted)
+    todoStore.emptyTrashLocal()
   } catch {
     /* silently fail */
   } finally {

@@ -3,7 +3,8 @@ import { ref, computed } from 'vue'
 import type { Todo } from '../types'
 import { needsAdvance } from '../utils/reminders'
 import { allTasksChecked } from '../utils/checklist'
-import { isRateLimited } from '../composables/useRateLimit'
+import { isRateLimited, rateLimitMessage, rateLimitRemaining } from '../composables/useRateLimit'
+import { createViewCache, isArchiveView, viewFolder } from '../utils/viewCache'
 import { isAbortError } from '../utils/retryPolicy'
 import { createLru } from '../utils/lru'
 
@@ -27,25 +28,10 @@ export const useTodoStore = defineStore('todo', () => {
   let lastLoad: () => Promise<void> = () => Promise.resolve()
   const retryLoad = () => lastLoad()
 
-  const cache = new Map<string, { todos: Todo[]; cursor: string | null }>()
-
-  const cacheKey = computed(() => {
-    const folderStore = useFolderStore()
-    const folder = folderStore.activeFolder?.uuid ?? 'default'
-    return `${filterType.value}:${folder}`
-  })
-
-  // Clear cache + reset list when active folder changes (skip if already empty or on trash/archive views)
-  watch(
-    () => useFolderStore().activeFolder?.uuid,
-    () => {
-      cache.clear()
-      if (todos.value.length && filterType.value !== 'deleted' && filterType.value !== 'archived') {
-        todos.value = []
-        nextCursor.value = null
-      }
-    },
-  )
+  /** FE-03: stale-while-revalidate cache of note lists, one entry per view key (the list query). */
+  const viewCache = createViewCache()
+  /** List query of the view on screen; null before the first load. */
+  const currentKey = ref<string | null>(null)
 
   const hasMore = computed(() => !!nextCursor.value)
 
@@ -87,66 +73,111 @@ export const useTodoStore = defineStore('todo', () => {
   }
   const isAborted = (e: unknown) => isAbortError(e) || !!(e as { aborted?: boolean } | null)?.aborted
 
+  let inflight: { key: string; seq: number; promise: Promise<void> } | null = null
+
+  /** Same notes in the same order with the same versions: a revalidation found nothing new. */
+  const samePage = (page: Todo[], list: Todo[]) =>
+    list.length >= page.length && page.every((t, i) => list[i]?.uuid === t.uuid && list[i]?.updated_at === t.updated_at)
+
   /**
-   * Loads the first page of a view. `reset` blanks the list first (a different view);
-   * otherwise the current list stays on screen until the response arrives.
+   * Shows a view and revalidates it (stale-while-revalidate, FE-03):
+   * - a cached view renders at once; it is refetched only when stale, older than 30 s, or `force`;
+   * - an uncached view shows the first-load spinner;
+   * - a request for the same view already in flight is joined, not repeated;
+   * - while rate limited nothing is sent and the list on screen stays (FE-07);
+   * - on failure the list on screen stays and loadError is set.
    */
-  const loadView = async (params: string, options: { reset?: boolean; onLoaded?: () => void } = {}) => {
-    const { seq, signal } = beginList()
-    if (options.reset) {
-      todos.value = []
-      nextCursor.value = null
-      initialLoad.value = true
-    }
-    loading.value = true
-    try {
-      const response = await api.fetchTodos(params, undefined, signal)
-      if (seq !== listSeq) return
-      todos.value = response.data.map((t: Todo) => ({ ...t, editing: false }))
-      nextCursor.value = cursorOf(response.next)
+  const loadView = (params: string, options: { force?: boolean; onLoaded?: () => void } = {}): Promise<void> => {
+    const switching = currentKey.value !== params
+    currentKey.value = params
+    const cached = viewCache.entry(params)
+    if (switching) {
       loadError.value = null
-      options.onLoaded?.()
-    } catch (e) {
-      // Aborted or superseded: the newer request owns the state. Not an error.
-      if (seq !== listSeq || isAborted(e)) return
-      // Keep whatever is on screen (FE-07); a 429 already showed its toast.
-      loadError.value = errorMessage(e)
-    } finally {
-      if (seq === listSeq) {
-        loading.value = false
+      if (cached) {
+        todos.value = cached.value.todos.map((t) => ({ ...t, editing: false }))
+        nextCursor.value = cached.value.cursor
         initialLoad.value = false
+        gridVersion.value++
+      } else {
+        todos.value = []
+        nextCursor.value = null
+        initialLoad.value = true
       }
     }
+    if (inflight && inflight.key === params && inflight.seq === listSeq && !options.force) return inflight.promise
+    if ((!options.force && viewCache.isFresh(params)) || isRateLimited()) {
+      if (switching || inflight) beginList()
+      loading.value = false
+      initialLoad.value = false
+      if (!cached && isRateLimited()) loadError.value = rateLimitMessage(rateLimitRemaining())
+      return Promise.resolve()
+    }
+
+    const { seq, signal } = beginList()
+    loading.value = true
+    const promise = (async () => {
+      try {
+        const response = await api.fetchTodos(params, undefined, signal)
+        if (seq !== listSeq) return
+        const page = response.data.map((t: Todo) => ({ ...t, editing: false }))
+        // Page 1 unchanged: keep the further pages already loaded and their cursor.
+        if (!(samePage(page, todos.value) && todos.value.length > page.length)) {
+          todos.value = page
+          nextCursor.value = cursorOf(response.next)
+        }
+        loadError.value = null
+        options.onLoaded?.()
+        viewCache.store(params, todos.value, nextCursor.value)
+      } catch (e) {
+        // Aborted or superseded: the newer request owns the state. Not an error.
+        if (seq !== listSeq || isAborted(e)) return
+        // Keep whatever is on screen (FE-07); a 429 already showed its toast.
+        loadError.value = errorMessage(e)
+      } finally {
+        if (seq === listSeq) {
+          loading.value = false
+          initialLoad.value = false
+        }
+        if (inflight?.seq === seq) inflight = null
+      }
+    })()
+    inflight = { key: params, seq, promise }
+    return promise
   }
 
   const fetchTrash = async () => {
     lastLoad = fetchTrash
     filterType.value = 'deleted'
-    await loadView('deleted_only=true', { reset: true })
+    await loadView('deleted_only=true')
   }
 
   const fetchArchived = async () => {
     lastLoad = fetchArchived
     filterType.value = 'archived'
-    await loadView('archived_only=true', { reset: true })
+    await loadView('archived_only=true')
   }
 
   const fetchArchivedFolder = async (folderUuid: string) => {
     lastLoad = () => fetchArchivedFolder(folderUuid)
     filterType.value = 'archived'
-    await loadView(`archived_only=true&folder=${folderUuid}`, { reset: true })
+    await loadView(`archived_only=true&folder=${folderUuid}`)
   }
 
   const archiveNote = async (id: string) => {
     const index = todos.value.findIndex((t) => t.uuid === id)
     const removed = index >= 0 ? todos.value.splice(index, 1)[0]! : null
-    invalidateOtherCaches()
+    commitView()
     try {
       await api.archiveNote(id)
     } catch {
       if (removed && index >= 0) todos.value.splice(index, 0, removed)
+      commitView()
       throw new Error('archive failed')
     }
+    const archived = removed ? { ...removed, is_archived: true } : null
+    afterWrite([{ uuid: id, note: archived }])
+    if (!archived) viewCache.markStaleWhere(isArchiveView, screenKey())
+    moveCounts(removed, archived)
     // The backend keeps reminder_at on archived notes; they just must not notify.
     dismissReminder(id)
     return removed
@@ -155,21 +186,24 @@ export const useTodoStore = defineStore('todo', () => {
   /** `reinsert` is the note removed by an archive that is being undone. */
   const unarchiveNote = async (id: string, reinsert?: Todo) => {
     const index = todos.value.findIndex((t) => t.uuid === id)
-    if (index !== -1) todos.value.splice(index, 1)
-    invalidateOtherCaches()
+    const before = index !== -1 ? todos.value.splice(index, 1)[0]! : (reinsert ?? null)
+    commitView()
     let restored: Todo | null = null
     try {
       const res = await api.unarchiveNote(id)
       restored = res?.data?.uuid ? { ...res.data, editing: false } : null
     } catch {
       if (reinsert) todos.value.unshift(reinsert)
+      commitView()
       throw new Error('unarchive failed')
     }
     // Undo of an archive: put the note back in the open list.
     if (reinsert && filterType.value !== 'archived' && !todos.value.some((t) => t.uuid === id)) {
       todos.value.unshift(restored ?? { ...reinsert, is_archived: false, archived_by_folder: false })
-      invalidateOtherCaches()
     }
+    const unarchived = restored ?? (before ? { ...before, is_archived: false, archived_by_folder: false } : null)
+    afterWrite([{ uuid: id, note: unarchived }])
+    if (before) moveCounts({ ...before, is_archived: true }, unarchived)
     // The backend clears a reminder that passed while archived; a future one notifies again.
     if (restored) scheduleReminder(restored)
   }
@@ -181,38 +215,56 @@ export const useTodoStore = defineStore('todo', () => {
       dismissReminder(t.uuid)
       return { ...t, is_archived: true, archived_by_folder: true }
     })
-    invalidateOtherCaches()
+    commitView()
+    // Its folder views go; its notes leave cross-folder views (all notes, reminders, search).
+    viewCache.dropWhere(
+      (k) => viewFolder(k) === folderUuid && !isArchiveView(k),
+      (t) => t.folder === folderUuid && !t.is_archived,
+      screenKey(),
+    )
+    viewCache.markStaleWhere(isArchiveView, screenKey())
+    searchCache.clear()
+    useFolderStore().revalidateSoon?.()
   }
 
-  const loadTodos = async () => {
-    lastLoad = loadTodos
-    const key = cacheKey.value
-    await loadView(filterParams.value, {
-      onLoaded: () => {
-        const pendingOrder = loadPendingOrder()
-        if (pendingOrder?.every((uuid) => todos.value.some((t) => t.uuid === uuid))) {
-          applyOrderToTodos(pendingOrder)
-        } else {
-          savePendingOrder(null)
-        }
-        cache.set(key, { todos: [...todos.value], cursor: nextCursor.value })
-        syncLoadedReminders()
-      },
-    })
+  /** After a notes view loads: re-apply a reorder that has not reached the server, sync reminders. */
+  const onNotesLoaded = () => {
+    const pendingOrder = loadPendingOrder()
+    if (pendingOrder?.every((uuid) => todos.value.some((t) => t.uuid === uuid))) {
+      applyOrderToTodos(pendingOrder)
+    } else {
+      savePendingOrder(null)
+    }
+    syncLoadedReminders()
   }
 
+  /** Shows the active folder's notes; `force` refetches even when the cached copy is fresh. */
+  const loadTodos = async (options: { force?: boolean } = {}) => {
+    lastLoad = () => loadTodos()
+    await loadView(filterParams.value, { force: options.force, onLoaded: onNotesLoaded })
+  }
+
+  /** Pull-to-refresh: always refetches. */
   const refreshTodos = async () => {
     refreshing.value = true
-    cache.delete(cacheKey.value)
-    await loadTodos()
-    refreshing.value = false
+    try {
+      await loadTodos({ force: true })
+    } finally {
+      refreshing.value = false
+    }
+  }
+
+  /** Resume / tab visible: revalidates the view on screen when it is older than 30 s. Not during search. */
+  const revalidate = async () => {
+    if (preSearchSnapshot || currentKey.value === null) return
+    await lastLoad()
   }
 
   const loadMore = async () => {
     // Infinite scroll waits out a rate limit instead of hitting it again.
     if (!nextCursor.value || loadingMore.value || isRateLimited()) return
     const seq = listSeq
-    const key = cacheKey.value
+    const key = currentKey.value
     const searching = !!preSearchSnapshot
     loadingMore.value = true
     try {
@@ -221,8 +273,8 @@ export const useTodoStore = defineStore('todo', () => {
       if (seq !== listSeq) return
       todos.value.push(...response.data.map((t: Todo) => ({ ...t, editing: false })))
       nextCursor.value = cursorOf(response.next)
-      // Search pages are not a folder view; keep them out of the folder cache.
-      if (!searching) cache.set(key, { todos: [...todos.value], cursor: nextCursor.value })
+      // Search pages are not a folder view; keep them out of the view cache.
+      if (!searching && key !== null) viewCache.commit(key, todos.value, nextCursor.value)
       else if (currentSearchKey) searchCache.update(currentSearchKey, { todos: [...todos.value], cursor: nextCursor.value })
     } catch {
       // The loaded pages stay; scrolling again retries. Aborts land here too and are ignored.
@@ -234,13 +286,6 @@ export const useTodoStore = defineStore('todo', () => {
   const changeFilter = async (type: (typeof filterOptions)[number]) => {
     if (filterType.value === type) return
     filterType.value = type
-    const key = cacheKey.value
-    const cached = cache.get(key)
-    if (cached) {
-      todos.value = [...cached.todos]
-      nextCursor.value = cached.cursor
-      return
-    }
     await loadTodos()
   }
 
@@ -266,9 +311,9 @@ export const useTodoStore = defineStore('todo', () => {
   /** Replaces a note in the list with a server copy, keeping its local editing state. */
   const replaceTodo = (updated: Todo) => {
     const index = todos.value.findIndex((t) => t.uuid === updated.uuid)
-    if (index === -1) return
-    todos.value[index] = { ...updated, editing: todos.value[index]!.editing ?? false }
-    invalidateOtherCaches()
+    if (index !== -1) todos.value[index] = { ...updated, editing: todos.value[index]!.editing ?? false }
+    // Cached views are updated even when the note is not on screen (e.g. reminders in another folder).
+    afterWrite([{ uuid: updated.uuid, note: updated }])
   }
 
   const reminderDismissListeners = new Set<(uuid: string) => void>()
@@ -344,7 +389,9 @@ export const useTodoStore = defineStore('todo', () => {
       if (!current.completed) await toggleTodoCompletion(current.uuid)
       return
     }
-    await api.updateTodo(todo.uuid, { completed: true, reminder_at: null, snoozed_until: null, recurrence_rule: 'none' })
+    const res = await api.updateTodo(todo.uuid, { completed: true, reminder_at: null, snoozed_until: null, recurrence_rule: 'none' })
+    if (res?.data?.uuid) afterWrite([{ uuid: todo.uuid, note: res.data }])
+    else viewCache.patch(todo.uuid, { completed: true, reminder_at: null, snoozed_until: null, recurrence_rule: 'none' })
     await cancelReminder(todo.uuid)
   }
 
@@ -375,7 +422,8 @@ export const useTodoStore = defineStore('todo', () => {
       })
     }
     todos.value.unshift(newTodo)
-    invalidateOtherCaches()
+    afterWrite([{ uuid: newTodo.uuid, note: newTodo, created: true }])
+    moveCounts(null, newTodo)
     if (newTodo.reminder_at) scheduleReminder(newTodo)
   }
 
@@ -431,12 +479,15 @@ export const useTodoStore = defineStore('todo', () => {
         payload = fd
       }
       const response = await api.updateTodo(updatedTodo.uuid, payload)
-      todos.value[index] = { ...response.data, editing: false }
-      invalidateOtherCaches()
+      // Find it again: the list may have changed (another view) while the request was in flight.
+      const i = todos.value.findIndex((t) => t.uuid === updatedTodo.uuid)
+      if (i !== -1) todos.value[i] = { ...response.data, editing: false }
+      afterWrite([{ uuid: updatedTodo.uuid, note: response.data }])
       if (response.data.reminder_at) scheduleReminder(response.data)
       else cancelReminder(updatedTodo.uuid)
     } catch {
-      todos.value[index] = previous
+      const i = todos.value.findIndex((t) => t.uuid === updatedTodo.uuid)
+      if (i !== -1) todos.value[i] = previous
       throw new Error('update failed')
     }
   }
@@ -458,82 +509,68 @@ export const useTodoStore = defineStore('todo', () => {
     }
   }
 
-  const bulkDeleteApply = (ids: string[]) => {
+  /**
+   * Optimistic change of the listed notes on screen. `transform` returns the new note, or null when
+   * it is gone for good. Cached views and counts follow at once; the returned snapshot is the undo.
+   */
+  const applyToNotes = (ids: string[], transform: (t: Todo) => Todo | null) => {
     const snapshot = [...todos.value]
-    todos.value = todos.value
-      .filter((t) => !(ids.includes(t.uuid) && t.deleted))
-      .map((t) => (ids.includes(t.uuid) ? { ...t, deleted: true } : t))
-    invalidateOtherCaches()
+    const changes: NoteChange[] = []
+    const next: Todo[] = []
+    for (const t of todos.value) {
+      if (!ids.includes(t.uuid)) {
+        next.push(t)
+        continue
+      }
+      const updated = transform(t)
+      changes.push({ uuid: t.uuid, note: updated })
+      moveCounts(t, updated)
+      if (updated) next.push(updated)
+    }
+    todos.value = next
+    afterWrite(changes)
     return snapshot
   }
+  const rollbackTo = (snapshot: Todo[]) => {
+    todos.value = snapshot
+    afterRollback()
+  }
+
+  const bulkDeleteApply = (ids: string[]) => applyToNotes(ids, (t) => (t.deleted ? null : { ...t, deleted: true }))
   const bulkDeleteCommit = async (ids: string[]) => {
     await api.bulkDelete(ids)
     ids.forEach(dismissReminder)
   }
-  const bulkDeleteRollback = (snapshot: Todo[]) => {
-    todos.value = snapshot
-  }
+  const bulkDeleteRollback = rollbackTo
 
-  const bulkPinApply = (ids: string[], pinned: boolean) => {
-    const snapshot = [...todos.value]
-    todos.value = todos.value.map((t) => (ids.includes(t.uuid) ? { ...t, pinned } : t))
-    invalidateOtherCaches()
-    return snapshot
-  }
+  const bulkPinApply = (ids: string[], pinned: boolean) => applyToNotes(ids, (t) => ({ ...t, pinned }))
   const bulkPinCommit = async (ids: string[], pinned: boolean) => {
     await api.bulkPin(ids, pinned)
   }
-  const bulkPinRollback = (snapshot: Todo[]) => {
-    todos.value = snapshot
-  }
+  const bulkPinRollback = rollbackTo
 
-  const deleteTodoApply = (id: string, isPermanentDelete: boolean) => {
-    const snapshot = [...todos.value]
-    if (isPermanentDelete) {
-      todos.value = todos.value.filter((t) => t.uuid !== id)
-    } else {
-      const index = todos.value.findIndex((t) => t.uuid === id)
-      if (index !== -1) todos.value[index] = { ...todos.value[index]!, deleted: true }
-    }
-    invalidateOtherCaches()
-    return snapshot
-  }
+  const deleteTodoApply = (id: string, isPermanentDelete: boolean) =>
+    applyToNotes([id], (t) => (isPermanentDelete ? null : { ...t, deleted: true }))
   const deleteTodoCommit = async (id: string) => {
     await api.deleteTodo(id)
     dismissReminder(id)
   }
-  const deleteTodoRollback = (snapshot: Todo[]) => {
-    todos.value = snapshot
-  }
+  const deleteTodoRollback = rollbackTo
 
-  const restoreTodoApply = (id: string) => {
-    const snapshot = [...todos.value]
-    const index = todos.value.findIndex((t) => t.uuid === id)
-    if (index !== -1) todos.value[index] = { ...todos.value[index]!, deleted: false }
-    invalidateOtherCaches()
-    return snapshot
-  }
+  const restoreTodoApply = (id: string) => applyToNotes([id], (t) => ({ ...t, deleted: false }))
   const restoreTodoCommit = async (id: string) => {
     const response = await api.updateTodo(id, { deleted: false })
     const index = todos.value.findIndex((t) => t.uuid === id)
     if (index !== -1) todos.value[index] = { ...response.data, editing: false }
+    if (response?.data?.uuid) afterWrite([{ uuid: id, note: response.data }])
   }
-  const restoreTodoRollback = (snapshot: Todo[]) => {
-    todos.value = snapshot
-  }
+  const restoreTodoRollback = rollbackTo
 
-  const bulkRestoreApply = (ids: string[]) => {
-    const snapshot = [...todos.value]
-    todos.value = todos.value.map((t) => (ids.includes(t.uuid) ? { ...t, deleted: false } : t))
-    invalidateOtherCaches()
-    return snapshot
-  }
+  const bulkRestoreApply = (ids: string[]) => applyToNotes(ids, (t) => ({ ...t, deleted: false }))
   const bulkRestoreCommit = async (ids: string[]) => {
     await api.bulkRestore(ids)
   }
-  const bulkRestoreRollback = (snapshot: Todo[]) => {
-    todos.value = snapshot
-  }
+  const bulkRestoreRollback = rollbackTo
 
   const savePendingOrder = (order: string[] | null) => {
     pendingReorder.value = order
@@ -593,17 +630,24 @@ export const useTodoStore = defineStore('todo', () => {
     })
 
     savePendingOrder(null)
+    // Reorder is in place for this view; cross-folder views order these notes differently.
+    commitView()
+    searchCache.clear()
+    viewCache.markStaleWhere((k) => viewFolder(k) === null, screenKey())
   }
 
   const reorderRollback = (snapshot: Todo[]) => {
     todos.value = snapshot
     savePendingOrder(null)
+    commitView()
   }
 
+  /** Blanks the list on screen (leaving trash/archive). Cached views stay for the next visit. */
   const clearTodos = () => {
     todos.value = []
     nextCursor.value = null
     initialLoad.value = true
+    currentKey.value = null
   }
 
   let preSearchSnapshot: { todos: Todo[]; cursor: string | null; filter: typeof filterType.value; incomplete: boolean } | null = null
@@ -663,8 +707,10 @@ export const useTodoStore = defineStore('todo', () => {
     searchIncludesArchived.value = false
     if (preSearchSnapshot) {
       const { incomplete } = preSearchSnapshot
-      todos.value = preSearchSnapshot.todos
-      nextCursor.value = preSearchSnapshot.cursor
+      // The cached view got every edit made during the search; the snapshot did not.
+      const cached = currentKey.value !== null ? viewCache.entry(currentKey.value) : undefined
+      todos.value = cached ? cached.value.todos.map((t) => ({ ...t, editing: false })) : preSearchSnapshot.todos
+      nextCursor.value = cached ? cached.value.cursor : preSearchSnapshot.cursor
       filterType.value = preSearchSnapshot.filter
       preSearchSnapshot = null
       loading.value = false
@@ -702,11 +748,6 @@ export const useTodoStore = defineStore('todo', () => {
       if (src) src.note_count = Math.max(0, (src.note_count ?? 0) - 1)
       if (dst) dst.note_count = (dst.note_count ?? 0) + 1
     }
-    const invalidate = () => {
-      // During search the visible list is search results, so don't write it into a folder cache.
-      if (searching) cache.clear()
-      else invalidateOtherCaches()
-    }
 
     if (inList) {
       if (showsTarget) todos.value[index] = { ...previous, folder: folderUuid }
@@ -716,7 +757,7 @@ export const useTodoStore = defineStore('todo', () => {
     }
     if (snapshotTodo) preSearchSnapshot!.todos.splice(snapshotIndex, 1)
     adjustCounts(fromFolder, folderUuid)
-    invalidate()
+    commitView()
 
     try {
       const response = await api.updateTodo(uuid, { folder: folderUuid })
@@ -725,7 +766,8 @@ export const useTodoStore = defineStore('todo', () => {
         const i = todos.value.findIndex((t) => t.uuid === uuid)
         if (i !== -1) todos.value[i] = { ...updated, editing: false }
       }
-      invalidate()
+      // Source view loses it, a cached target view is marked stale (position unknown).
+      afterWrite([{ uuid, note: updated?.uuid ? updated : { ...previous, folder: folderUuid } }])
     } catch {
       const i = todos.value.findIndex((t) => t.uuid === uuid)
       if (inList) {
@@ -738,18 +780,85 @@ export const useTodoStore = defineStore('todo', () => {
         preSearchSnapshot.todos.splice(Math.min(snapshotIndex, preSearchSnapshot.todos.length), 0, snapshotTodo)
       }
       adjustCounts(folderUuid, fromFolder)
-      invalidate()
+      commitView()
       throw new Error('move failed')
     }
   }
 
-  const invalidateOtherCaches = () => {
-    // Any write can change which notes match a query; cached search results are cheap to drop.
+  /** The cached view the store edits directly (the one on screen), or null while search results show. */
+  const screenKey = () => (preSearchSnapshot ? null : currentKey.value)
+
+  /** Saves local edits of the view on screen into its cache entry (keeps its age). */
+  const commitView = () => {
+    const key = screenKey()
+    if (key !== null) viewCache.commit(key, todos.value, nextCursor.value)
+  }
+
+  type NoteChange = { uuid: string; note: Todo | null; created?: boolean }
+
+  /**
+   * After a write: keep every cached view correct in place (frontend-requests.md §3) instead of
+   * dropping them, drop cached searches, and schedule a folder-count revalidation.
+   * `note: null` means the note is gone (permanent delete).
+   */
+  const afterWrite = (changes: NoteChange[]) => {
     searchCache.clear()
-    for (const key of cache.keys()) {
-      if (key !== cacheKey.value) cache.delete(key)
+    commitView()
+    for (const c of changes) viewCache.propagate(c.uuid, c.note, { skip: screenKey(), created: c.created })
+    useFolderStore().revalidateSoon?.()
+  }
+
+  /** Rollback of an optimistic change whose exact inverse is unknown: refetch other views on next visit. */
+  const afterRollback = () => {
+    searchCache.clear()
+    commitView()
+    viewCache.markAllStale(screenKey())
+    useFolderStore().revalidateSoon?.()
+  }
+
+  /** FE-14: keep sidebar counts right locally; the debounced folder revalidation corrects drift. */
+  const shiftCount = (note: Todo | null | undefined, delta: number) => {
+    if (!note) return
+    const folderStore = useFolderStore()
+    if (note.deleted) {
+      if (typeof folderStore.trashCount === 'number') folderStore.trashCount = Math.max(0, folderStore.trashCount + delta)
+    } else if (note.is_archived) {
+      if (typeof folderStore.archiveCount === 'number') folderStore.archiveCount = Math.max(0, folderStore.archiveCount + delta)
+    } else {
+      const folder = folderStore.folders.find((f) => f.uuid === note.folder)
+      if (folder) folder.note_count = Math.max(0, (folder.note_count ?? 0) + delta)
     }
-    cache.set(cacheKey.value, { todos: [...todos.value], cursor: nextCursor.value })
+  }
+  const moveCounts = (from: Todo | null | undefined, to: Todo | null | undefined) => {
+    shiftCount(from, -1)
+    shiftCount(to, 1)
+  }
+
+  /** Empty trash succeeded: drop deleted notes locally. */
+  const emptyTrashLocal = () => {
+    todos.value = todos.value.filter((t) => !t.deleted)
+    viewCache.delete('deleted_only=true')
+    const folderStore = useFolderStore()
+    if (typeof folderStore.trashCount === 'number') folderStore.trashCount = 0
+    afterWrite([])
+  }
+
+  /** A folder was deleted or unarchived: its notes moved in ways only the server knows. */
+  const forgetFolder = (folderUuid: string) => {
+    viewCache.dropWhere((k) => viewFolder(k) === folderUuid, (t) => t.folder === folderUuid, screenKey())
+    viewCache.markAllStale(screenKey())
+    searchCache.clear()
+  }
+
+  /** Logout / account cleared: nothing cached may survive into the next session. */
+  const resetCaches = () => {
+    beginList()
+    viewCache.clear()
+    searchCache.clear()
+    currentKey.value = null
+    preSearchSnapshot = null
+    currentSearchKey = null
+    lastLoad = () => Promise.resolve()
   }
 
   const pinnedTodos = computed(() => filteredTodos.value.filter((t) => t.pinned).sort((a, b) => (b.order_id ?? 0) - (a.order_id ?? 0)))
@@ -779,6 +888,10 @@ export const useTodoStore = defineStore('todo', () => {
     loadMore,
     changeFilter,
     refreshTodos,
+    revalidate,
+    emptyTrashLocal,
+    forgetFolder,
+    resetCaches,
     refreshing,
     gridVersion,
     addTodo,
