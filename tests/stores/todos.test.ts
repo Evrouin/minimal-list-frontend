@@ -35,6 +35,15 @@ const mockApi = {
 
 vi.stubGlobal('useTodoApi', () => mockApi)
 
+const mockReminders = {
+  schedule: vi.fn(),
+  cancel: vi.fn(),
+  syncAll: vi.fn(),
+  syncFromServer: vi.fn(),
+}
+
+vi.stubGlobal('useReminders', () => mockReminders)
+
 describe('Todo Store', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -203,6 +212,55 @@ describe('Todo Store', () => {
       await store.advanceReminder(makeTodo({ uuid: 'b', reminder_at: '2099-01-01T09:00:00Z', recurrence_rule: 'weekly' })),
     ).toBeNull()
     expect(mockApi.advanceReminder).not.toHaveBeenCalled()
+  })
+
+  it('should cancel the reminder when archiving', async () => {
+    mockApi.archiveNote.mockResolvedValue({ data: {} })
+    const store = useTodoStore()
+    store.todos = [makeTodo({ uuid: 'test-uuid-1', reminder_at: '2099-01-01T09:00:00Z' })]
+    const dismissed: string[] = []
+    store.onReminderDismissed((uuid) => dismissed.push(uuid))
+    await store.archiveNote('test-uuid-1')
+    expect(mockReminders.cancel).toHaveBeenCalledWith('test-uuid-1')
+    expect(dismissed).toEqual(['test-uuid-1'])
+  })
+
+  it('should reschedule from the server copy when unarchiving', async () => {
+    const restored = makeTodo({ uuid: 'test-uuid-1', reminder_at: '2099-01-01T09:00:00Z' })
+    mockApi.unarchiveNote.mockResolvedValue({ data: restored })
+    const store = useTodoStore()
+    store.todos = [makeTodo({ uuid: 'test-uuid-1', is_archived: true, reminder_at: '2099-01-01T09:00:00Z' })]
+    await store.unarchiveNote('test-uuid-1')
+    expect(mockReminders.schedule).toHaveBeenCalledWith(expect.objectContaining({ uuid: 'test-uuid-1', is_archived: false }))
+  })
+
+  it('should put the note back when an archive is undone', async () => {
+    const note = makeTodo({ uuid: 'test-uuid-1' })
+    mockApi.archiveNote.mockResolvedValue({ data: {} })
+    mockApi.unarchiveNote.mockResolvedValue({ data: note })
+    const store = useTodoStore()
+    store.todos = [note]
+    const removed = await store.archiveNote('test-uuid-1')
+    expect(store.todos).toHaveLength(0)
+    await store.unarchiveNote('test-uuid-1', removed ?? undefined)
+    expect(store.todos.map((t) => t.uuid)).toEqual(['test-uuid-1'])
+  })
+
+  it('should hide notes and cancel reminders of an archived folder', () => {
+    const store = useTodoStore()
+    store.todos = [makeTodo({ uuid: 'a', folder: 'f1', reminder_at: '2099-01-01T09:00:00Z' }), makeTodo({ uuid: 'b', folder: 'f2' })]
+    store.markFolderArchived('f1')
+    expect(store.todos.find((t) => t.uuid === 'a')!.is_archived).toBe(true)
+    expect(store.todos.find((t) => t.uuid === 'b')!.is_archived).toBe(false)
+    expect(mockReminders.cancel).toHaveBeenCalledWith('a')
+    expect(mockReminders.cancel).not.toHaveBeenCalledWith('b')
+  })
+
+  it('should cancel the reminder after a delete is committed', async () => {
+    mockApi.deleteTodo.mockResolvedValue({ data: { success: true } })
+    const store = useTodoStore()
+    await store.deleteTodoCommit('test-uuid-1')
+    expect(mockReminders.cancel).toHaveBeenCalledWith('test-uuid-1')
   })
 
   it('should fetch trash and set filterType to deleted', async () => {
