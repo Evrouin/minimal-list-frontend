@@ -27,7 +27,7 @@ export default defineNuxtConfig({
       script: [
         {
           innerHTML:
-            "(function(){var t=localStorage.getItem('theme')||'dark';document.documentElement.setAttribute('data-theme',t);document.querySelector('meta[name=theme-color]')?.setAttribute('content',t==='light'?'#f1f3f4':'#1e2939')})()",
+            "(function(){var p=localStorage.getItem('theme'),t=p==='light'?'light':p==='system'&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);document.querySelector('meta[name=theme-color]')?.setAttribute('content',t==='light'?'#f1f3f4':'#1e2939')})()",
           tagPosition: 'head',
         },
         { src: 'https://www.googletagmanager.com/gtag/js?id=G-JHQMQRX3QT', async: true },
