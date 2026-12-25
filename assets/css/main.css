@@ -1,17 +1,64 @@
 @import 'tailwindcss';
 
-html,
-body {
-  overscroll-behavior: none;
-  background-color: #1f2937;
-}
+/*
+ * Design tokens
+ * -------------
+ * Semantic colors are defined once here (dark = default, light = [data-theme='light']).
+ * Use them as Tailwind utilities: bg-bg, bg-surface, bg-surface-raised, bg-surface-sunken,
+ * text-ink, text-ink-muted, text-ink-subtle, text-ink-faint, border-line, text-accent,
+ * text-accent-ink, text-danger, text-danger-ink, text-success, text-warning, bg-scrim, bg-brand.
+ *
+ * Text tiers (contrast on bg and surface, both themes):
+ *   ink         primary text
+ *   ink-muted   secondary text                     (>= 6.6:1)
+ *   ink-subtle  meta, labels, hints                (>= 4.5:1)
+ *   ink-faint   placeholders, disabled, decorative (>= 3:1, also on surface-sunken)
+ * Ink tiers are alpha colors so they keep their contrast on the colored note backgrounds.
+ *
+ * The gray/white remap in [data-theme='light'] below is a migration shim: it keeps
+ * not-yet-migrated `bg-gray-*` / `text-white` classes working. New code uses the tokens.
+ */
+@theme {
+  --font-sans: 'JetBrains Mono', monospace;
 
-[data-theme='light'],
-[data-theme='light'] body {
-  background-color: #f1f3f4;
+  --color-bg: #1e2939; /* tailwind v4 gray-800 */
+  --color-surface: #364153; /* gray-700: cards, dialogs */
+  --color-surface-raised: #101828; /* gray-900: toasts, banners, fab */
+  --color-surface-sunken: #4a5565; /* gray-600: inputs, secondary buttons */
+  --color-ink: #ffffff;
+  --color-ink-muted: rgb(255 255 255 / 0.75);
+  --color-ink-subtle: rgb(255 255 255 / 0.6);
+  --color-ink-faint: rgb(255 255 255 / 0.48);
+  --color-line: rgb(255 255 255 / 0.12);
+  --color-accent: #51a2ff; /* blue-400: fills, icons */
+  --color-accent-ink: #8ec5ff; /* blue-300: accent text on surface */
+  --color-danger: #ff6467; /* red-400: fills, icons */
+  --color-danger-ink: #ffa2a2; /* red-300: danger text on surface */
+  --color-success: #7bf1a8; /* green-300 */
+  --color-warning: #fdc700; /* yellow-400 */
+  --color-scrim: rgb(0 0 0 / 0.6);
+  --color-brand: #4f6082; /* logo slate */
 }
 
 [data-theme='light'] {
+  --color-bg: #f1f3f4;
+  --color-surface: #ffffff;
+  --color-surface-raised: #ffffff;
+  --color-surface-sunken: #f8f9fa;
+  --color-ink: #202124;
+  --color-ink-muted: rgb(32 33 36 / 0.8);
+  --color-ink-subtle: rgb(32 33 36 / 0.7);
+  --color-ink-faint: rgb(32 33 36 / 0.55);
+  --color-line: rgb(32 33 36 / 0.2);
+  --color-accent: #1a73e8;
+  --color-accent-ink: #1967d2;
+  --color-danger: #d93025;
+  --color-danger-ink: #b3261e;
+  --color-success: #188038;
+  --color-warning: #8a4a00;
+  --color-scrim: rgb(0 0 0 / 0.3);
+
+  /* migration shim: palette remap for un-migrated classes */
   --color-gray-50: #202124;
   --color-gray-100: #202124;
   --color-gray-200: #3c4043;
@@ -25,25 +72,34 @@ body {
   --color-gray-950: #dadce0;
   --color-white: #202124;
 
-  --color-blue-300: #1a73e8;
+  --color-blue-200: #174ea6;
+  --color-blue-300: #1967d2;
   --color-blue-400: #1a73e8;
   --color-blue-500: #1a73e8;
-  --color-red-300: #d93025;
-  --color-red-400: #d93025;
+  --color-red-200: #8c1d18;
+  --color-red-300: #b3261e;
+  --color-red-400: #b3261e;
   --color-red-500: #d93025;
   --color-green-300: #188038;
   --color-green-400: #188038;
-  --color-yellow-400: #a85a00;
+  --color-green-500: #188038;
+  --color-yellow-300: #8a4a00;
+  --color-yellow-400: #8a4a00;
   --color-yellow-500: #a85a00;
+  --color-orange-300: #a04e00;
+  --color-orange-400: #a04e00;
+  --color-orange-500: #e8710a;
+}
+
+html,
+body {
+  overscroll-behavior: none;
+  background-color: var(--color-bg);
 }
 
 /* Prevent horizontal scroll on main containers */
 .flex.min-h-screen {
   overflow-x: hidden;
-}
-
-@theme {
-  --font-sans: 'JetBrains Mono', monospace;
 }
 
 .fade-enter-active,

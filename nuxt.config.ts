@@ -11,7 +11,7 @@ export default defineNuxtConfig({
       title: 'minimal list',
       meta: [
         { name: 'description', content: 'a minimalist space for your notes and recordings. built to keep you focused.' },
-        { name: 'theme-color', content: '#1f2937' },
+        { name: 'theme-color', content: '#1e2939' },
         { property: 'og:title', content: 'minimal list' },
         { property: 'og:description', content: 'a minimalist note-taking app with rich text editing, voice recording and reminders' },
         { property: 'og:type', content: 'website' },
@@ -27,7 +27,7 @@ export default defineNuxtConfig({
       script: [
         {
           innerHTML:
-            "(function(){var t=localStorage.getItem('theme')||'dark';document.documentElement.setAttribute('data-theme',t);document.querySelector('meta[name=theme-color]')?.setAttribute('content',t==='light'?'#F1F3F4':'#1f2937')})()",
+            "(function(){var t=localStorage.getItem('theme')||'dark';document.documentElement.setAttribute('data-theme',t);document.querySelector('meta[name=theme-color]')?.setAttribute('content',t==='light'?'#f1f3f4':'#1e2939')})()",
           tagPosition: 'head',
         },
         { src: 'https://www.googletagmanager.com/gtag/js?id=G-JHQMQRX3QT', async: true },

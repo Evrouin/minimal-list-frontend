@@ -4,8 +4,8 @@
   "description": "minimal note-taking app",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#1f2937",
-  "theme_color": "#1f2937",
+  "background_color": "#1e2939",
+  "theme_color": "#1e2939",
   "icons": [
     {
       "src": "/favicon.png",

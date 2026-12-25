@@ -1,6 +1,6 @@
 export type Theme = 'dark' | 'light'
 
-const THEME_COLORS: Record<Theme, string> = { dark: '#1f2937', light: '#F1F3F4' }
+const THEME_COLORS: Record<Theme, string> = { dark: '#1e2939', light: '#f1f3f4' }
 
 const theme = ref<Theme>('dark')
 
