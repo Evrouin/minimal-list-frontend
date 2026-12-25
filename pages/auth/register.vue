@@ -64,7 +64,7 @@ const handleGoogleSignUp = async () => {
             type="email"
             placeholder="user@example.com"
             class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-white/30 focus:outline-none md:py-2.5"
-          />
+          >
         </div>
       </div>
 
@@ -77,7 +77,7 @@ const handleGoogleSignUp = async () => {
             type="password"
             placeholder="min 8 characters"
             class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-white/30 focus:outline-none md:py-2.5"
-          />
+          >
         </div>
         <div>
           <label for="reg-password2" class="mb-1 block text-xs text-white/40">confirm password</label>
@@ -87,7 +87,7 @@ const handleGoogleSignUp = async () => {
             type="password"
             placeholder="confirm password"
             class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-white/30 focus:outline-none md:py-2.5"
-          />
+          >
         </div>
       </div>
 

@@ -138,7 +138,7 @@ const handleGoogleLogin = async () => {
             type="email"
             placeholder="user@example.com"
             class="w-full rounded-lg bg-gray-600 px-3 py-4 text-xs text-white placeholder-white/30 focus:outline-none md:py-2.5"
-          />
+          >
         </div>
         <div>
           <label for="login-password" class="mb-1 block text-xs text-white/40">password</label>
@@ -149,7 +149,7 @@ const handleGoogleLogin = async () => {
               :type="showPassword ? 'text' : 'password'"
               placeholder="password"
               class="w-full rounded-lg bg-gray-600 px-3 py-4 pr-9 text-xs text-white placeholder-white/30 focus:outline-none md:py-2.5"
-            />
+            >
             <button
               type="button"
               class="absolute top-1/2 right-2 -translate-y-1/2 text-white/30 hover:text-white/60"
