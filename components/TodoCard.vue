@@ -130,61 +130,71 @@ const cardClasses = computed(() => [
         @click.stop
       >
       <!-- eslint-enable vue/no-mutating-props -->
-      <div
-        class="pointer-events-none flex items-center gap-1 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100"
-        :class="todo.editing && 'pointer-events-auto opacity-100'"
-        @click.stop
-      >
-        <template v-if="!todo.deleted && !todo.is_archived">
-          <button
-            class="cursor-pointer rounded px-1 py-0.5 text-xs hover:text-gray-200"
-            :class="pinned ? 'text-blue-400 hover:text-blue-300' : 'text-gray-400'"
-            :title="pinned ? 'Unpin' : 'Pin'"
-            @click="emit('toggle-pin')"
-          >
-            <Icon name="mdi:pin" />
-          </button>
-          <button
-            class="-mt-0.5 cursor-pointer rounded px-1 py-0.5 text-xs text-gray-400 hover:text-gray-200"
-            :title="`Delete ${todo.title}`"
-            @click="emit('request-delete')"
-          >
-            <Icon name="uil:trash" />
-          </button>
-          <button
-            class="-mt-0.5 cursor-pointer rounded px-1 py-0.5 text-xs text-gray-400 hover:text-gray-200"
-            title="Archive"
-            @click="emit('request-archive')"
-          >
-            <Icon name="uil:archive" />
-          </button>
-          <button
-            v-if="showComplete"
-            class="mb-px cursor-pointer rounded px-1 py-0.5 text-xs text-gray-400 hover:text-gray-200"
-            :class="isTaskFolder && 'pointer-events-auto opacity-100'"
-            :title="todo.completed ? 'Mark as incomplete' : 'Mark as complete'"
-            @click="emit('toggle-completion')"
-          >
-            <Icon :name="todo.completed ? 'uil:check-circle' : 'uil:circle'" />
-          </button>
-        </template>
-        <template v-else>
-          <button
-            class="-mt-[2.5px] cursor-pointer rounded px-1 py-0.5 text-xs text-gray-400 hover:text-gray-200"
-            :title="todo.is_archived ? 'Unarchive' : 'Restore'"
-            @click="emit('restore')"
-          >
-            <Icon :name="todo.is_archived ? 'uil:archive-alt' : 'uil:redo'" />
-          </button>
-          <button
-            v-if="!todo.is_archived"
-            class="-mt-0.5 cursor-pointer rounded px-1 py-0.5 text-xs text-gray-400 hover:text-gray-200"
-            title="Delete permanently"
-            @click="emit('request-delete')"
-          >
-            <Icon name="uil:trash" />
-          </button>
-        </template>
+      <div class="flex items-center gap-1">
+        <div
+          class="pointer-events-none flex items-center gap-1 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100"
+          :class="todo.editing && 'pointer-events-auto opacity-100'"
+          @click.stop
+        >
+          <template v-if="!todo.deleted && !todo.is_archived">
+            <button
+              class="cursor-pointer rounded px-1 py-0.5 text-xs hover:text-gray-200"
+              :class="pinned ? 'text-blue-400 hover:text-blue-300' : 'text-gray-400'"
+              :title="pinned ? 'Unpin' : 'Pin'"
+              @click="emit('toggle-pin')"
+            >
+              <Icon name="mdi:pin" />
+            </button>
+            <button
+              class="-mt-0.5 cursor-pointer rounded px-1 py-0.5 text-xs text-gray-400 hover:text-gray-200"
+              :title="`Delete ${todo.title}`"
+              @click="emit('request-delete')"
+            >
+              <Icon name="uil:trash" />
+            </button>
+            <button
+              class="-mt-0.5 cursor-pointer rounded px-1 py-0.5 text-xs text-gray-400 hover:text-gray-200"
+              title="Archive"
+              @click="emit('request-archive')"
+            >
+              <Icon name="uil:archive" />
+            </button>
+            <button
+              v-if="showComplete && !isTaskFolder"
+              class="mb-px cursor-pointer rounded px-1 py-0.5 text-xs text-gray-400 hover:text-gray-200"
+              :title="todo.completed ? 'Mark as incomplete' : 'Mark as complete'"
+              @click="emit('toggle-completion')"
+            >
+              <Icon :name="todo.completed ? 'uil:check-circle' : 'uil:circle'" />
+            </button>
+          </template>
+          <template v-else>
+            <button
+              class="-mt-[2.5px] cursor-pointer rounded px-1 py-0.5 text-xs text-gray-400 hover:text-gray-200"
+              :title="todo.is_archived ? 'Unarchive' : 'Restore'"
+              @click="emit('restore')"
+            >
+              <Icon :name="todo.is_archived ? 'uil:archive-alt' : 'uil:redo'" />
+            </button>
+            <button
+              v-if="!todo.is_archived"
+              class="-mt-0.5 cursor-pointer rounded px-1 py-0.5 text-xs text-gray-400 hover:text-gray-200"
+              title="Delete permanently"
+              @click="emit('request-delete')"
+            >
+              <Icon name="uil:trash" />
+            </button>
+          </template>
+        </div>
+        <!-- Task cards: complete button always visible, outside the hover-only container (B-06) -->
+        <button
+          v-if="isTaskFolder && !todo.deleted && !todo.is_archived"
+          class="mb-px cursor-pointer rounded px-1 py-0.5 text-xs text-gray-400 hover:text-gray-200"
+          :title="todo.completed ? 'Mark as incomplete' : 'Mark as complete'"
+          @click.stop="emit('toggle-completion')"
+        >
+          <Icon :name="todo.completed ? 'uil:check-circle' : 'uil:circle'" />
+        </button>
       </div>
     </div>
     <!-- eslint-disable-next-line vue/no-v-html -->
