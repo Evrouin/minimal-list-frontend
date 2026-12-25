@@ -11,6 +11,7 @@ export interface User {
   is_verified: boolean
   role: number
   scheduled_deletion_at: string | null
+  created_at: string
 }
 
 export interface AuthTokens {
