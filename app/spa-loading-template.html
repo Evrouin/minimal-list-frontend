@@ -14,10 +14,19 @@
     z-index: 9999;
   "
 >
-  <span style="font-family: 'JetBrains Mono', monospace; font-size: 1.25rem; font-weight: 700; text-transform: lowercase">
+  <span
+    id="spa-loading-mark"
+    style="display: inline-flex; align-items: center; gap: 10px; font-family: 'JetBrains Mono', monospace; font-size: 1.25rem; font-weight: 700"
+  >
+    <svg width="25" height="24" viewBox="0 0 36 34" fill="currentColor" aria-hidden="true">
+      <rect x="0" y="0" width="28" height="6" rx="3" />
+      <rect x="0" y="12" width="36" height="6" rx="3" />
+      <rect x="0" y="24" width="12" height="6" rx="3" />
+      <rect x="17" y="20" width="4" height="14" rx="2" />
+    </svg>
     minimal list
   </span>
-  <svg width="20" height="20" viewBox="0 0 24 24" style="animation: spin 1s linear infinite">
+  <svg id="spa-loading-spinner" width="20" height="20" viewBox="0 0 24 24" style="animation: spin 1s linear infinite">
     <circle cx="12" cy="12" r="10" stroke-width="3" fill="none" />
     <path d="M12 2a10 10 0 0 1 10 10" stroke-width="3" fill="none" stroke-linecap="round" />
   </svg>
@@ -33,9 +42,9 @@
       var l = localStorage.getItem('theme') === 'light'
       var d = document.getElementById('spa-loading')
       d.style.backgroundColor = l ? '#f1f3f4' : '#1e2939'
-      d.querySelector('span').style.color = l ? '#202124' : '#ffffff'
-      d.querySelector('circle').setAttribute('stroke', l ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.15)')
-      d.querySelector('path').setAttribute('stroke', l ? 'rgba(0,0,0,0.3)' : 'rgba(255,255,255,0.4)')
+      document.getElementById('spa-loading-mark').style.color = l ? '#202124' : '#ffffff'
+      d.querySelector('#spa-loading-spinner circle').setAttribute('stroke', l ? 'rgba(0,0,0,0.1)' : 'rgba(255,255,255,0.15)')
+      d.querySelector('#spa-loading-spinner path').setAttribute('stroke', l ? 'rgba(0,0,0,0.3)' : 'rgba(255,255,255,0.4)')
     })()
   </script>
 </div>
