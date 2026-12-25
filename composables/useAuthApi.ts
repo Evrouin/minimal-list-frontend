@@ -8,6 +8,8 @@ import type {
   PasswordResetConfirmPayload,
 } from '../types/auth'
 
+let sessionsHeaderUnsupported = false
+
 export const useAuthApi = () => {
   const { request } = useApiFetch()
   const base = '/api/auth'
@@ -71,9 +73,23 @@ export const useAuthApi = () => {
 
     deleteAccount: (password?: string) => request(`${base}/delete-account/`, { method: 'DELETE', body: password ? { password } : {} }),
 
-    listSessions: (refresh?: string) => {
-      const params = refresh ? `?refresh=${encodeURIComponent(refresh)}` : ''
-      return request<import('~/types/auth').Session[]>(`${base}/sessions/${params}`)
+    /**
+     * The current refresh token goes in the X-Refresh-Token header, not the URL (C-08), so it stays
+     * out of logs and history. A backend whose CORS config does not allow that header yet fails the
+     * preflight (no response at all); then this falls back once to the old `?refresh=` query.
+     */
+    listSessions: async (refresh?: string) => {
+      type Sessions = import('~/types/auth').Session[]
+      if (!refresh) return request<Sessions>(`${base}/sessions/`)
+      if (!sessionsHeaderUnsupported) {
+        try {
+          return await request<Sessions>(`${base}/sessions/`, { headers: { 'X-Refresh-Token': refresh } })
+        } catch (e) {
+          if (!(e as { network?: boolean })?.network) throw e
+          sessionsHeaderUnsupported = true
+        }
+      }
+      return request<Sessions>(`${base}/sessions/?refresh=${encodeURIComponent(refresh)}`)
     },
 
     revokeSession: (id: number) => request(`${base}/sessions/${id}/`, { method: 'DELETE' }),

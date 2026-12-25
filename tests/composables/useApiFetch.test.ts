@@ -239,6 +239,21 @@ describe('useApiFetch rate limits', () => {
   })
 })
 
+describe('network errors', () => {
+  it('reports a request without any response as a network error, retried once for GET', async () => {
+    vi.clearAllMocks()
+    vi.useFakeTimers()
+    localStorage.setItem('auth_tokens', JSON.stringify({ access: 'a', refresh: 'r' }))
+    vi.stubGlobal('useRuntimeConfig', () => ({ public: { authApiBase: 'http://api.test/api/auth' } }))
+    fetchMock.mockRejectedValue(new Error('fetch failed'))
+    const p = useApiFetch().request('/api/notes/').catch((e: unknown) => e)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(await p).toMatchObject({ statusCode: 0, network: true })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    vi.useRealTimers()
+  })
+})
+
 describe('proactive refresh (FE-16)', () => {
   const b64url = (obj: unknown) => btoa(JSON.stringify(obj)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
   const jwt = (expInSeconds: number) => `h.${b64url({ exp: Math.floor(Date.now() / 1000) + expInSeconds })}.s`

@@ -209,7 +209,9 @@ export const useApiFetch = () => {
         throw Object.assign(new Error('aborted'), { name: 'AbortError', aborted: true, statusCode: 0 })
       }
       const error = err as FetchError
-      const status = error.response?.status || 500
+      // No response at all: network down, timeout, or a blocked CORS preflight.
+      if (!error.response) throw Object.assign(new Error("can't reach the server"), { statusCode: 0, network: true })
+      const status = error.response.status || 500
       const message = parseErrorMessage(error.response?._data)
       return handleErrorStatus<T>(error, status, message, tokens, url, opts)
     }
