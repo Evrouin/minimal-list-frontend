@@ -94,7 +94,7 @@ const initGrid = () => {
       createElement: (item: Item) => {
         const el = document.createElement('div')
         const height = item.getElement()?.offsetHeight ?? 0
-        el.style.cssText = `width:100%;height:${height}px;border-radius:0.5rem;background:rgba(255,255,255,0.05);`
+        el.style.cssText = `width:100%;height:${height}px;border-radius:var(--radius-md);border:1.5px dashed color-mix(in srgb, var(--color-ink) 25%, transparent);background:color-mix(in srgb, var(--color-ink) 4%, transparent);`
         return el
       },
     },
