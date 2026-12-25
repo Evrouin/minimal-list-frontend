@@ -238,3 +238,50 @@ describe('useApiFetch rate limits', () => {
     expect(clearAuth).not.toHaveBeenCalled()
   })
 })
+
+describe('proactive refresh (FE-16)', () => {
+  const b64url = (obj: unknown) => btoa(JSON.stringify(obj)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  const jwt = (expInSeconds: number) => `h.${b64url({ exp: Math.floor(Date.now() / 1000) + expInSeconds })}.s`
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    localStorage.clear()
+    rateLimit.resetRateLimit()
+    storeState.biometricLocked = false
+    vi.stubGlobal('useRuntimeConfig', () => ({ public: { authApiBase: 'http://api.test/api/auth' } }))
+  })
+
+  it('refreshes when the access token expires within 60 s', async () => {
+    localStorage.setItem('auth_tokens', JSON.stringify({ access: jwt(30), refresh: jwt(3600) }))
+    fetchMock.mockResolvedValue({ access: 'new', refresh: 'r2' })
+    expect(await useApiFetch().refreshIfExpiringSoon(60)).toBe(true)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('does nothing while the access token is still good', async () => {
+    localStorage.setItem('auth_tokens', JSON.stringify({ access: jwt(600), refresh: jwt(3600) }))
+    expect(await useApiFetch().refreshIfExpiringSoon(60)).toBe(false)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('shares one refresh between concurrent resumes', async () => {
+    localStorage.setItem('auth_tokens', JSON.stringify({ access: jwt(10), refresh: jwt(3600) }))
+    let resolve!: (v: unknown) => void
+    fetchMock.mockReturnValue(new Promise((r) => (resolve = r)))
+    const { refreshIfExpiringSoon } = useApiFetch()
+    const a = refreshIfExpiringSoon()
+    const b = refreshIfExpiringSoon()
+    resolve({ access: 'x', refresh: 'y' })
+    await Promise.all([a, b])
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('skips while biometric-locked or with an expired refresh token', async () => {
+    localStorage.setItem('auth_tokens', JSON.stringify({ access: jwt(-10), refresh: jwt(-1) }))
+    expect(await useApiFetch().refreshIfExpiringSoon()).toBe(false)
+    localStorage.setItem('auth_tokens', JSON.stringify({ access: jwt(-10), refresh: jwt(3600) }))
+    storeState.biometricLocked = true
+    expect(await useApiFetch().refreshIfExpiringSoon()).toBe(false)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})

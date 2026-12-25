@@ -1,7 +1,8 @@
 import type { FetchError, RequestOptions } from '~/types/api'
 import { isAbortError, isRateLimitResponse, parseRetryAfter, withRetry } from '~/utils/retryPolicy'
-import { noteRateLimited, rateLimitMessage } from '~/composables/useRateLimit'
+import { isRateLimited, noteRateLimited, rateLimitMessage } from '~/composables/useRateLimit'
 import { reportNetworkError, reportReachable } from '~/composables/useOnline'
+import { isJwtExpired } from '~/utils/jwt'
 
 export interface ApiError {
   statusCode: number
@@ -142,6 +143,20 @@ export const useApiFetch = () => {
     return refreshPromise
   }
 
+  /**
+   * FE-16: on resume / tab visible, refresh before the first request needs it when the access token
+   * expires within `withinSeconds`. Shares the single in-flight refresh. Resolves true when it refreshed.
+   * Never runs while biometric-locked, rate limited, or with an expired refresh token.
+   */
+  const refreshIfExpiringSoon = async (withinSeconds = 60): Promise<boolean> => {
+    const tokens = readTokens()
+    if (!tokens?.access || !tokens.refresh) return false
+    if (!isJwtExpired(tokens.access, withinSeconds)) return false
+    if (isJwtExpired(tokens.refresh) || useAuthStore().biometricLocked || isRateLimited()) return false
+    await refreshAccessToken()
+    return true
+  }
+
   const parseErrorMessage = (data: Record<string, unknown> | undefined): string => {
     if (!data) return 'something went wrong'
     if (typeof data.detail === 'string') return data.detail
@@ -200,5 +215,5 @@ export const useApiFetch = () => {
     }
   }
 
-  return { request, refreshAccessToken }
+  return { request, refreshAccessToken, refreshIfExpiringSoon }
 }
