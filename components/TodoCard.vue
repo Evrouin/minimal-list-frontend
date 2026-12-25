@@ -120,8 +120,8 @@ const cardClasses = computed(() => [
       @error="onImageError"
     >
     <ModalOverlay :show="showPreview" backdrop-class="bg-black/80" @click="showPreview = false">
-      <button class="absolute top-4 right-4 cursor-pointer text-2xl text-ink-subtle hover:text-white" @click.stop="showPreview = false">
-        ✕
+      <button class="absolute top-4 right-4 cursor-pointer text-2xl text-ink-subtle hover:text-white" aria-label="close" @click.stop="showPreview = false">
+        <Icon name="uil:times" />
       </button>
       <img alt="" :src="todo.image" class="max-h-[90vh] max-w-[90vw] rounded-lg object-contain" @click.stop @error="onImageError" >
     </ModalOverlay>
@@ -149,9 +149,10 @@ const cardClasses = computed(() => [
               class="cursor-pointer rounded px-1 py-0.5 text-xs hover:text-gray-200"
               :class="pinned ? 'text-blue-400 hover:text-blue-300' : 'text-gray-400'"
               :title="pinned ? 'Unpin' : 'Pin'"
+              :aria-pressed="pinned"
               @click="emit('toggle-pin')"
             >
-              <Icon name="mdi:pin" />
+              <Icon :name="pinned ? 'uil:bookmark-full' : 'uil:bookmark'" />
             </button>
             <button
               class="-mt-0.5 cursor-pointer rounded px-1 py-0.5 text-xs text-gray-400 hover:text-gray-200"

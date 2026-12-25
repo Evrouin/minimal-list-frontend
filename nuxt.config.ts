@@ -44,7 +44,7 @@ export default defineNuxtConfig({
       scan: true,
     },
     serverBundle: {
-      collections: ['uil', 'mdi', 'logos'],
+      collections: ['uil', 'logos'],
     },
   },
   css: ['~/assets/css/main.css'],

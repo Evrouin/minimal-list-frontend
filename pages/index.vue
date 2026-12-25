@@ -571,9 +571,10 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
               class="mt-0.5 cursor-pointer rounded p-1.5 text-sm transition-colors"
               :class="createPinned ? 'text-blue-400' : 'text-ink-subtle hover:text-ink-muted'"
               :title="createPinned ? 'Unpin' : 'Pin'"
+              :aria-pressed="createPinned"
               @click="createPinned = !createPinned"
             >
-              <Icon name="mdi:pin" class="text-base" />
+              <Icon :name="createPinned ? 'uil:bookmark-full' : 'uil:bookmark'" class="text-base" />
             </button>
           </div>
         </div>
@@ -666,9 +667,11 @@ const { $snoozePrompt, $snoozeOptions, $handleSnooze, $handleDone } = useNuxtApp
               type="button"
               class="cursor-pointer rounded px-2 py-0.5 transition-colors"
               :class="createPinned ? 'text-blue-400' : 'text-ink-subtle hover:text-ink-muted'"
+              :title="createPinned ? 'Unpin' : 'Pin'"
+              :aria-pressed="createPinned"
               @click="createPinned = !createPinned"
             >
-              <Icon name="mdi:pin" class="text-xs" />
+              <Icon :name="createPinned ? 'uil:bookmark-full' : 'uil:bookmark'" class="text-xs" />
             </button>
             <AudioRecorder
               @recorded="(f, u) => { createAudioFile = f; createAudioPreview = u }"

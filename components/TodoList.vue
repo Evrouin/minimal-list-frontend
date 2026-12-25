@@ -525,7 +525,7 @@ defineExpose({
         title="Pin selected"
         @click="bulkPinSelected(selectedIds, true)"
       >
-        <Icon name="mdi:pin" class="h-3 w-3" />
+        <Icon name="uil:bookmark" class="h-3 w-3" />
       </button>
       <button
         v-if="allSelectedPinned && todoStore.filterType !== 'deleted' && todoStore.filterType !== 'archived' && !isRemindersFolder"
@@ -533,7 +533,7 @@ defineExpose({
         title="Unpin selected"
         @click="bulkPinSelected(selectedIds, false)"
       >
-        <Icon name="mdi:pin" class="h-3 w-3" />
+        <Icon name="uil:bookmark-full" class="h-3 w-3" />
       </button>
       <button
         v-if="todoStore.filterType === 'deleted'"
@@ -812,9 +812,10 @@ defineExpose({
             class="cursor-pointer rounded p-1 text-sm hover:text-gray-200"
             :class="dialogPinned ? 'text-blue-400' : 'text-gray-400'"
             :title="dialogPinned ? 'Unpin' : 'Pin'"
+            :aria-pressed="dialogPinned"
             @click="dialogTogglePin"
           >
-            <Icon name="mdi:pin" />
+            <Icon :name="dialogPinned ? 'uil:bookmark-full' : 'uil:bookmark'" />
           </button>
           <button class="cursor-pointer rounded p-1 text-sm text-gray-400 hover:text-gray-200" title="Delete" @click="dialogRequestDelete">
             <Icon name="uil:trash" />
@@ -938,9 +939,10 @@ defineExpose({
             class="cursor-pointer rounded p-1.5 text-sm transition-colors"
             :class="expandedTodo.pinned ? 'text-blue-400 hover:text-blue-300' : 'text-ink-subtle hover:text-ink-muted'"
             :title="expandedTodo.pinned ? 'Unpin' : 'Pin'"
+            :aria-pressed="expandedTodo.pinned"
             @click="togglePin(expandedTodo)"
           >
-            <Icon name="mdi:pin" />
+            <Icon :name="expandedTodo.pinned ? 'uil:bookmark-full' : 'uil:bookmark'" />
           </button>
           <button
             v-if="!expandedTodo.deleted"

@@ -31,9 +31,10 @@ const emit = defineEmits<{ remove: [] }>()
     <button
       type="button"
       class="shrink-0 self-start text-xs text-ink-faint opacity-0 transition-opacity group-hover:opacity-100 hover:text-ink-muted"
+      aria-label="remove link preview"
       @click.prevent.stop="emit('remove')"
     >
-      ✕
+      <Icon name="uil:times" />
     </button>
   </a>
 </template>

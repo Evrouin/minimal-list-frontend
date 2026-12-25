@@ -768,7 +768,7 @@ const handleLogout = () => {
       <div class="mx-4 min-h-75 w-full max-w-md min-w-xs rounded-lg bg-gray-700 p-5">
         <div class="mb-4 flex items-center justify-between">
           <p class="text-sm font-bold text-white lowercase">active sessions</p>
-          <button class="cursor-pointer text-xs text-ink-subtle hover:text-ink-muted" @click="showSessions = false">✕</button>
+          <button class="cursor-pointer text-xs text-ink-subtle hover:text-ink-muted" aria-label="close" @click="showSessions = false"><Icon name="uil:times" /></button>
         </div>
 
         <div v-if="sessionsLoading">

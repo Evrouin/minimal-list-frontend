@@ -99,10 +99,11 @@ const seek = (e: MouseEvent | TouchEvent) => {
       v-if="props.removable"
       type="button"
       class="cursor-pointer text-xs text-red-400 hover:text-red-300"
+      aria-label="remove recording"
       @mousedown.prevent
       @click="emit('remove')"
     >
-      ✕
+      <Icon name="uil:times" />
     </button>
   </div>
 </template>

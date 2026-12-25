@@ -204,7 +204,7 @@ const handleGoogleLogin = async () => {
         class="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-gray-600 px-4 py-4 text-xs text-white lowercase transition-colors hover:bg-gray-500 disabled:opacity-50 md:py-2.5"
         @click="handleBiometricLogin"
       >
-        <Icon name="mdi:fingerprint" />
+        <Icon name="uil:lock-access" />
         sign in with biometrics
       </button>
 
