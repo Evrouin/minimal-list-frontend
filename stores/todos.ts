@@ -245,6 +245,21 @@ export const useTodoStore = defineStore('todo', () => {
     return promise
   }
 
+  /**
+   * Snoozes a reminder, then updates the list from the response so the overdue state clears and
+   * the reminder re-fires after the snooze. `fallback` is used when the note is not in the list.
+   */
+  const snoozeTodo = async (uuid: string, snoozedUntil: string, fallback?: Todo): Promise<Todo | null> => {
+    const res = await api.snoozeNote(uuid, snoozedUntil)
+    const base = todos.value.find((t) => t.uuid === uuid) ?? fallback
+    // Older backends answer { success: true }; fall back to the value we sent.
+    const updated = res?.data?.uuid ? res.data : base ? { ...base, snoozed_until: snoozedUntil } : null
+    if (!updated) return null
+    replaceTodo(updated)
+    await scheduleReminder(updated)
+    return updated
+  }
+
   /** Marks a note completed (never toggles back), even when it is not in the loaded list. */
   const completeTodo = async (todo: Pick<Todo, 'uuid'>) => {
     const current = todos.value.find((t) => t.uuid === todo.uuid)
@@ -573,6 +588,7 @@ export const useTodoStore = defineStore('todo', () => {
     toggleTodoCompletion,
     completeTodo,
     advanceReminder,
+    snoozeTodo,
     togglePin,
     archiveNote,
     unarchiveNote,

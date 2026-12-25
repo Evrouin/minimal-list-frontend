@@ -18,7 +18,6 @@ export default defineNuxtPlugin(() => {
   }
 
   const todoStore = useTodoStore()
-  const api = useTodoApi()
   // uuid -> the fire time that was last shown, so each fire time notifies once
   const firedAt = new Map<string, number>()
   // notes whose reminder we are moving ourselves; their changes must not dismiss the prompt
@@ -46,7 +45,8 @@ export default defineNuxtPlugin(() => {
     if (!todo?.reminder_at) return
     const base = new Date(todo.reminder_at)
     const snoozedUntil = ms === null ? new Date(base.getTime() + 86400000).toISOString() : new Date(Date.now() + ms).toISOString()
-    await api.snoozeNote(uuid, snoozedUntil)
+    // Updating the store lets the poll re-fire after the snooze and clears the overdue state.
+    await todoStore.snoozeTodo(uuid, snoozedUntil)
     snoozePrompt.value = null
     snoozeIndex.value = 0
   }

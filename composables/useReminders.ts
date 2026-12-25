@@ -88,8 +88,7 @@ export const useReminders = () => {
         await todoStore.completeTodo(todo).catch(() => {})
       } else if (event.actionId === 'snooze') {
         const snoozedUntil = new Date(Date.now() + 15 * 60 * 1000).toISOString()
-        await api.snoozeNote(todo.uuid, snoozedUntil)
-        await schedule({ ...todo, snoozed_until: snoozedUntil })
+        await todoStore.snoozeTodo(todo.uuid, snoozedUntil, todo).catch(() => {})
       } else {
         // Default tap: the occurrence was seen, so move a recurring reminder on, then open the note.
         if (needsAdvance(todo)) await todoStore.advanceReminder(todo)
