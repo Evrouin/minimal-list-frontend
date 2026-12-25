@@ -18,6 +18,33 @@ const reactivationCooldown = ref(false)
 
 const api = useAuthApi()
 
+// BR-15: offered when biometrics are on, the refresh token is still valid, and the device can prompt
+const biometricReady = ref(false)
+const biometricBusy = ref(false)
+onMounted(async () => {
+  if (!authStore.canUseBiometrics) return
+  biometricReady.value = await isBiometryAvailable()
+})
+
+const handleBiometricLogin = async () => {
+  if (biometricBusy.value) return
+  errorMsg.value = ''
+  biometricBusy.value = true
+  try {
+    const result = await authStore.loginWithBiometrics()
+    if (result === 'success') return navigateTo('/')
+    if (result === 'session-expired') {
+      biometricReady.value = false
+      errorMsg.value = 'session expired. sign in with your password.'
+    } else if (result === 'unavailable') {
+      biometricReady.value = false
+      errorMsg.value = 'biometrics unavailable. sign in with your password.'
+    } else if (result === 'failed') errorMsg.value = 'biometric sign-in failed. use your password.'
+  } finally {
+    biometricBusy.value = false
+  }
+}
+
 /** Shared by email and Google login. Returns true when the message was an account-state error. */
 const showAccountStateError = (msg: string) => {
   if (msg.includes('locked')) errorMsg.value = 'account locked. check your email to unlock.'
@@ -168,6 +195,17 @@ const handleGoogleLogin = async () => {
       >
         <Icon v-if="authStore.loading" name="uil:spinner-alt" class="animate-spin" />
         <span v-else>login</span>
+      </button>
+
+      <button
+        v-if="biometricReady"
+        type="button"
+        :disabled="biometricBusy"
+        class="mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-gray-600 px-4 py-4 text-xs text-white lowercase transition-colors hover:bg-gray-500 disabled:opacity-50 md:py-2.5"
+        @click="handleBiometricLogin"
+      >
+        <Icon name="mdi:fingerprint" />
+        sign in with biometrics
       </button>
 
       <div class="my-4 flex items-center gap-3">

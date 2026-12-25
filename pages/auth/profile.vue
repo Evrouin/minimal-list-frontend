@@ -286,6 +286,26 @@ const onClearNotesConfirm = async () => {
   }
 }
 
+// BR-15: shown only on native devices with enrolled biometrics
+const biometricSupported = ref(false)
+const biometricMsg = ref('')
+onMounted(async () => {
+  if (!isNativeApp()) return
+  biometricSupported.value = await isBiometryAvailable()
+})
+
+const toggleBiometrics = async () => {
+  biometricMsg.value = ''
+  if (authStore.biometricEnabled) {
+    authStore.setBiometrics(false)
+    return
+  }
+  // Confirm the user can pass the prompt before relying on it.
+  const result = await promptBiometric('confirm to enable biometric unlock')
+  if (result === 'success') authStore.setBiometrics(true)
+  else if (result !== 'cancelled') biometricMsg.value = 'biometric check failed. try again.'
+}
+
 const toggleNotifications = async () => {
   if (notificationsEnabled.value) {
     notificationsEnabled.value = false
@@ -589,6 +609,27 @@ const handleLogout = () => {
                     {{ notificationsEnabled ? 'on' : 'off' }}
                   </button>
                 </div>
+              </div>
+            </div>
+
+            <div v-if="biometricSupported" class="mx-2.5 mb-3 rounded-lg bg-gray-700 p-5">
+              <p class="mb-3 text-sm font-bold text-white lowercase">security</p>
+              <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <p class="text-xs text-white/40">biometric unlock</p>
+                  <button
+                    class="min-w-18.5 cursor-pointer rounded-lg px-4 py-2 text-center text-xs lowercase"
+                    :class="
+                      authStore.biometricEnabled
+                        ? 'bg-blue-500/20 text-blue-300 hover:bg-blue-500/30'
+                        : 'bg-gray-600 text-white/40 hover:text-white'
+                    "
+                    @click="toggleBiometrics"
+                  >
+                    {{ authStore.biometricEnabled ? 'on' : 'off' }}
+                  </button>
+                </div>
+                <p v-if="biometricMsg" class="text-xs text-red-400">{{ biometricMsg }}</p>
               </div>
             </div>
 
