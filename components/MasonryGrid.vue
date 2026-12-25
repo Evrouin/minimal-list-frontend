@@ -1,3 +1,9 @@
+<script lang="ts">
+// Cards fade in only the first time any grid lays out (page load). Remounts after edits or
+// filter changes show the cards immediately instead of replaying the fade on every section.
+let hasFadedOnce = false
+</script>
+
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import Muuri, { type Item } from 'muuri'
@@ -18,6 +24,7 @@ const emit = defineEmits<{
 const wrapperRef = ref<HTMLElement>()
 const containerRef = ref<HTMLElement>()
 const ready = ref(false)
+const animateFade = !hasFadedOnce
 let grid: Muuri | null = null
 let resizeObserver: ResizeObserver | null = null
 let fadeObserver: IntersectionObserver | null = null
@@ -102,6 +109,7 @@ const initGrid = () => {
 
   grid.on('layoutEnd', () => {
     ready.value = true
+    hasFadedOnce = true
   })
 
   grid.on('dragStart', () => emit('dragStart'))
@@ -122,6 +130,7 @@ const initGrid = () => {
     })
   })
 
+  if (!animateFade) return
   fadeObserver = new IntersectionObserver(
     (entries) => {
       entries.forEach((e) => {
@@ -270,7 +279,7 @@ defineExpose({ containerRef, refreshLayout, reinit: initGrid, ready })
 
 <template>
   <div ref="wrapperRef" :style="{ visibility: ready ? 'visible' : 'hidden' }">
-    <div ref="containerRef" class="muuri-grid">
+    <div ref="containerRef" class="muuri-grid" :class="animateFade && 'muuri-fade'">
       <div
         v-for="(item, idx) in items"
         :key="(keyField && String((item as unknown as Record<string, unknown>)[keyField])) || idx"
@@ -293,15 +302,17 @@ defineExpose({ containerRef, refreshLayout, reinit: initGrid, ready })
   position: absolute;
   margin: 10px;
   z-index: auto;
+}
+.muuri-fade > .muuri-item {
   opacity: 0;
 }
 @media (prefers-reduced-motion: reduce) {
-  .muuri-item {
+  .muuri-fade > .muuri-item {
     animation: none;
     opacity: 1;
   }
 }
-.muuri-item.muuri-item-visible {
+.muuri-fade > .muuri-item.muuri-item-visible {
   animation: muuri-fade-in 0.5s ease forwards;
 }
 @keyframes muuri-fade-in {
