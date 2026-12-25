@@ -83,7 +83,7 @@ const faqs = [
       },
       {
         q: 'can i delete my account?',
-        a: 'yes. you can permanently close your account from your profile settings. this will remove all your notes and personal data immediately. this action cannot be undone.',
+        a: "yes, from your profile settings. your account is locked and scheduled for permanent deletion in 30 days. we'll email you a link to cancel within that window. if you only need a break, deactivate your account instead — you can reactivate it from the email link.",
         link: { text: 'go to profile', to: '/auth/profile' },
       },
       {
@@ -116,23 +116,23 @@ const faqs = [
       },
       {
         q: 'how do i delete and restore a note?',
-        a: "deleted notes are moved to a separate view — nothing is gone for good right away. from there, you can restore a note or permanently remove it when you're ready.",
+        a: 'deleted notes move to the trash in the sidebar — nothing is gone for good right away. from there, you can restore a note, permanently remove it, or empty the trash.',
       },
       {
         q: 'can i select multiple notes at once?',
-        a: 'yes. on mobile, long-press a note to start selecting. on desktop, hover to reveal the checkbox. you can then pin, unpin, delete, or restore up to 50 notes in one action.',
+        a: 'yes. on mobile, long-press a note to start selecting. on desktop, hover to reveal the checkbox. you can then pin, unpin, move, delete, or restore up to 50 notes in one action.',
       },
       {
         q: 'how do i reorder notes?',
         a: 'drag and drop notes to arrange them however you like. on mobile, use the handle on the left side of each card to drag.',
       },
       {
-        q: 'how do i filter notes?',
-        a: 'use the filter tabs at the top of the page to view all notes, active notes, completed notes, or deleted notes. your filter choice is remembered across sessions.',
+        q: 'how do i organize notes?',
+        a: 'open the sidebar with the menu icon (or swipe from the left edge on mobile). every account has notes, tasks, and reminders folders, and you can add up to 20 of your own. use the folder button on a note to move it. archive keeps notes out of sight without deleting them.',
       },
       {
         q: 'how do i mark a note as complete?',
-        a: 'hover over a note on desktop to reveal the complete button, or tap the circle icon in the note editor on mobile. completed notes move to the "completed" view.',
+        a: 'notes in the tasks folder and notes with a reminder have a circle button — tap it to complete them. in the tasks folder the button is always visible, a task completes automatically when every checklist item is checked, and you can hide completed tasks.',
       },
       {
         q: 'is there a note limit?',
@@ -140,7 +140,7 @@ const faqs = [
       },
       {
         q: 'can i search my notes?',
-        a: 'search is not yet available but is on our roadmap. for now, use the filter tabs and pin your most important notes to keep them accessible.',
+        a: 'yes. tap the search icon at the top of the page and type at least two characters. search looks at titles and note text across all your folders. turn on "+ archived" to include archived notes.',
       },
       {
         q: 'do my notes sync across devices?',
@@ -154,7 +154,7 @@ const faqs = [
     items: [
       {
         q: 'how do reminders work?',
-        a: "set a date and time on any note using the bell icon. on android, you'll receive a push notification at the right time. on web, allow notifications when prompted and keep the tab open.",
+        a: "set a date and time on any note using the bell icon, and optionally repeat it daily, weekly, or monthly. on android, you'll get a notification with snooze and done actions. on web, allow notifications when prompted and keep the tab open — you can snooze for 15 minutes, an hour, until tomorrow, or a time you pick. the reminders folder lists everything by due time, with overdue reminders first.",
       },
       {
         q: 'how do voice recordings work?',
@@ -212,11 +212,11 @@ const faqs = [
       },
       {
         q: 'how long are deleted notes kept?',
-        a: 'deleted notes stay in your deleted view until you choose to permanently remove them. they are not automatically purged, so you can restore them at any time.',
+        a: 'deleted notes stay in the trash until you choose to permanently remove them. they are not automatically purged, so you can restore them at any time.',
       },
       {
         q: 'what happens to my data if i delete my account?',
-        a: 'all your notes, recordings, images, and personal information are permanently and immediately deleted when you close your account. this cannot be reversed.',
+        a: 'for 30 days your account is locked and all your data is kept, so you can cancel from the email link. after 30 days, your notes, recordings, images, and personal information are permanently deleted. this cannot be reversed.',
         link: { text: 'go to profile', to: '/auth/profile' },
       },
     ],
@@ -228,7 +228,7 @@ const faqs = [
   <div class="flex min-h-screen flex-col bg-gray-800">
     <nav class="flex items-center justify-between px-6 py-4">
       <NuxtLink to="/" class="flex items-center gap-2">
-        <img src="~/assets/logo.png" alt="minimal list" class="h-7 w-7" >
+        <img src="~/assets/logo.png" alt="minimal list" class="h-7 w-7" />
         <span class="text-lg font-bold text-white lowercase">minimal list</span>
       </NuxtLink>
       <div class="flex items-center gap-4">
