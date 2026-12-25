@@ -30,14 +30,20 @@ let resizeObserver: ResizeObserver | null = null
 let fadeObserver: IntersectionObserver | null = null
 let columnCount = 1
 
+/**
+ * Columns come from the grid's own width, not the viewport: as many columns as fit with
+ * cards of at least MIN_CARD_WIDTH, capped at MAX_COLUMNS. 230px keeps 4 columns in the
+ * 992px container at 1280-1535px (cards stay 228px wide there).
+ */
+const MIN_CARD_WIDTH = 230
+/** Below lg the card drag handle is shown (TodoCard `lg:hidden`) and drag must start from it. */
+const LG_QUERY = '(min-width: 1024px)'
+const isHandleDrag = () => !(globalThis.matchMedia?.(LG_QUERY).matches ?? true)
+const MAX_COLUMNS = 5
 const getColumnCount = () => {
-  const width = window.innerWidth
-
-  if (width >= 1920) return 5
-  if (width >= 1280) return 4
-  if (width >= 1024) return 3
-  if (width >= 768) return 2
-  return 1
+  const width = wrapperRef.value?.offsetWidth ?? 0
+  if (!width) return 1
+  return Math.min(MAX_COLUMNS, Math.max(1, Math.floor((width + 20) / (MIN_CARD_WIDTH + 20))))
 }
 
 /** Gutter between cards: 12px in a single column (mobile), 20px otherwise. */
@@ -89,7 +95,7 @@ const initGrid = () => {
     dragEnabled: props.dragEnabled ?? false,
     dragSort: () => (grid ? [grid] : []),
     dragStartPredicate: { delay: 0, distance: 10 },
-    dragHandle: columnCount <= 2 ? '.drag-handle' : undefined,
+    dragHandle: isHandleDrag() ? '.drag-handle' : undefined,
     dragAutoScroll: {
       targets: [{ element: globalThis as unknown as Window, priority: 0 }],
       sortDuringScroll: true,
@@ -171,6 +177,8 @@ const destroyGrid = () => {
 }
 
 let resizeTimer: ReturnType<typeof setTimeout> | null = null
+let wrapperObserver: ResizeObserver | null = null
+let lastWrapperWidth = 0
 const onResize = () => {
   if (resizeTimer) clearTimeout(resizeTimer)
   resizeTimer = setTimeout(() => {
@@ -186,12 +194,20 @@ const onResize = () => {
 }
 onMounted(() => {
   columnCount = getColumnCount()
-  window.addEventListener('resize', onResize)
+  lastWrapperWidth = wrapperRef.value?.offsetWidth ?? 0
+  wrapperObserver = new ResizeObserver((entries) => {
+    const width = entries[0]?.contentRect.width ?? 0
+    if (Math.abs(width - lastWrapperWidth) < 1) return
+    lastWrapperWidth = width
+    onResize()
+  })
+  if (wrapperRef.value) wrapperObserver.observe(wrapperRef.value)
   nextTick(() => nextTick(() => initGrid()))
 })
 
 onUnmounted(() => {
-  window.removeEventListener('resize', onResize)
+  wrapperObserver?.disconnect()
+  wrapperObserver = null
   if (resizeTimer) clearTimeout(resizeTimer)
   destroyGrid()
 })
