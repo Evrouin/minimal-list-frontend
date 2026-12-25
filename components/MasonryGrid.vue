@@ -79,10 +79,23 @@ const initGrid = () => {
   if (items.length === 0) return
 
   applyItemWidths()
-  let resizeTimer2: ReturnType<typeof setTimeout> | null = null
-  resizeObserver = new ResizeObserver(() => {
-    if (resizeTimer2) clearTimeout(resizeTimer2)
-    resizeTimer2 = setTimeout(refreshLayout, 50)
+  // Only re-measure the items whose content actually changed size
+  const changed = new Set<HTMLElement>()
+  let contentTimer: ReturnType<typeof setTimeout> | null = null
+  resizeObserver = new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      const itemEl = (entry.target as HTMLElement).closest<HTMLElement>('.muuri-item')
+      if (itemEl) changed.add(itemEl)
+    }
+    if (contentTimer) clearTimeout(contentTimer)
+    contentTimer = setTimeout(() => {
+      if (!grid) return changed.clear()
+      const items = grid.getItems([...changed])
+      changed.clear()
+      if (!items.length) return
+      grid.refreshItems(items)
+      grid.layout()
+    }, 50)
   })
 
   const reduceMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
