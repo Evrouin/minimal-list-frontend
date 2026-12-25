@@ -16,6 +16,17 @@ const resendMsg = ref('')
 
 const api = useAuthApi()
 
+/** Shared by email and Google login. Returns true when the message was an account-state error. */
+const showAccountStateError = (msg: string) => {
+  if (msg.includes('locked')) errorMsg.value = 'account locked. check your email to unlock.'
+  else if (msg.includes('scheduled for deletion')) errorMsg.value = 'account scheduled for deletion. check your email to cancel.'
+  else if (msg.includes('deactivated') && msg.includes('reactivation')) {
+    errorMsg.value = 'account deactivated. check your email for a reactivation link.'
+  } else if (msg.includes('deactivated')) errorMsg.value = 'account deactivated. please contact support.'
+  else return false
+  return true
+}
+
 const handleLogin = async () => {
   errorMsg.value = ''
   showResend.value = false
@@ -25,13 +36,8 @@ const handleLogin = async () => {
     navigateTo('/')
   } catch (e: unknown) {
     const msg = (e as { message?: string })?.message?.toLowerCase() || ''
-    if (msg.includes('locked')) errorMsg.value = 'account locked. check your email to unlock.'
-    else if (msg.includes('scheduled for deletion')) {
-      errorMsg.value = 'account scheduled for deletion. check your email to cancel.'
-    } else if (msg.includes('deactivated') && msg.includes('reactivation')) {
-      errorMsg.value = 'account deactivated. check your email for a reactivation link.'
-    } else if (msg.includes('deactivated')) errorMsg.value = 'account deactivated. please contact support.'
-    else if (msg.includes('verify')) {
+    if (showAccountStateError(msg)) return
+    if (msg.includes('verify')) {
       errorMsg.value = 'please verify your email first.'
       showResend.value = true
     } else errorMsg.value = 'invalid email or password'
@@ -54,16 +60,18 @@ const resendVerification = async () => {
 
 const handleGoogleLogin = async () => {
   errorMsg.value = ''
+  showResend.value = false
+  resendMsg.value = ''
   try {
     const accessToken = await googleSignIn()
     await authStore.googleLogin(accessToken)
     navigateTo('/')
   } catch (e: unknown) {
     const msg = (e as { message?: string })?.message?.toLowerCase() || ''
+    // Check account state first: the pending-deletion message contains "cancel".
+    if (showAccountStateError(msg)) return
     if (msg.includes('popup') || msg.includes('closed') || msg.includes('cancel')) return
-    if (msg.includes('locked')) errorMsg.value = 'account locked. check your email to unlock.'
-    else if (msg.includes('deactivated')) errorMsg.value = 'account deactivated. please contact support.'
-    else errorMsg.value = 'google login failed'
+    errorMsg.value = 'google login failed'
   }
 }
 </script>
