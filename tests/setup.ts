@@ -26,6 +26,7 @@ vi.stubGlobal('useReminders', () => ({
   schedule: vi.fn(),
   cancel: vi.fn(),
   syncAll: vi.fn(),
+  syncFromServer: vi.fn(),
 }))
 vi.stubGlobal('useLinkPreviews', () => ({
   extractUrls: vi.fn().mockReturnValue([]),
