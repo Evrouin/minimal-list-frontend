@@ -64,6 +64,7 @@ export default defineNuxtConfig({
         '@tiptap/extension-placeholder',
         '@tiptap/extension-task-list',
         '@tiptap/extension-task-item',
+        'cropperjs',
       ],
     },
   },
